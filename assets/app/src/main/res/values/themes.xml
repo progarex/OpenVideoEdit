@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Corto app theme for View-based (XML) screens, plus the launch (splash) theme.
+    - Theme.Corto needs Material Components for Android 1.11+ (com.google.android.material:material).
+    - Theme.Corto.Starting needs androidx.core:core-splashscreen.
+    Dark mode works automatically: semantic colors switch in values-night/colors.xml.
+    Compose-only app? See README "Compose-only apps" for a smaller version of this file.
+-->
+<resources>
+    <style name="Theme.Corto" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Color -->
+        <item name="colorPrimary">@color/corto_coral</item>
+        <item name="colorOnPrimary">@color/corto_ink</item>
+        <item name="colorPrimaryContainer">@color/corto_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/corto_on_primary_container</item>
+        <item name="colorSecondary">@color/corto_sun</item>
+        <item name="colorOnSecondary">@color/corto_ink</item>
+        <item name="colorSecondaryContainer">@color/corto_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/corto_on_secondary_container</item>
+        <item name="colorTertiary">@color/corto_on_background</item>
+        <item name="colorOnTertiary">@color/corto_background</item>
+        <item name="android:colorBackground">@color/corto_background</item>
+        <item name="colorOnBackground">@color/corto_on_background</item>
+        <item name="colorSurface">@color/corto_surface</item>
+        <item name="colorOnSurface">@color/corto_on_surface</item>
+        <item name="colorSurfaceVariant">@color/corto_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/corto_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/corto_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/corto_surface_container_high</item>
+        <item name="colorOutline">@color/corto_outline</item>
+        <item name="colorOutlineVariant">@color/corto_outline_variant</item>
+        <item name="colorError">@color/corto_error</item>
+        <item name="colorOnError">@color/corto_on_error</item>
+
+        <!-- Type: Nunito Sans everywhere by default, Nunito for headings via the text appearances -->
+        <item name="fontFamily">@font/nunito_sans</item>
+        <item name="android:fontFamily">@font/nunito_sans</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Corto.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Corto.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Corto.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Corto.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Corto.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Corto.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Corto.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Corto.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Corto.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Corto.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Corto.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Corto.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Corto.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Corto.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Corto.LabelSmall</item>
+
+        <!-- Shape: soft, friendly corners that match the logo -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Corto.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Corto.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Corto.Large</item>
+    </style>
+
+    <style name="ShapeAppearance.Corto.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="ShapeAppearance.Corto.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+    <style name="ShapeAppearance.Corto.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <!-- Launch theme: ink background with the coral and sun symbol (Android 12+ style, back-ported by core-splashscreen) -->
+    <style name="Theme.Corto.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/corto_ink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Corto</item>
+    </style>
+</resources>

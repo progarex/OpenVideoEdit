@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Corto brand palette: fixed, never changes with dark mode -->
+    <color name="corto_coral">#FF5B3A</color>
+    <color name="corto_coral_deep">#C2391B</color>   <!-- coral for small text on light backgrounds (5.0:1 on cream) -->
+    <color name="corto_sun">#FFC93C</color>
+    <color name="corto_ink">#1F1A33</color>
+    <color name="corto_ink_raised">#2A2440</color>
+    <color name="corto_ink_high">#3A3452</color>
+    <color name="corto_cream">#FFF4E6</color>
+    <color name="corto_muted">#5A5470</color>        <!-- secondary text on cream (6.6:1) -->
+    <color name="corto_muted_on_ink">#B7B1CC</color> <!-- secondary text on ink (8.1:1) -->
+
+    <!-- Semantic colors used by Theme.Corto. Dark values live in values-night/colors.xml -->
+    <color name="corto_background">#FFF4E6</color>
+    <color name="corto_on_background">#1F1A33</color>
+    <color name="corto_surface">#FFF4E6</color>
+    <color name="corto_on_surface">#1F1A33</color>
+    <color name="corto_surface_variant">#F5E8D6</color>
+    <color name="corto_on_surface_variant">#5A5470</color>
+    <color name="corto_surface_container">#FBEEDD</color>
+    <color name="corto_surface_container_high">#F6E8D5</color>
+    <color name="corto_outline">#7D7792</color>
+    <color name="corto_outline_variant">#E2D6C6</color>
+    <color name="corto_primary_container">#FFD6CE</color>
+    <color name="corto_on_primary_container">#1F1A33</color>
+    <color name="corto_secondary_container">#FFEFC4</color>
+    <color name="corto_on_secondary_container">#1F1A33</color>
+    <color name="corto_error">#B3261E</color>
+    <color name="corto_on_error">#FFFFFF</color>
+</resources>

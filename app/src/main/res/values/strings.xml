@@ -1,0 +1,33 @@
+<resources>
+    <string name="range_preview_loading">Preparing effective-range preview.</string>
+    <string name="range_preview_playing">Playing effective range. Playback is approximate.</string>
+    <string name="range_preview_complete">Effective-range preview finished. Playback is approximate.</string>
+    <string name="range_preview_unconfirmed">Playback ended before the effective-range stop could be confirmed. Preview is approximate; export still uses the approved bounds.</string>
+    <string name="dependency_notices">Open-source dependency notices</string>
+    <string name="app_name">Corto</string>
+    <string name="projects_title">Your projects</string>
+    <string name="projects_intro">Make the cut. Keep the original.</string>
+    <string name="projects_empty">Your next story starts here</string>
+    <string name="projects_empty_detail">Create a video project to start trimming. Your original stays untouched.</string>
+    <string name="about_corto">About Corto</string>
+    <string name="about_description">Local video editing, without accounts, ads or uploads. Corto currently supports one video, saved trims and supported MP4 sample-copy export.</string>
+    <string name="font_licenses">Font licenses</string>
+    <string name="font_credits">Headings use Nunito. Body text and controls use Nunito Sans. Both are bundled offline under the SIL Open Font License 1.1.</string>
+    <string name="nunito_license">Nunito font license</string>
+    <string name="nunito_sans_license">Nunito Sans font license</string>
+    <string name="trim_start_label">Start (ms)</string>
+    <string name="trim_end_label">End (ms)</string>
+    <string name="export_section">Export status</string>
+    <string name="export_idle">No export running. Review a trim range to create a new MP4.</string>
+    <string name="corto_export_notification">Corto · Exporting video</string>
+    <string name="draft_saved">Saved on this device.</string>
+    <string name="draft_not_saved">Not saved: %1$s. Last valid trim is kept. Correct the fields or retry.</string>
+    <string name="source_available">Source available: %1$s (%2$d us). This is a read/metadata check, not export qualification.</string>
+    <string name="source_unavailable">Source unavailable or changed: %1$s. Your saved draft is kept. Use Relink source video, or retry access.</string>
+    <string name="source_preview_failed">Preview failed or the format is unsupported. Your saved draft is kept. Relink the source or retry access.</string>
+    <string name="source_checking">Checking source read access and video metadata. Saved edits remain available.</string>
+    <string name="export_policy">Export copies supported encoded samples, not arbitrary frame-accurate cuts. Review the effective sync-sample range first. No text/effect rendering or audio mixing.</string>
+    <string name="export_review">Sample-copy cuts can include extra material: the preceding video sync sample through the next sync boundary (or validated end of source). Confirm the displayed effective bounds. A new empty MP4 document is required. Export continues in a foreground service; cancellation waits for verified output cleanup. Interrupted exports are never resumed into the same destination.</string>
+    <string name="export_preview_precision">Android playback preview is approximate. Export uses the displayed microsecond bounds; this preview is not output qualification.</string>
+    <string name="export_notifications">Export can continue in the background. Notification access is optional: if denied, Android still lists the foreground export in its system task manager. Reopen this app to check status or cancel.</string>
+</resources>

@@ -1,6 +1,6 @@
 # Release roadmap: a reliable, non-AI editor
 
-Planning baseline: 2026-10-29, application version `0.1.0`. Repository review found no published GitHub releases or open issues. Versions below are proposals, not published releases or delivery-date commitments. This change documents work; it does not implement any feature.
+Planning baseline: 2026-10-29, application version `0.1.0`. Repository review found no published GitHub releases or open issues. Versions below are proposals, not published releases or delivery-date commitments. The feature review records the initial baseline; subsequent implementation is tracked in [roadmap completion](roadmap-progress.md).
 
 ## Product boundaries
 
@@ -8,7 +8,7 @@ Every phase is local-first, free, and **non-AI**. AI features are excluded, not 
 
 Manual subtitles, user-written text, deterministic image transforms, ordinary compositing, and conventional audio mixing are eligible. Dependencies must be checked for hidden model downloads or AI services. No phase requires an account, backend, ads, payment, watermark, or upload. Cloud-backed document providers may require their own connectivity; offline support applies to locally readable media.
 
-## Feature review
+## Historical feature review (initial planning baseline)
 
 The [feature matrix](feature-matrix.md) is broader than the executable app. Ten rows are Partial; none is Implemented or Verified. Source presence and existing test files are not proof of a passing workflow.
 
@@ -38,11 +38,32 @@ M0 remains an incomplete foundation. Reliability comes before expanding the edit
 
 Order is dependency-based, not a calendar estimate. M2 depends on M1's storage/job guarantees; M3 depends on M2's renderer; M4 extends that renderer; M5 validates the resulting complete workflows. Estimate each phase after its predecessor's evidence is available. Do not announce a 1.0 date or claim feature parity from this plan.
 
+## Corto identity and design package (before N5)
+
+The user-selected commercial name is **Corto**, replacing the provisional LibreFrame display name. The [Corto design integration plan](corto-design-plan.md), following the supplied [asset-kit instructions](../assets/README.md), is delivered and locally verified before further N5 implementation:
+
+| Step | Deliverable | Acceptance |
+|---|---|---|
+| B1: brand foundation | Supplied Material 3 Views theme, semantic light/dark palette, Nunito/Nunito Sans fonts | Fixed Corto colors, correct heading/body/control font roles, no Compose rewrite or font downloads |
+| B2: application surfaces | Corto launcher label, adaptive/round/themed icons, ink splash and notification symbol | Supplied geometry retained; stable application ID/storage/grants |
+| B3: current screens | Branded project cards, outlined trim fields, Material buttons/dialogs, logos and restrained mascot states | Ink on coral/sun, readable light/dark contrast, scrolling/large text/insets, existing recovery/export semantics retained |
+| B4: notices and evidence | Offline About/font-license view, dependency/asset inventory and regression checks | Both complete OFL notices bundled; measured build/device results, no new network permission |
+
+**B1-B4 delivered (2026-10-29):** the full check passes 20 unit and 66 API 36 device tests, APK assembly and lint (0 errors / 52 warnings). Four branding tests additionally pass in dark mode at 200% text. Light/dark project screens and large-text scrolling were visually inspected; this is not a full accessibility or physical-device qualification.
+
+This package does not add in-video stickers, captions, music, a renderer, or a store release. Keep `org.libreframe.app` as the technical update identity; a display-name change must not discard projects or URI grants. Store artwork and unused mascot/library assets remain supplied resources for later eligible workflows. Corto is the selected product name, not a claim of completed trademark/distribution clearance. Completion is tracked in the [short report](roadmap-progress.md); N5 remains next afterward.
+
 ## M1: next release execution plan
+
+**Current qualification revision:** final revised qualification passed on both APIs using the same application/test APKs. Six positive-export cases include a portable two-frame 80 ms clip; a seventh subcase exported a 40 ms frame on API 36 and asserted rejection of API 29's muxer-generated missing-duration fixture. General API 29 single-frame support remains unqualified; no production duration fallback was added.
+
+**Progress (2026-10-30):** N1 build foundation, N2 draft protection, N3 recoverable media access, N4 trustworthy export and Corto B1-B4 are delivered. **The local engineering package is verified; public N5/M1 release gates remain open.** Final revised qualification passed all 77 tests and ten real process-death cycles per API, ten-minute decoded A/V (maximum 42.729 ms) and guarded 4 MiB real ENOSPC on both APIs using matching APKs. Latest unit/lint results are 20 tests passed and 0 errors / 53 warnings for each debug/release lint. Both persisted evidence archives passed final verification. The unsigned candidate passed identity/checksum, all 125 source-input, bundled-document and notice checks. Strict offline corpus coverage is partially closed, not complete UI/service or physical/provider qualification. Separate-context engineering review is complete, not external public-release approval. The candidate remains unsigned and not installable. CI is deferred.
+
+**Next: finish N5 release qualification** — physical low-memory/midrange full workflows, broader media/provider/global-storage checks, peak-memory/thermal baselines, external signing/certificate/update checks, clean commit-linked release evidence and distribution/legal/policy clearance. N6 remains optional. M2's sequential clip graph, timeline and renderer follow M1's release gates and have not started. See [alpha qualification](alpha-qualification.md), [release notes](alpha-release-notes.md), the [verification record](architecture.md) and [short completion report](roadmap-progress.md). This is not completion of M1 or a `0.2.0` release.
 
 ### Scope and architecture
 
-Keep the release deliberately small: one video and optional source audio, trim, draft recovery, relink, and MP4 sample-copy export. The initial validation target is SDR MP4 containing one H.264 video track, up to 1080p/30 fps, with optional AAC-LC mono/stereo audio. This is a proposed test envelope, not current support evidence. Probe actual tracks and reject unsupported inputs before starting export; do not silently transcode or promise support for HEVC, VFR, HDR, or 4K.
+Keep the release deliberately small: one video and optional source audio, trim, draft recovery, relink, and MP4 sample-copy export. The N4 implementation narrows the initial target to progressive SDR MP4 containing one H.264 **Baseline**, constant-frame-rate track, up to 1080p/30 fps, with optional AAC-LC mono/stereo audio. Baseline-only is intentional: reject Main/High profiles and B-frame/reordered timing instead of emitting unsafe sample-copy cuts. Small synthetic API 36 tests are evidence only for their recorded fixtures, not the entire resolution/device envelope. Probe actual tracks and reject unsupported inputs before opening output; do not silently transcode or promise support for HEVC, VFR, HDR, or 4K.
 
 Retain Views and `AtomicFile` for M1 as a proposed alternative to a wholesale Compose/Room/DataStore migration. Record and review that architecture decision before implementation. Introduce AndroidX lifecycle/Activity Result APIs and structured coroutine job state. Move export ownership out of the activity and satisfy the applicable Android foreground/background execution and notification rules. Keep integer-microsecond project timing.
 
@@ -57,13 +78,13 @@ Assign a named implementation owner and reviewer to each package at kickoff; no 
 | N1: establish the build | P0 / none | Resolve the toolchain/dependency issue, verify wrapper integrity, and pin a tested toolchain. Add clean-checkout CI for `:app:testDebugUnitTest`, `:app:assembleDebug`, and `:app:lintDebug`. Preserve logs and an installable debug artifact tied to a commit. Do not change versions by guesswork. |
 | N2: protect drafts and state | P0 / N1 | Validate schema versions, migrate supported older data, reject newer schemas without overwriting them, and surface corrupt-project errors with recovery options. Autosave accepted edits before acknowledging them. Restore editor and pending picker/job state after recreation; mark killed jobs interrupted rather than complete. Add storage, migration, and recovery tests. |
 | N3: make media access recoverable | P0 / N2 | Preflight read grants and media metadata; relink missing sources in the existing project. Confirm changed duration/identity before reconciling trims. Add project deletion that never deletes original media and releases only grants unused by other projects. Report provider, permission, and storage failures explicitly. |
-| N4: make export trustworthy | P0 / N2, N3 | Persist job state; serialize or reject overlapping exports. Show requested versus effective sync-sample trim bounds and confirm any difference. Preview the effective range. Report status/cancellation honestly; only show percentages if measurable. Verify cleanup and identify any partial output the provider refuses to delete. Interrupted exports restart into a fresh destination, not a half-written file. |
+| N4: make export trustworthy | P0 / N2, N3 | Persist job state; serialize or reject overlapping exports. Show requested versus effective sync-sample trim bounds and confirm any difference. Preview the effective range. Sync and read back output samples/timing before completion; a successful platform muxer call is insufficient. Report status/cancellation honestly; only show percentages if measurable. Verify cleanup and identify any partial output the provider refuses to delete. Interrupted exports restart into a fresh destination, not a half-written file. |
 | N5: qualify and package the alpha | P0 / N1-N4 | Cover the acceptance matrix below with automated tests where practical and recorded device checks. Give start/end fields distinct accessible labels, retain invalid input for correction, and support large text. Produce a signed alpha APK, checksum, release notes, known limits, notices, and a commit-linked verification report. Keep signing credentials outside the repository. |
 | N6: small project-list polish | P1 / N3 | Rename projects and display useful saved/source status. This is the first scope cut if it threatens a P0 deliverable; renaming must not change source identity. |
 
 ### M1 release gates
 
-- Clean CI passes the unit tests, debug build, and lint with no unresolved release-blocking findings. Install and exercise the resulting APK, rather than treating compilation as workflow evidence.
+- Clean, commit-linked unit tests, debug build and lint have no unresolved release-blocking findings. Install and exercise the resulting APK, rather than treating compilation as workflow evidence. Hosted CI is explicitly deferred by the user; no hosted pass is claimed or added to the current local engineering scope.
 - Run the supported-media corpus on API 29 and API 36 emulator images plus a physical low-memory and a physical midrange device. The device families in the architecture document remain proposals until acquired; record exact substitutions and capabilities.
 - Complete every mandatory import -> trim -> save/reopen -> export case, plus ten consecutive full-cycle repetitions per physical reference device. Include portrait rotation, video without audio, AAC mono/stereo, short clips, and a ten-minute A/V reference fixture.
 - Independently inspect exported streams and decode the result. The first decodable frame and output duration must match the **reported effective bounds** within one video frame or audio packet, whichever is longer. Measure A/V offset at the start, middle, and end of the ten-minute fixture; target absolute error <= 50 ms. This is not a frame-accuracy claim against arbitrary requested bounds.

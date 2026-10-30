@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash screen icon (no icon background): symbol inside the 192dp safe circle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group android:translateX="144" android:translateY="144" android:scaleX="0.7" android:scaleY="0.7">
+        <group android:translateX="-100" android:translateY="-100">
+                <group android:translateX="-7" android:translateY="8">
+                    <path
+                        android:pathData="M96,26.11 A74,74 0 0,0 96,173.89 L96,137.79 A38,38 0 0,1 96,62.21 Z"
+                        android:fillColor="#FF5B3A"
+                        android:strokeColor="#FF5B3A"
+                        android:strokeWidth="8"
+                        android:strokeLineCap="round"
+                        android:strokeLineJoin="round" />
+                </group>
+                <group android:translateX="7" android:translateY="-8">
+                    <path
+                        android:pathData="M104,26.11 A74,74 0 0,1 104,173.89 L104,137.79 A38,38 0 0,0 104,62.21 Z"
+                        android:fillColor="#FFC93C"
+                        android:strokeColor="#FFC93C"
+                        android:strokeWidth="8"
+                        android:strokeLineCap="round"
+                        android:strokeLineJoin="round" />
+                </group>
+        </group>
+    </group>
+</vector>

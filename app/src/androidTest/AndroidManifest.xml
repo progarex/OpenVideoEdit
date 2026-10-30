@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider
+            android:name="org.libreframe.app.FixtureMediaProvider"
+            android:authorities="org.libreframe.app.test.media"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <activity
+            android:name="org.libreframe.app.FixtureGrantActivity"
+            android:exported="true" />
+        <receiver
+            android:name="org.libreframe.app.ServiceExportAdminReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.libreframe.app.test.SERVICE_EXPORT_ADMIN" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name="org.libreframe.app.ServiceExportProvider"
+            android:authorities="org.libreframe.app.test.serviceoutput"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+    </application>
+</manifest>

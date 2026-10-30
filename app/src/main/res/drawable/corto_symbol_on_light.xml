@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Corto symbol (coral + ink) for light backgrounds -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="172"
+    android:viewportHeight="172">
+    <group android:translateX="-14" android:translateY="-14">
+            <group android:translateX="-7" android:translateY="8">
+                <path
+                    android:pathData="M96,26.11 A74,74 0 0,0 96,173.89 L96,137.79 A38,38 0 0,1 96,62.21 Z"
+                    android:fillColor="#FF5B3A"
+                    android:strokeColor="#FF5B3A"
+                    android:strokeWidth="8"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round" />
+            </group>
+            <group android:translateX="7" android:translateY="-8">
+                <path
+                    android:pathData="M104,26.11 A74,74 0 0,1 104,173.89 L104,137.79 A38,38 0 0,0 104,62.21 Z"
+                    android:fillColor="#1F1A33"
+                    android:strokeColor="#1F1A33"
+                    android:strokeWidth="8"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round" />
+            </group>
+    </group>
+</vector>

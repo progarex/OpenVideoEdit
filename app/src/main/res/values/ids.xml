@@ -1,0 +1,15 @@
+<resources>
+    <item name="range_preview_status" type="id" />
+    <item name="brand_logo" type="id" />
+    <item name="brand_mascot" type="id" />
+    <item name="create_project" type="id" />
+    <item name="about_corto" type="id" />
+    <item name="font_license_text" type="id" />
+    <item name="trim_start" type="id" />
+    <item name="trim_end" type="id" />
+    <item name="draft_status" type="id" />
+    <item name="export_status" type="id" />
+    <item name="source_status" type="id" />
+    <item name="export_bounds" type="id" />
+    <item name="source_preview" type="id" />
+</resources>

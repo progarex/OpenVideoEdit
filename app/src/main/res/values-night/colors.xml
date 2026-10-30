@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode overrides for the semantic colors. Brand palette colors are not repeated here. -->
+    <color name="corto_background">#1F1A33</color>
+    <color name="corto_on_background">#FFF4E6</color>
+    <color name="corto_surface">#1F1A33</color>
+    <color name="corto_on_surface">#FFF4E6</color>
+    <color name="corto_surface_variant">#3A3452</color>
+    <color name="corto_on_surface_variant">#B7B1CC</color>
+    <color name="corto_surface_container">#2A2440</color>
+    <color name="corto_surface_container_high">#322C4A</color>
+    <color name="corto_outline">#8C86A0</color>
+    <color name="corto_outline_variant">#3A3452</color>
+    <color name="corto_primary_container">#7A2A1A</color>
+    <color name="corto_on_primary_container">#FFD6CE</color>
+    <color name="corto_secondary_container">#5C4A12</color>
+    <color name="corto_on_secondary_container">#FFEFC4</color>
+    <color name="corto_error">#FFB4AB</color>
+    <color name="corto_on_error">#690005</color>
+</resources>

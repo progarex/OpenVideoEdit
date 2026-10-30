@@ -1,0 +1,6 @@
+<resources>
+    <item name="corto_brand_logo" type="drawable">@drawable/corto_logo_reverse</item>
+    <item name="corto_empty_mascot" type="drawable">@drawable/sticker_corto_empty</item>
+    <item name="corto_error_mascot" type="drawable">@drawable/sticker_corto_oops</item>
+    <color name="corto_link">@color/corto_coral</color>
+</resources>

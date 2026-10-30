@@ -1,0 +1,48 @@
+name: Android verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify wrapper JAR
+        run: echo "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install pinned Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test, assemble, and lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p verification
+          git rev-parse HEAD > verification/commit.txt
+          java -version 2>&1 | tee verification/java.txt
+          ./gradlew --version 2>&1 | tee verification/gradle.txt
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon --console=plain 2>&1 | tee verification/build.log
+      - name: Checksum debug APK
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk > verification/apk.sha256
+      - name: Preserve verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            verification/
+            app/build/outputs/apk/debug/
+            app/build/reports/
+            app/build/test-results/

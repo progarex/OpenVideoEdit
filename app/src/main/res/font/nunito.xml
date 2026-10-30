@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font
+        android:font="@font/nunito_bold"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        app:font="@font/nunito_bold"
+        app:fontStyle="normal"
+        app:fontWeight="700" />
+    <font
+        android:font="@font/nunito_extrabold"
+        android:fontStyle="normal"
+        android:fontWeight="800"
+        app:font="@font/nunito_extrabold"
+        app:fontStyle="normal"
+        app:fontWeight="800" />
+    <font
+        android:font="@font/nunito_black"
+        android:fontStyle="normal"
+        android:fontWeight="900"
+        app:font="@font/nunito_black"
+        app:fontStyle="normal"
+        app:fontWeight="900" />
+</font-family>

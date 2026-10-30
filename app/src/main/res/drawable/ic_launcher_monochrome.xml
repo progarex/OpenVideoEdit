@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): single-color symbol, tinted by the system -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="54" android:scaleX="0.27" android:scaleY="0.27">
+        <group android:translateX="-100" android:translateY="-100">
+                <group android:translateX="-7" android:translateY="8">
+                    <path
+                        android:pathData="M96,26.11 A74,74 0 0,0 96,173.89 L96,137.79 A38,38 0 0,1 96,62.21 Z"
+                        android:fillColor="#FFFFFF"
+                        android:strokeColor="#FFFFFF"
+                        android:strokeWidth="8"
+                        android:strokeLineCap="round"
+                        android:strokeLineJoin="round" />
+                </group>
+                <group android:translateX="7" android:translateY="-8">
+                    <path
+                        android:pathData="M104,26.11 A74,74 0 0,1 104,173.89 L104,137.79 A38,38 0 0,0 104,62.21 Z"
+                        android:fillColor="#FFFFFF"
+                        android:strokeColor="#FFFFFF"
+                        android:strokeWidth="8"
+                        android:strokeLineCap="round"
+                        android:strokeLineJoin="round" />
+                </group>
+        </group>
+    </group>
+</vector>

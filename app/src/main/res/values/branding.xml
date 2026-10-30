@@ -1,0 +1,31 @@
+<resources>
+    <item name="corto_brand_logo" type="drawable">@drawable/corto_logo</item>
+    <item name="corto_empty_mascot" type="drawable">@drawable/mascot_corto_empty</item>
+    <item name="corto_error_mascot" type="drawable">@drawable/mascot_corto_oops</item>
+    <color name="corto_link">@color/corto_coral_deep</color>
+    <style name="Widget.Corto.Button" parent="Widget.Material3.Button">
+        <item name="fontFamily">@font/nunito_sans_bold</item>
+        <item name="android:fontFamily">@font/nunito_sans_bold</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Corto.LabelLarge</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <style name="Widget.Corto.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="fontFamily">@font/nunito_sans_bold</item>
+        <item name="android:fontFamily">@font/nunito_sans_bold</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textColor">@color/corto_on_surface</item>
+        <item name="strokeColor">@color/corto_outline</item>
+        <item name="android:textAppearance">@style/TextAppearance.Corto.LabelLarge</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <style name="Widget.Corto.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="fontFamily">@font/nunito_sans_bold</item>
+        <item name="android:fontFamily">@font/nunito_sans_bold</item>
+        <item name="android:textColor">@color/corto_link</item>
+        <item name="android:textAppearance">@style/TextAppearance.Corto.LabelLarge</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>
