@@ -6,6 +6,7 @@ Internal local engineering package, **not a released or fully qualified alpha**.
 
 - Single-video import/preview and non-destructive numeric trimming.
 - Durable draft autosave, schema recovery, confirmed source relinking and metadata-only project deletion.
+- Schema-4 atomic sequence/revision/history/selection records, protected v1/v2/v3 migrations, headless split/undo/redo and revision-safe one-clip trim/relink. Multi-clip controls and rendering are not exposed.
 - Reviewed full-GOP export bounds, original-source protection, durable foreground export jobs and checked output cleanup.
 - Corto Material 3 light/dark design, bundled fonts and complete offline font/runtime dependency notices.
 - Accessible effective-preview state and reliable source-EOF completion, verified on API 29 and API 36.
@@ -15,12 +16,13 @@ Internal local engineering package, **not a released or fully qualified alpha**.
 
 ## Known limits
 
-- Both APIs passed on the same revised application/test APKs, with final persisted evidence/provenance verified. The unsigned local engineering package passed identity/checksum, all 125 source-input, bundled-document and notice checks; this is not signed/public alpha approval.
+- Current alpha qualification uses one frozen `0.2.0-alpha01` application/test pair across both APIs and the host gates. The release candidate has a separate unsigned APK hash and source/document/notice verification; this is not signed/public alpha approval.
 - Progressive SDR Baseline H.264 CFR, at most 1080p30; optional AAC-LC mono/stereo. The entire envelope is not yet device-qualified.
 - Sample copying includes complete GOPs, not arbitrary frame-accurate cuts. Preview is approximate.
-- No timeline, multiple clips, text/effects/sticker rendering, audio mixing or AI.
+- No timeline, multi-clip preview/export, visible undo/history-reset controls, text/effects/sticker rendering, audio mixing or AI. Internal sequence/command data is not a consumer multitrack editor.
+- Retained history is bounded to 100 entries and serialized project state to 8 MiB. Over-limit proposals remain explicitly unaccepted without pruning; reset is currently a headless API.
 - No automatic resume of interrupted exports; inspect any identified partial output and choose a fresh document.
-- Final revised qualification passed all 77 tests and seven strict offline corpus subcases per API, ten real process-death cycles per API, ten-minute decoded A/V checks (maximum 42.729 ms) and guarded 4 MiB real ENOSPC on both APIs using matching APKs. Latest unit/lint results are 20 tests passed and 0 errors / 53 warnings per debug/release lint. Physical-device workflows, broader media/provider/global-storage coverage, peak-memory/thermal baselines, signing/certificate/update checks, clean commit-linked evidence and external public-distribution reviews remain blockers.
+- Current qualification passed **64 unit tests and all 106 device tests per API**, zero failures/errors/skips, plus **four verified dark/200% tests per API**, ten real process-death cycles per API, ten-minute decoded A/V checks (maximum **42.729 ms**) and guarded **4 MiB real ENOSPC** on the matching alpha application/test APKs. Debug/release lint each reported **0 errors / 53 warnings**. Physical-device workflows, broader media/provider/global-storage coverage, peak-memory/thermal baselines, signing/certificate/update checks, clean commit-linked evidence and external public-distribution reviews remain blockers.
 - An unsigned APK is **not installable**. A debug APK is a separate development build, not a signed alpha.
 
 See [qualification and packaging](alpha-qualification.md) for evidence, signing instructions and remaining gates. No account, payment, watermark or application network access is introduced.

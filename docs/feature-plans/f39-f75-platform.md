@@ -6,13 +6,13 @@ The design review owns official competitor research; the interaction ideas below
 
 ## Shared engineering baseline
 
-- Current inspection: `EditProject.kt` is one source/trim; `ProjectStore.kt` uses validated AtomicFile JSON and preserved v1 copies.
+- Current UI/export is still one source/trim. The sequence model and bounded headless split transactions use schema-4 AtomicFile project state; v1/v2/v3 recovery copies are preserved.
 - `MediaAccess.kt` requires durable content-URI read grants; `ProjectMedia.kt` handles confirmed relinks and conservative grant release.
 - `ExportJobs.kt` persists immutable approvals/destination history; `ExportService.kt` owns work, cancellation, and interrupted recovery.
 - The current path is progressive SDR Baseline H.264 CFR <=1080p30, optional AAC-LC mono/stereo, complete-GOP sample copy.
 - Preview is approximate `VideoView`; there is no renderer, audio mixer, photo pipeline, template engine, or general job scheduler.
-- Current N5 evidence includes 20 unit/67 device tests per API 29/36 and ten process-kill cycles per API; physical/provider/media qualification remains open.
-- Existing M1 gates, signing, ten-minute A/V measurements, real disk exhaustion, legal clearance, and commit-linked release evidence remain open.
+- Frozen pre-schema-3 N5 evidence records 20 unit/77 device tests per API 29/36, ten process-kill cycles, synthetic long-A/V and guarded 4 MiB real ENOSPC. Later foundation/command checks are separate; see architecture.
+- Physical/provider/global-storage/performance qualification, signing, external clearance and clean commit-linked release evidence remain open. Emulator fixtures do not close those release gates.
 - Preserve `org.libreframe.app`, Views, AtomicFile, integer microseconds, service-owned durable jobs, URI grants, and protected originals.
 - Any new model below is a proposed versioned contract, not an existing Kotlin class; migrations preserve byte-exact originals before changed saves.
 - All work stays local and non-AI: no models, downloads, inference, accounts, payment, backend, or network permission.
@@ -1008,7 +1008,22 @@ The design review owns official competitor research; the interaction ideas below
 - Views show saved/unaccepted/interrupted labels in text, retry actions and exact recovery-file context.
 - TalkBack announces save errors and distinct start/end labels; 200% text keeps recovery actions reachable.
 - Grounding: `ProjectStore`, `ProjectJson`, `AtomicTextFile`, `EditorJournal`, `ExportJobStore`, `ExportJobs`.
-- Project schema 2 uses microseconds; editor journal schema 3 reads older versions; export journal has a separate schema.
+- Project schema 4 atomically stores content/revision/history/cursor/selection and the last typed operation receipt. Content snapshots remain schema 3; explicit dispatch reads v1/v2/v3 and preserves `.v1`/`.v2`/`.v3` copies before changed saves. Editor/job journals keep separate lifecycle schemas.
+- The [staged-M3 visual package](../architecture.md#staged-m3-visual-package-2026-11-02) advances edit records/content to schemas 5/4, preserving schema-4 originals as byte-exact `.v4` copies and retaining complete graph/history/source accounting. Legacy approval codecs stay explicit. Visual failed/stale save and relink review are part of that bounded package, not a new whole-F64 qualification.
+- The [static-title subset](../architecture.md#staged-m3-static-manual-titles-2026-11-02) advances edit/content to schemas 6/5 and preserves exact `.v5` originals, title-bearing history and source references. Reviewed title Apply/Delete is atomic and revision/retry-safe; render approval3 binds fresh font/layout/raster proof. IME text/selection/composing recovery is separate from accepted content. This local debug verification does not repeat or close N5 release gates.
+- The [bounded source/music subset](../architecture.md#staged-m3-source-sound-and-one-local-music-track-2026-11-02)
+  advances edit/content to schemas 7/6 with exact `.v6` preservation, audio
+  history and render approval4. Editor journal5 records launch-bound music
+  request/revision, URI/flags and previous grant ownership before acquisition;
+  null metadata remains a recoverable unfinished check. Its focused real
+  force-stop evidence is separate from the frozen N5 ten-cycle qualification.
+- The internal M2 renderer checkpoint extends editor/job journals to schemas 4/3 with protected legacy bytes, typed COPY/RENDER approvals and durable/live workspace/source pins. See [measured subset and remaining media failures](../architecture.md#m2-renderer-feasibility-2026-11-01-partial-not-full-qualification); it is not new full recovery/release qualification.
+- The selected-segment package adds record8/content6 durable navigation
+  without history insertion/redo pruning and exact `.v7` migration copies.
+  Journal6 preserves raw Split proposals and stable operation/right IDs with
+  exact `.v5` migration copies. Accepted retries reconcile before new native
+  media access; save/journal-ack failures remain explicit. Its actual current
+  verification is separate from historical N5 and music recovery totals.
 - Future graph schemas require explicit decoders, identity/range validation and lossless original backup before changed save.
 - Single-writer coordination and revision checks prevent stale UI/job snapshots overwriting newer accepted edits.
 - Job commit ordering remains durable-before-start; output success requires verified media completion.
@@ -1021,9 +1036,9 @@ The design review owns official competitor research; the interaction ideas below
 **Acceptance and verification**
 - Ten kill cycles retain exact last acknowledged model; extend current API evidence to physical reference devices.
 - Every unsupported schema remains byte-identical after list/open/save attempts; no failed save announces success.
-- Existing M1 gates stay open: true storage exhaustion and complete physical/provider qualification are not established.
+- The frozen N5 APKs passed guarded 4 MiB real ENOSPC and synthetic long-sync checks on API 29/36. Current schema-3 checks are recorded separately in architecture; complete physical/provider/global-storage qualification remains open.
 **Risks and decisions**
-- Decide graph journal compaction and revision policy before M2; do not replace verified atomic semantics for convenience.
+- Approved command policy: monotonic revision checks under the write lock; at most 100 history entries and 8 MiB UTF-8 state; reject over-limit proposals without pruning, with explicit reset. No cross-file graph/history commit or unreviewed compaction.
 
 ## F65 - Project organization, relinking and archives
 
@@ -1049,7 +1064,7 @@ The design review owns official competitor research; the interaction ideas below
 - Proposed rename command changes name/revision only; duplicate allocates a new project ID while sharing granted sources.
 - Tags/folders are metadata, not filesystem paths; local search index is rebuildable and bounded.
 - Portable archive contract must include manifest version, assets/hashes/licenses and unresolved reference list.
-- Future migrations preserve v1 copies/shared-source references and never rewrite unreadable projects during listing.
+- Schema-4 migration preserves v1/v2/v3 copies; accounting/deletion visits current content, retained undo/redo source references and recovery copies. Listing does not rewrite legacy or unreadable projects.
 **Security and dependencies**
 - Archive readers reject traversal/bombs; no private URI/path leakage or presumed right to redistribute source media.
 - Core: F64 atomic model and recovery; optional F68 relink access, F52/F53 recipe exchange infrastructure.
@@ -1162,7 +1177,14 @@ The design review owns official competitor research; the interaction ideas below
 - Views show provider/source status, Retry and Relink; do not request broad storage permission as a fallback.
 - TalkBack announces refused access and exact recovery action; long provider errors remain readable at 200%.
 - Grounding: `MediaAccess.acquireRead/probe/preflight`, `SourceMedia`, `ProjectMedia` and editor picker journal.
-- Current probe requires a video track/duration; display name/duration checks are not a full cryptographic identity.
+- Video probing requires a video track/duration. The bounded M3 music path
+  separately requires a seekable ISO M4A with one AAC-LC 48 kHz mono/stereo
+  track. Neither basic metadata probe substitutes for render fingerprint proof.
+- Music journal5 records launch-bound request/revision, URI/flags and previous
+  grant ownership before acquiring access or probing; metadata may remain null
+  after failure/death. Pending URI/live reads protect access, and cancel clears
+  durable state before reference-safe cleanup without releasing pre-existing
+  grants. Current verification is tracked in the bounded F35 architecture entry.
 - Export's content fingerprint separately prevents stale approvals; future multi-source graph needs stable source IDs.
 - Any private-copy proposal needs byte cap, free-space preflight, checksum, atomic ownership and safe cleanup contracts.
 - Migration preserves URI/source/grant references; never convert content URIs into guessed filesystem paths.
@@ -1183,6 +1205,10 @@ The design review owns official competitor research; the interaction ideas below
 
 **Baseline and scope**
 - Matrix: Partial; bounded sample streaming/32 MiB cap exist, but no adaptive caches/proxies or large-media baseline.
+- The [M3 resource-envelope package](../architecture.md#staged-m3-resource-envelope-hardening-2026-11-02)
+  adds native-session admission and acknowledged PCM/file/handle ownership
+  counters with actual high-water measurements and scoped service tracing.
+  These are not LRU/proxy/adaptive-preview features or a physical-device budget.
 - Phase: M2 bounded timeline thumbnails; M5 cache/proxy qualification; current sample-copy is not original-quality rendering proof.
 - Outcome: responsive preview with transparent resource limits and original-source export.
 **Entry and original workflow**
@@ -1220,9 +1246,25 @@ The design review owns official competitor research; the interaction ideas below
 ## F70 - Honest export profiles and durable jobs
 
 **Baseline and scope**
-- Matrix: Partial; MP4 sample-copy with explicit bounds exists; no renderer/profile encoder or broad format support.
+- Matrix: Partial; narrow GOP copy and the qualified bounded SDR AVC/AAC
+  renderer coexist. Arbitrary codecs/quality profiles remain unsupported.
+- The [historical M2 feasibility checkpoint](../architecture.md#m2-renderer-feasibility-2026-11-01-partial-not-full-qualification)
+  left AAC gated after a failed 50 ms check. Later renderer-prerequisite,
+  visual/title/music and actual offline UI-to-service packages supersede that
+  technical failure; do not treat it as a current blocker.
+- The [bounded M3 workflow](../architecture.md#staged-m3-offline-ui-to-service-workflow-2026-11-02)
+  verifies actual review/destination selection, complete-edit output and
+  background foreground-service ownership. Resource-envelope/max-source and
+  physical performance qualification remain separate.
+- The subsequent [resource checkpoint](../architecture.md#staged-m3-resource-envelope-hardening-2026-11-02)
+  measures a ten-second/ten-clip/two-stereo-source-plus-music graph, early
+  source-byte rejection and real PCM/ENCODE service cancellation. Partial
+  OUTPUT_COPY cancellation and uncertain native-release fault injection remain
+  separate; measured low-entropy output is not every byte-ceiling combination.
 - Phase: M1 safety, M2 shared SDR renderer, M5 qualified profile controls; higher profiles require separate evidence.
-- Matrix target includes resolution/FPS/bitrate/codec controls and hardware-supported 4K/60; none of those controls or 4K/60 is currently implemented.
+- Matrix target includes general resolution/FPS/bitrate/codec controls and
+  hardware-supported 4K/60. Current common canvas choices are not an arbitrary
+  codec/quality selector or a 4K/60 qualification claim.
 - Outcome: approve exactly what will be exported and know whether it completed, failed or left partial output.
 **Entry and original workflow**
 - Enter Export review; Corto "export boarding pass" pairs requested/effective bounds with source and destination status.
@@ -1252,7 +1294,7 @@ The design review owns official competitor research; the interaction ideas below
 - QA: cancellation races, duplicate starts, notification denial, service timeout, stale approvals and cleanup refusal.
 **Acceptance and verification**
 - M1 decoded first frame/duration matches reported effective bounds within one frame/audio packet; requested frame accuracy is not claimed.
-- Ten-minute reference A/V offset <=50 ms at start/middle/end remains an open gate until measured.
+- Frozen pre-sequence N5 measured the 64x64 ten-minute reference on both APIs (maximum 42.729 ms). Current-generation rerun and broader physical/reference-envelope qualification remain open; do not transfer the old APK pass.
 - Physical tests verify background/cancel/kill and no false COMPLETE; current unsigned candidate is not a signed alpha.
 **Risks and decisions**
 - Encoder/device/OS limits may narrow profiles; decide render engine through M2 spike before exposing new controls.
@@ -1376,6 +1418,7 @@ The design review owns official competitor research; the interaction ideas below
 
 **Baseline and scope**
 - Matrix: Partial; only accepted Baseline H.264 plus optional AAC-LC copied into MP4 is evidenced on small fixtures.
+- The [M2 feasibility checkpoint](../architecture.md#m2-renderer-feasibility-2026-11-01-partial-not-full-qualification) additionally verifies bounded rendered video order/cuts/orientation. Its AAC/paused-preview failures are retained, not upgraded into H.264/AAC workflow qualification or transferred from old ten-minute copy evidence.
 - Phase: M1 narrow copy, M2 rendered H.264/AAC, M4 SRT/WebVTT subset; other formats unscheduled beyond M5.
 - Outcome: select only formats the engine truly emits and verify that outputs decode as declared.
 **Entry and original workflow**
@@ -1405,7 +1448,7 @@ The design review owns official competitor research; the interaction ideas below
 - QA: no-audio, mono/stereo AAC, tiny/end-of-source clips, malformed tracks and provider output failure.
 **Acceptance and verification**
 - Independently inspect MIME/profile/PTS and decode every fixture; output matches declared effective range within frame/packet tolerance.
-- Ten-minute A/V <=50 ms at start/middle/end is still open; do not extrapolate small synthetic results.
+- Frozen pre-sequence N5 passed the synthetic ten-minute <=50 ms A/V gate; current-generation rerun and broader physical/corpus qualification remain unverified. Do not extrapolate or mix artifact generations.
 - On-device tests cover physical codec/provider limits before marking an entire format workflow verified.
 **Risks and decisions**
 - Decide encoder engine and support matrix in M2; WAV/M4A/images/GIF/projects are not bundled promises.
@@ -1413,7 +1456,11 @@ The design review owns official competitor research; the interaction ideas below
 ## F75 - Explicit offline operation and network boundaries
 
 **Baseline and scope**
-- Matrix: Partial; current local paths have no network permission/service; complete installation/workflow audit is not established.
+- Matrix: Partial; current local paths have no network permission/service.
+  The bounded M3 [actual offline UI-to-service workflow](../architecture.md#staged-m3-offline-ui-to-service-workflow-2026-11-02)
+  now has same-pair API29/36 clean-install/start and complete-edit output proof.
+  Broader physical-provider/distribution and maximum-envelope audit is not
+  established by that local fixture/profile result.
 - Phase: M1 offline trim gate through M5 whole-workflow audit; model management is excluded, not missing scope.
 - Outcome: edit locally without account, payment, download or unexplained connectivity dependency.
 **Entry and original workflow**

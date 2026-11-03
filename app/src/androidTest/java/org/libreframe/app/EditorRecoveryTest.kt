@@ -41,7 +41,7 @@ class EditorRecoveryTest {
     fun tearDown() {
         scenario.close()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        for (suffix in listOf(".json", ".json.new", ".json.bak", ".json.v1")) {
+        for (suffix in listOf(".json", ".json.new", ".json.bak", ".json.v1", ".json.v2", ".json.v3")) {
             File(File(context.filesDir, "projects"), "${project.id}$suffix").delete()
         }
         val file = File(context.filesDir, "editor-session.json")
@@ -110,15 +110,33 @@ class EditorRecoveryTest {
     }
 
     @Test
+    fun reopeningSequenceKeepsTheWholeDraftAndDoesNotShowSingleClipTools() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = project.sequence.clips.single()
+        val second = first.copy(id = java.util.UUID.randomUUID().toString(), projectStartUs = first.projectEndUs)
+        project = project.copy(sequence = EditSequence(project.sequence.id, project.sources, listOf(first, second)))
+        writeProjectFixture(context, project)
+        scenario.recreate()
+        scenario.onActivity { screen ->
+            assertNull(screen.findViewById<EditText>(R.id.trim_start))
+            assertNull(findButton(screen.window.decorView, "Export trimmed MP4"))
+            assertNotNull(findButton(screen.window.decorView, project.name))
+            assertEquals(project, ProjectStore(screen).get(project.id))
+            assertNull(ViewModelProvider(screen)[EditorViewModel::class.java].session.exportApproval)
+        }
+    }
+
+    @Test
     fun actualExportPickerCancellationClearsRecoveredState() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val uri = MediaFixtures.grant("long.mp4")
         val access = MediaAccess(instrumentation.targetContext)
         access.acquireRead(uri, MediaFixtures.flags)
         val source = access.probe(uri)
-        project = project.withSource(source.uri, source.displayName, source.durationUs)
-        ProjectStore(instrumentation.targetContext).save(project)
-        scenario.recreate()
+        project = ProjectStore(instrumentation.targetContext).commitFixture(
+            project.withSource(source.uri, source.displayName, source.durationUs), EditKind.RELINK,
+        ).project
+        reopenInjectedProject()
         scenario.onActivity { screen ->
             screen.findViewById<EditText>(R.id.trim_end).setText((project.trimEndUs / 1_000L).toString())
         }
@@ -196,11 +214,19 @@ class EditorRecoveryTest {
         val access = MediaAccess(context)
         access.acquireRead(uri, MediaFixtures.flags)
         val source = access.probe(uri)
-        project = project.withSource(source.uri, source.displayName, source.durationUs)
-            .withTrim(100_000, if (throughSourceEnd) source.durationUs else 900_000)
-        ProjectStore(context).save(project)
+        val store = ProjectStore(context)
+        project = store.commitFixture(
+            project.withSource(source.uri, source.displayName, source.durationUs), EditKind.RELINK,
+        ).project
+        project = store.commitFixture(
+            project.withTrim(100_000, if (throughSourceEnd) source.durationUs else 900_000),
+        ).project
+        reopenInjectedProject()
         val plan = ExportPlanner(context).plan(project)
-        val approval = ExportApproval(project, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint)
+        val approval = ExportApproval(
+            project, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint,
+            projectRevision = requireNotNull(ProjectStore(context).readEditState(project.id)).revision,
+        )
         scenario.onActivity {
             val owner = ViewModelProvider(it)[EditorViewModel::class.java]
             owner.updateSession(owner.session.copy(exportApproval = approval))
@@ -288,6 +314,17 @@ class EditorRecoveryTest {
             ProjectStore(InstrumentationRegistry.getInstrumentation().targetContext).get(project.id) == null
         }
         assertNull(EditorJournal(InstrumentationRegistry.getInstrumentation().targetContext).load().projectId)
+    }
+
+    private fun reopenInjectedProject() {
+        // Fixture replacement is a fresh open, not restoration of the previous revision's raw input.
+        scenario.close()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { screen ->
+            assertEquals(project, ProjectStore(screen).get(project.id))
+            assertEquals(project.id, ViewModelProvider(screen)[EditorViewModel::class.java].session.projectId)
+            assertEquals("Saved on this device.", screen.findViewById<TextView>(R.id.draft_status).text.toString())
+        }
     }
 
     private fun clickDialogButton(label: String) {

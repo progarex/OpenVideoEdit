@@ -32,6 +32,8 @@ class TrimExporter(private val context: Context) {
         isCancelled: () -> Boolean,
         plan: ExportPlan,
     ) {
+        project.requireSingleClipWorkflow()
+        require(!project.requiresRenderedExport) { "Visual edits, titles or audio edits require rendered export; sample copy would omit accepted changes." }
         val source = Uri.parse(project.sourceUri)
         require(!sameDocument(source, destination)) { "Destination is the source; original media will not be overwritten." }
         require(plan.sourceUri == project.sourceUri &&

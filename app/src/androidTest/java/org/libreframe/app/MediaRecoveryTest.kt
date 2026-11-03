@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -72,11 +71,13 @@ class MediaRecoveryTest {
         val uri = MediaFixtures.grant("long.mp4")
         val imported = owner.importSource(uri, MediaFixtures.flags)
         val original = imported.withTrim(100_123, 1_500_456)
-        store.save(original)
+        store.commitFixture(original)
         media.access.releaseRead(uri)
         owner.prepareRelink(original.id, MediaFixtures.grant("long.mp4"), MediaFixtures.flags)
         assertEquals(original, store.get(original.id))
-        val (updated, cleanup) = owner.confirmRelink(original, owner.refreshRelink())
+        val reviewed = owner.refreshRelink()
+        val expectedRevision = requireNotNull(store.readEditState(original.id)).revision
+        val (updated, cleanup) = owner.confirmRelink(original, reviewed, expectedRevision)
         assertEquals(original.id, updated.id)
         assertEquals(original.trimStartUs, updated.trimStartUs)
         assertEquals(original.trimEndUs, updated.trimEndUs)
@@ -138,7 +139,7 @@ class MediaRecoveryTest {
         val oldUri = MediaFixtures.grant("long.mp4")
         val imported = owner.importSource(oldUri, MediaFixtures.flags)
         val original = imported.withTrim(100_123, 1_500_000)
-        store.save(original)
+        store.commitFixture(original)
         val oldHash = hash(oldUri)
         val newUri = MediaFixtures.grant("short.mp4")
         owner.prepareRelink(original.id, newUri, MediaFixtures.flags)
@@ -146,14 +147,16 @@ class MediaRecoveryTest {
         val newHash = hash(newUri)
         val restored = EditorViewModel(app)
         val pending = restored.refreshRelink()
-        val (updated, cleanup) = restored.confirmRelink(original, pending)
+        val expectedRevision = requireNotNull(store.readEditState(original.id)).revision
+        val (updated, cleanup) = restored.confirmRelink(original, pending, expectedRevision)
         assertEquals(original.id, updated.id)
         assertEquals(original.name, updated.name)
         assertEquals(original.createdAtEpochMillis, updated.createdAtEpochMillis)
         assertEquals(100_123L, updated.trimStartUs)
         assertEquals(pending.source.durationUs, updated.trimEndUs)
         assertEquals(updated, store.get(original.id))
-        assertEquals(GrantCleanup.RELEASED, cleanup)
+        assertEquals(GrantCleanup.SHARED, cleanup)
+        assertTrue(media.access.hasReadGrant(oldUri))
         assertNull(EditorJournal(app).load().relink)
         assertEquals(newHash, hash(newUri))
         media.access.acquireRead(MediaFixtures.grant("long.mp4"), MediaFixtures.flags)
@@ -176,13 +179,16 @@ class MediaRecoveryTest {
     fun changedSourceMetadataOrStaleConfirmationCannotBeAccepted() {
         val owner = EditorViewModel(app)
         val original = owner.importSource(MediaFixtures.grant("long.mp4"), MediaFixtures.flags)
-        expectFailure("changed") { media.access.preflight(original.copy(sourceDurationUs = original.sourceDurationUs + 1)) }
+        expectFailure("changed") {
+            media.access.preflight(original.withSource(original.sourceUri, original.sourceDisplayName, original.sourceDurationUs + 1))
+        }
         val candidate = MediaFixtures.grant("short.mp4")
         owner.prepareRelink(original.id, candidate, MediaFixtures.flags)
         val reviewed = owner.refreshRelink()
+        val expectedRevision = requireNotNull(store.readEditState(original.id)).revision
         val changed = original.withTrim(1_000, 1_000_000)
-        store.save(changed)
-        expectFailure("project changed") { owner.confirmRelink(original, reviewed) }
+        store.commitFixture(changed)
+        expectFailure("project changed") { owner.confirmRelink(original, reviewed, expectedRevision) }
         assertEquals(changed, store.get(original.id))
         assertNotNull(owner.session.relink)
     }
@@ -222,14 +228,37 @@ class MediaRecoveryTest {
         val oldUri = MediaFixtures.grant("long.mp4")
         val original = media.import(media.select(oldUri, MediaFixtures.flags))
         val file = File(File(root, "projects"), "${original.id}.json")
-        file.writeText(JSONObject(file.readText()).put("schemaVersion", 1).apply { remove("timeBase") }.toString())
+        file.writeText(legacyProjectJson(original, 1))
         val source = media.select(MediaFixtures.grant("short.mp4"), MediaFixtures.flags)
-        store.save(original.withSource(source.uri, source.displayName, source.durationUs))
+        store.commitFixture(original.withSource(source.uri, source.displayName, source.durationUs), EditKind.RELINK)
         assertEquals(GrantCleanup.SHARED, media.releaseUnused(oldUri))
         media.delete(original.id)
         assertFalse(media.access.hasReadGrant(oldUri))
         assertFalse(media.access.hasReadGrant(Uri.parse(source.uri)))
         assertTrue(File(root, "projects").listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun sequenceDeletionKeepsSharedGrantsAndEveryOriginalHash() {
+        val first = media.import(media.select(MediaFixtures.grant("long.mp4"), MediaFixtures.flags))
+        val second = media.import(media.select(MediaFixtures.grant("short.mp4"), MediaFixtures.flags))
+        val sources = first.sources + second.sources
+        val firstClip = first.sequence.clips.single()
+        val secondClip = second.sequence.clips.single().copy(projectStartUs = firstClip.projectEndUs)
+        val sequence = first.copy(sequence = EditSequence(first.sequence.id, sources, listOf(firstClip, secondClip)))
+        writeProjectFixture(app, sequence)
+        val firstUri = Uri.parse(first.sourceUri)
+        val secondUri = Uri.parse(second.sourceUri)
+        val firstHash = hash(firstUri)
+        val secondHash = hash(secondUri)
+        assertEquals(GrantCleanup.SHARED, media.releaseUnused(secondUri))
+        media.delete(first.id)
+        assertFalse(media.access.hasReadGrant(firstUri))
+        assertTrue(media.access.hasReadGrant(secondUri))
+        assertEquals(secondHash, hash(secondUri))
+        media.access.acquireRead(MediaFixtures.grant("long.mp4"), MediaFixtures.flags)
+        assertEquals(firstHash, hash(firstUri))
+        assertEquals(second, store.get(second.id))
     }
 
     @Test

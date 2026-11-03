@@ -2,6 +2,177 @@
 
 N5 is in progress. The deliverable is a **local engineering package**. This document and generated candidate metadata are evidence inventories, not a signed-alpha or public-release approval. Separate-context engineering review is complete; external distribution/legal/policy approval is not.
 
+**Current editing work is not N5 requalification.** The
+[selected-segment package](architecture.md#selected-segment-navigation-and-split-2026-11-03)
+adds record8/content6 and journal6 navigation/Split/recovery, preserving earlier
+format bytes. Its current native/frame/UI/export and cold-process checks live
+under `app/build/reports/selected-segments/final/`: host178/178, native78/78 per
+API29/36 on one primary APK pair, lint0 errors/88 warnings, one actual cold
+cycle per API and eight final visual configurations per API on an unchanged
+application/test-only supplement. Failed generations remain retained; this
+does not refresh ten-cycle/long-corpus/ENOSPC or physical gates.
+Do not transfer the older N5/music/
+resource APK passes to this changed application. Signing, release/distribution
+approval and CI remain explicitly non-blocking for internal engineering.
+
+**Current work is debug/local development, not N5 requalification.** The
+[M3 resource-envelope package](architecture.md#staged-m3-resource-envelope-hardening-2026-11-02)
+adds current-profile admission/resource/release hardening with host158/158,
+debug-lint0 errors/88 warnings, API29 final14/14 and separately retained API36
+focused runs. It verifies maximum graph/time/source-duration fixtures, source
+byte-cap rejection and real PCM/ENCODE cancellation; it does not refresh N5,
+signing, physical-performance, ENOSPC or every release/output-copy failure gate.
+
+The
+[offline M3 UI-to-service workflow](architecture.md#staged-m3-offline-ui-to-service-workflow-2026-11-02)
+now passes 1/1 on each API29/36 with the same final APK pair, independent
+complete-edit output and original-hash/cleanup checks. It adds two test files,
+not application changes or new release evidence; old unit/full-suite totals
+remain tied to their own generations. Its debug lint is 0 errors / 87 warnings.
+No N5, release/signing, long-corpus/ENOSPC or CI gate was rerun for this package.
+
+The
+[bounded source/music package](architecture.md#staged-m3-source-sound-and-one-local-music-track-2026-11-02)
+has its own current-generation host152/152, debug-lint (0 errors / 87 warnings),
+strict decoded mixed-media, native UI and one actual music force-stop cycle
+per API. API36's initial189/190 plus corrected1/1, API29's initial188/190 plus
+corrected2/2, and final cross-API supplements remain separately provenanced;
+neither original full run is relabeled clean. This does not refresh the frozen
+N5 package, ten-cycle/long-corpus/ENOSPC gates or a release candidate. Physical
+audio-route/resource/performance and distribution gates remain open. No release
+build/candidate/signing/CI was run for this package.
+
+The
+[bounded static-title package](architecture.md#staged-m3-static-manual-titles-2026-11-02)
+has its own 126-unit, API36 123/123, API29 122/123 plus unchanged fixture retry
+1/1, four-capture and debug-lint (0 errors / 77 warnings) evidence. API29's original
+run is not called clean. No alpha candidate, release build, signing, kill/ENOSPC/
+long-corpus gate or hosted CI was run/refreshed by this package. The user-approved
+lossy-title shape contract and codec-quality measurements are engineering
+decisions, not a release waiver.
+
+The [staged-M3 visual package](architecture.md#staged-m3-visual-package-2026-11-02)
+has a separate frozen development baseline: 102 host tests, 186 selected tests
+per API 29/36, five actual native capture cases and debug assembly/lint
+(0 errors / 66 warnings) pass. Its later user-requested one-decimal/grid/choice
+UI refinement independently passes **104 units, 53 focused tests per API 29/36,
+five native capture cases and lint 0 errors / 69 warnings** on its own APK pair,
+not inherited baseline totals.
+Schema-5 visuals and editor changes do not inherit the frozen
+N5 APK results or refresh an alpha candidate. Physical/provider/performance,
+signing, clean release provenance and external approvals remain open; hosted CI
+is explicitly deferred and non-blocking for internal engineering.
+
+**Engineering/release separation:** signing, release/distribution approval and CI do not block internal next phases. The subsequent [M2 renderer checkpoint](architecture.md#m2-renderer-feasibility-2026-11-01-partial-not-full-qualification) uses development APKs with Media3, not the frozen alpha pair below. Its selected API-36 pass, API-29 preview failure and AAC failure are separate evidence; no N5 release approval or refreshed candidate is claimed.
+
+The later [staged-M3 renderer-prerequisite package](architecture.md#staged-m3-renderer-prerequisite-verification-2026-11-01) supersedes those technical failures with 77 units and 123 selected tests per API. Its exact development APK/source generation is separate from this frozen N5 package. It does not close physical, signing, long-render/full-envelope or release gates and does not mark M3 complete.
+
+## Current schema-4 alpha engineering qualification (2026-10-30)
+
+The local checks below passed on one frozen **`0.2.0-alpha01` / code 2** application/test
+APK generation, `n5-schema4-alpha01-20261030`. They replace the earlier current-APK
+engineering gaps, not the physical-device or external release gates.
+
+| Current check | Recorded result |
+|---|---|
+| Complete host unit suite | **64/64**, zero failures/errors/skips |
+| Full strict-offline device suite | **106/106 on API 29 and API 36**, zero failures/errors/skips; no class selector omitted branding, corpus or long-A/V |
+| Debug/release assembly and lint | Both builds passed; each lint report has **0 errors / 53 warnings** |
+| Ten-minute independently decoded A/V | Each API decoded **18,000 video frames / 28,125 AAC buffers**; offsets at all three markers were **42,728 / 42,729 / 42,728 us**, maximum **42.729 ms** against the unchanged 50 ms gate |
+| Strict-offline supported-media corpus | API 36 exported all seven cases; API 29 exported six and passed exact missing-duration rejection of its muxer-generated single-frame fixture. Airplane mode and no connected/default networks were checked; original hashes remained unchanged |
+| Additional dark-mode/200% text checks | **4/4 per API**, with actual night/font state verified, not inferred from a successful setting command |
+| Actual process-death recovery | **10/10 real force-stop cycles per API**, twenty kills total; `completedCycles=10` and `tenCycleGatePassed=true` in each receipt |
+| Guarded real storage exhaustion | Both APIs reached actual ENOSPC in **4,194,304 bytes**, preserved acknowledged drafts/source, rejected service start, removed partial output and saved after reclamation; `volumeRemoved=true` and `adbRootStateRestored=true` |
+| Source/artifact coherence | Identical application/test hashes before and after every host gate; all **131 frozen application/build/harness/license inputs** matched. Actual qualification APKs are retained |
+
+Evidence root: `app/build/reports/n5-schema4-alpha01/`. It contains `freeze.json`,
+`frozen-inputs.json`, the retained `apks/`, unit and both lint XML reports, per-API
+`full-suite/`, `dark-200/`, `corpus.json`, `av-sync.json`, `process-recovery/`,
+`storage-exhaustion/`, and `host-summary.json`. The unsigned candidate has its
+own release hash and separately recorded source/document/notice verification;
+it must not be confused with the installed debug qualification APK.
+
+Application/test SHA-256 prefixes are `9599E1122D62` / `E6D187E9B53D`; full hashes
+stay in the generated metadata and receipts. This alpha pair is distinct from
+the earlier development `0.1.0` command checkpoint. All build/harness invocations
+used `-PcortoAlpha=true`; no signing credentials were used.
+
+The coordinator ran full media/UI suites using F64/F68/F70/F74; a recovery engineer
+ran the real-kill/ENOSPC gates with those relevant skills; a separate release
+engineer verified artifact/notice provenance. Work was serialized where builds
+or report paths overlapped. No application, test or host-harness source fix was
+required, and prior uncommitted work and historical evidence were preserved.
+
+Two environment preflights were explicitly rejected rather than called passes:
+an initial API-36 helper had a System UI ANR before any test, so qualification used
+a new clean task-owned profile; API 29 initially refused night mode because its
+image locks that setting. Only the owned emulator was temporarily rooted to set
+night mode, then returned to non-root **before** the verified dark tests. Both
+helpers returned to font 1.0/night off/non-root, and storage mounts/scratch/recovery
+sidecars were checked absent. These are not application-test failures.
+
+**Still not complete:** physical low-memory/midrange full workflows, broader
+camera/provider/quota/global-storage and peak-memory/thermal qualification,
+approved release signing/certificate/update checks, clean commit-linked release
+provenance and external name/brand/codec/privacy/target-policy clearance. CI remains
+explicitly deferred. The synthetic long reference is 64x64 and the corpus is
+short/low-complexity; neither establishes physical/full-resolution performance.
+An unsigned candidate is not installable and no public release is approved.
+
+## Subsequent sequence-foundation checkpoint
+
+The schema-3 data foundation and subsequent schema-4 headless command package changed application/test APKs after the original frozen N5 qualification below. Their focused checks remain separate in [architecture](architecture.md). The old 20-unit/77-device results belong to their exact archived APKs. The current alpha requalification above is a later coherent generation; neither earlier checkpoint was retroactively re-labelled or approved for release.
+
+A read-only team reconciliation found mixed-age historical lint files: retained API-36 debug/release XML reports 52 warnings, whereas later N5 prose records 53. Do not treat those files as independently reconfirmed final release-lint evidence. Current package lint is recorded separately; eventual release qualification must preserve one exact artifact/report set.
+
+## Why N5 remains open: team audit (2026-10-30)
+
+**Historical audit before the current alpha requalification:** the local missing
+checks in this section are now superseded by the passing generation above.
+Physical, clean-release-provenance and external approval gates still remain open.
+
+The qualification/release engineer and media-planning engineer assessed this in
+parallel using the project skills. This was a **read-only evidence audit**:
+no build, device qualification, signing or release action was performed.
+
+N5 is not held open by a currently failing application test. Current command
+evidence independently recounts **64 unit tests and 100 focused Android tests on
+each API**, zero failures/errors/skips, debug lint **0 errors / 53 warnings**,
+matching current APK hashes, and all **120 current app-source hashes**.
+The seven-failure intermediate run remains rejected historical evidence.
+
+At that earlier audit, the incomplete gates were:
+
+| Requirement | Evidence already present | Why still open / next owner |
+|---|---|---|
+| Complete current device selection and release checks | Current 100-test focused suites and debug lint passed | The current static inventory is **106**: four branding tests, the long-A/V test and supported-media test were omitted. Current matching release build/lint evidence is also missing. **QA/build engineer** requalifies one generation. |
+| Ten real process-death cycles per API | Frozen N5 reports passed ten cycles per API | Their APK hashes differ from the current command APKs. Current-generation host recovery receipts are unrecorded. **Recovery/QA engineer** reruns the reviewed harness. |
+| Long-A/V, strict-offline corpus and guarded real ENOSPC | Frozen N5 reports passed the 64x64 ten-minute reference (maximum 42.729 ms), strict-offline corpus and isolated 4 MiB ENOSPC | These are genuine historical passes, not absent checks or current-generation passes. **Media/recovery QA** repeats applicable gates on the frozen current generation. |
+| Physical/provider/accessibility/performance envelope | Emulator fixtures and earlier scoped visual checks exist | Required low-memory/midrange full workflows, broader providers/media/quotas and peak-memory/thermal baselines remain unrecorded, not failed. **Device/provider/accessibility QA** needs approved reference hardware and targets. |
+| Current candidate and clean release provenance | Historical unsigned candidate is internally checksum-consistent | It describes older dirty source: **19/125 listed inputs changed**, and **nine current app-source files are absent**. **Release/maintainer owner** refreshes unsigned evidence; committing still requires explicit authorization. |
+| Signed alpha and external approval | Packaging/notices exist; historical candidate is explicitly unsigned/blocked | Approved external signing choice, certificate/update proof and name/brand/codec/privacy/target-policy clearance remain owner-dependent. **Release/legal owners** must supply approvals; no credentials are generated by this work. |
+
+Artifact generations must not be mixed: current schema-4 application/test hashes
+begin `54E459C7DA4E` / `E6D187E9B53D`; schema-3 begins `955E06D3A5CE` /
+`C65CEB1F9544`; frozen pre-sequence N5 begins `f6b29d3980c2` /
+`2c1756de08b5`. Full hashes and results live in the separate command-transactions,
+sequence-foundation and qualification report metadata, not interchangeable receipts.
+
+There is an execution trap: the current command debug APK is `0.1.0` / code 1,
+but both host qualification tools build/install `-PcortoAlpha=true`
+(`0.2.0-alpha01` / code 2). The next local package should choose and freeze one
+alpha generation before running the full suites and host gates.
+
+**Next local N5 package:** artifact-coherent schema-4 emulator requalification
+and unsigned evidence refresh. This can close local engineering gaps without
+inventing physical or external approval. N5 does **not** require finishing the
+M2 renderer, and internal M2 progress does not close N5. Hosted CI remains
+explicitly deferred.
+
+Use the [next-phase team prompt](../.github/prompts/corto-next-phase.prompt.md).
+It defaults to this N5 package; renderer feasibility is a separately requested
+alternative with an explicit engine/dependency approval gate.
+
 ## Automated process-death check
 
 Use a disposable emulator with JDK 17 and the existing Android SDK; run from the repository root:
@@ -105,7 +276,7 @@ The local engineering package passed `:app:packageAlpha` and independent package
 
 To sign a later candidate, supply **all four** environment variables outside the repository: `CORTO_STORE_FILE`, `CORTO_STORE_PASSWORD`, `CORTO_KEY_ALIAS`, `CORTO_KEY_PASSWORD`. The keystore must exist outside this repository. Do not pass passwords on command lines, paste them into chat or commit them. Partial configuration fails; there is no debug-key fallback or generated release key. Verify the resulting APK and certificate with SDK `apksigner verify --verbose --print-certs` and archive the certificate fingerprint separately. Signing does not clear qualification gates or prove update compatibility with another key.
 
-## Gate inventory
+## Historical pre-sequence N5 gate inventory
 
 Both APIs passed the revised two-frame/seventh-subcase suite and host gates on matching frozen application/test APKs. Both persisted archives passed final shape, metric and provenance checks, and the unsigned local engineering package passed identity/checksum/source-input/document/notice verification. The failed intermediate API 29 76/77 run diagnosed its muxer-generated missing-duration fixture; it is not counted as a pass. The suite count stays 77.
 
@@ -123,7 +294,7 @@ Both APIs passed the revised two-frame/seventh-subcase suite and host gates on m
 | Clean commit-linked evidence and external name/brand/codec/privacy/target-policy clearance | Open |
 | Hosted CI | Deferred by user; not silently considered passed |
 
-## Latest accepted results (2026-10-30)
+## Historical pre-sequence accepted results (2026-10-30)
 
 - **Final API 29:** targeted corpus 1/1 and full suite 77/77 passed, zero failures/errors/skips, with `requireOffline=true` on the frozen revised application/test APKs. The first six cases exported 60 / 60 / 60 / 60 / 60 / 2 video frames, with the final positive short clip lasting 80 ms. The seventh original `corpus-short.mp4` fixture records `status=rejected-missing-duration`, with exact error/source/draft/no-output assertions. Source hashes are unchanged.
 - **Final API 36:** targeted corpus 1/1 and full suite 77/77 passed, zero failures/errors/skips, with `requireOffline=true` on the exact same application/test APKs as API 29. All seven corpus cases record `status=exported`, including the two-frame 80 ms clip and one-frame 40 ms clip; strict offline conditions and unchanged source hashes passed.

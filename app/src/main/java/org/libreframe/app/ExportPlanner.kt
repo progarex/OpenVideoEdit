@@ -17,6 +17,8 @@ import kotlin.math.abs
  */
 internal class ExportPlanner(private val context: Context) {
     fun plan(project: EditProject, isCancelled: () -> Boolean = { false }): ExportPlan {
+        project.requireSingleClipWorkflow()
+        require(!project.requiresRenderedExport) { "Visual edits, titles or audio edits require rendered export; sample copy would omit accepted changes." }
         checkExportCancellation(isCancelled)
         return context.contentResolver.openFileDescriptor(Uri.parse(project.sourceUri), "r").use { descriptor ->
             requireNotNull(descriptor) { "The source could not be opened." }
@@ -29,6 +31,8 @@ internal class ExportPlanner(private val context: Context) {
         project: EditProject,
         isCancelled: () -> Boolean,
     ): ExportPlan {
+        project.requireSingleClipWorkflow()
+        require(!project.requiresRenderedExport) { "Visual edits, titles or audio edits require rendered export; sample copy would omit accepted changes." }
         checkExportCancellation(isCancelled)
         val header = ByteArray(12)
         require(Os.pread(descriptor.fileDescriptor, header, 0, header.size, 0) == header.size &&
@@ -272,21 +276,7 @@ internal class ExportPlanner(private val context: Context) {
             require(rotation in setOf(0, 90, 180, 270)) { "Unsupported video rotation." }
             validateBaselineSps(requireNotNull(format.getByteBuffer("csd-0")))
         } else {
-            require(format.getString(MediaFormat.KEY_MIME) == "audio/mp4a-latm") { "Unsupported extra track; only AAC-LC audio is accepted." }
-            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            require(channels in 1..2 && rate in setOf(8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)) {
-                "Only mono/stereo AAC-LC at 8–48 kHz is supported."
-            }
-            val bits = Bits(requireNotNull(format.getByteBuffer("csd-0")).bytes())
-            require(bits.read(5) == 2) { "Only AAC-LC is supported (not HE-AAC)." }
-            val rateIndex = bits.read(4)
-            val rates = intArrayOf(96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350)
-            require(rateIndex in rates.indices && rates[rateIndex] == rate && bits.read(4) == channels &&
-                bits.read(1) == 0 && bits.read(1) == 0 && bits.read(1) == 0
-            ) { "Unsupported AAC configuration." }
-            // Reject sync-extension SBR/PS rather than silently labelling it AAC-LC.
-            while (bits.remaining > 0) require(bits.read(1) == 0) { "AAC extensions are not supported." }
+            validateQualifiedAacFormat(format)
         }
     }
 
@@ -309,6 +299,31 @@ internal class ExportPlanner(private val context: Context) {
     companion object {
         const val MAX_SAMPLE_BYTES = 32 * 1024 * 1024
     }
+}
+
+internal fun validateQualifiedAacFormat(
+    format: MediaFormat,
+    allowedRates: Set<Int> = setOf(8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000),
+) {
+    require(format.keys.none { it.startsWith("crypto") || it.contains("hdr", ignoreCase = true) }) {
+        "Encrypted or HDR tracks are not supported."
+    }
+    require(format.getString(MediaFormat.KEY_MIME) == "audio/mp4a-latm") {
+        "Unsupported extra track; only AAC-LC audio is accepted."
+    }
+    val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+    val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+    require(channels in 1..2 && rate in allowedRates) {
+        "Only mono/stereo AAC-LC at the qualified sample rates is supported."
+    }
+    val bits = Bits(requireNotNull(format.getByteBuffer("csd-0")).bytes())
+    require(bits.read(5) == 2) { "Only AAC-LC is supported (not HE-AAC)." }
+    val rateIndex = bits.read(4)
+    val rates = intArrayOf(96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350)
+    require(rateIndex in rates.indices && rates[rateIndex] == rate && bits.read(4) == channels &&
+        bits.read(1) == 0 && bits.read(1) == 0 && bits.read(1) == 0
+    ) { "Unsupported AAC configuration." }
+    while (bits.remaining > 0) require(bits.read(1) == 0) { "AAC extensions are not supported." }
 }
 
 internal fun checkExportCancellation(isCancelled: () -> Boolean) {

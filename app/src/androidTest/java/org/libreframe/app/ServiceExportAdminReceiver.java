@@ -19,7 +19,7 @@ public final class ServiceExportAdminReceiver extends BroadcastReceiver {
     public static final String EXTRA_ERROR = "error";
 
     private static final Set<String> METHODS = new HashSet<>(Arrays.asList(
-            "fixture-create", "fixture-opening", "fixture-cleanup"));
+            "fixture-create", "fixture-opening", "fixture-cleanup", "fixture-unblock"));
 
     @Override public void onReceive(Context context, Intent intent) {
         Bundle response = new Bundle();

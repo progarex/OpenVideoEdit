@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="segment_entry">Split…</string>
+    <string name="segment_previous">Previous frame</string>
+    <string name="segment_next">Next frame</string>
+    <string name="segment_split_shown">Split shown frame</string>
+    <string name="segment_numeric">Exact times / numeric split</string>
+    <string name="segment_project_us">Split project time (microseconds)</string>
+    <string name="segment_review_numeric">Review numeric split</string>
+    <string name="segment_numeric_notice">Enter an exact project-frame start strictly inside the selected segment. Off-grid times are rejected, never rounded.</string>
+    <string name="segment_apply">Apply reviewed split</string>
+    <string name="segment_reconcile">Finish acknowledging saved split</string>
+    <string name="segment_retry">Retry retained split</string>
+    <string name="segment_discard">Discard pending split</string>
+    <string name="segment_export">Review whole-sequence MP4 export</string>
+    <string name="segment_retry_media">Retry frame/source check</string>
+    <string name="segment_return_editor">Return to trim and picture/sound editor</string>
+    <string name="segment_back">Back to projects</string>
+    <string name="segment_scope">Cuts only · 1× · up to ten segments and ten seconds. Inherited picture, title and sound edits are preserved. Multi-segment trim, replacement and inspectors are not available here.</string>
+    <string name="segment_select_prompt">Select a segment.</string>
+    <string name="segment_selected_summary">Selected segment %1$d of %2$d · %3$s\nProject %4$s–%5$s s · Source %6$s–%7$s s\nDuration %8$s s</string>
+    <string name="segment_clip_label">Segment %1$d · %2$s\n%3$s–%4$s s · %5$s</string>
+    <plurals name="segment_frame_count">
+        <item quantity="one">%d frame</item>
+        <item quantity="other">%d frames</item>
+    </plurals>
+    <string name="segment_frames_unavailable">Frame count unavailable</string>
+    <string name="segment_exact_range">Exact project [%1$d, %2$d) µs · Source [%3$d, %4$d) µs\nDuration %5$d µs</string>
+    <string name="segment_exact_frame">Shown frame %1$d · Project %2$d µs · Source %3$d µs</string>
+    <string name="segment_selected_suffix"> · Selected</string>
+    <string name="segment_preview_description">Actual whole-project frame preview</string>
+    <string name="segment_preview_precision">Paused presented frame · exact project clock · not realtime playback</string>
+    <string name="segment_frame_position">Shown frame %1$d · Project %2$s s · Source %3$s s</string>
+    <string name="segment_review_ready">Split reviewed. Apply to save, or discard the proposal.</string>
+    <string name="segment_discard_confirm">Discard the retained split proposal before continuing? The last saved sequence and its undo history are kept.</string>
+    <string name="segment_keep_draft">Keep pending split</string>
+    <string name="segment_working">Checking or saving the selected segment…</string>
+    <string name="segment_wait">Wait for the current save, media check or export to finish.</string>
+    <string name="segment_draft_saved">Split input saved locally; review before applying.</string>
+    <string name="segment_saved">Split saved. Selection moved to the right segment; all other timing and inherited edits are unchanged.</string>
+    <string name="segment_unavailable">Frame/render check unavailable: %1$s. The saved sequence and pending input are kept.</string>
+    <string name="segment_failure">Not acknowledged: %1$s. Retained IDs and input are available for retry.</string>
+    <string name="segment_finish_other">Finish or cancel the current edit, source selection or export review before opening segment cuts.</string>
+    <string name="segment_no_review_frame">The reviewed split has no confirmed presented frame. Retry its review before applying.</string>
+    <string name="segment_pending_recovered">Retained split recovered. Retry to check whether it was already saved before applying again.</string>
+</resources>

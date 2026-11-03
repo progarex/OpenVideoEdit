@@ -7,8 +7,8 @@ description: "Plan or engineer Corto F01 non-destructive trim, split, reorder, d
 
 ## Context and prerequisites
 - Read [F01 plan](../../../docs/feature-plans/f01-f38-editing.md), [guide](../../../docs/feature-plans/README.md) and [design](../../../docs/feature-plans/design-review.md).
-- M1 remains gated; M2 sequence editing requires durable F64/F65 and renderer proof.
-- Today EditProject has one source/trim; do not assume a sequence engine exists.
+- M1 distribution remains gated, but signing/release/CI do not block internal development.
+- Durable sequences, reversible commands and a bounded shared Media3 SDR renderer already exist. Read current evidence before rebuilding them; do not infer generalized editing from that subset.
 
 ## Engineering recipe
 1. Define stable source/clip/sequence IDs and end-exclusive integer-microsecond intervals.

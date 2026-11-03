@@ -68,7 +68,7 @@ class RecoveryQualificationRunner : AndroidJUnitRunner() {
         val project = media.import(media.select(source, MediaFixtures.flags)).withTrim(100_000, 900_000)
         state.put("projectId", project.id).put("sourceHash", hash(source))
         stateFile.write(state.toString())
-        ProjectStore(targetContext).save(project)
+        ProjectStore(targetContext).commitFixture(project)
         EditorJournal(targetContext).save(EditorSession(projectId = project.id))
         val destination = DocumentsContract.buildDocumentUri(
             ServiceExportProvider.AUTHORITY, "held-${UUID.randomUUID()}.mp4",
@@ -93,7 +93,10 @@ class RecoveryQualificationRunner : AndroidJUnitRunner() {
             val saved = requireNotNull(ProjectStore(targetContext).get(project.id))
             check(saved.trimStartUs == start * 1_000L)
             val plan = ExportPlanner(targetContext).plan(saved)
-            val approval = ExportApproval(saved, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint, true)
+            val approval = ExportApproval(
+                saved, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint, true,
+                projectRevision = requireNotNull(ProjectStore(targetContext).readEditState(saved.id)).revision,
+            )
             scenario.onActivity { screen ->
                 val owner = ViewModelProvider(screen)[EditorViewModel::class.java]
                 owner.updateSession(owner.session.copy(exportApproval = approval))

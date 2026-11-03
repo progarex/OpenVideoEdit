@@ -63,7 +63,7 @@ internal object StorageExhaustionQualification {
             check(isNoSpace(filled)) { "Filling failed for a reason other than ENOSPC: $filled" }
             val full = Os.statvfs(root.path)
             check(full.f_bavail == 0L)
-            val saveError = failure { store.save(project.withTrim(100_000, 900_000)) }
+            val saveError = failure { store.commitFixture(project.withTrim(100_000, 900_000)) }
             check(isNoSpace(saveError)) { "Draft failure was not ENOSPC: $saveError" }
             check(store.get(project.id) == project &&
                 acknowledged.contentEquals(store.original("${project.id}.json"))) {
@@ -78,7 +78,7 @@ internal object StorageExhaustionQualification {
             check(!output.exists()) { "Failed export left an unreported partial destination." }
             check(sourceHash() == hash) { "Storage exhaustion modified source bytes." }
             check(filler.delete())
-            store.save(project.withTrim(100_000, 900_000))
+            store.commitFixture(project.withTrim(100_000, 900_000))
             check(store.get(project.id)?.trimStartUs == 100_000L)
             return JSONObject().put("api", Build.VERSION.SDK_INT).put("fingerprint", Build.FINGERPRINT)
                 .put("filesystemCapacityBytes", capacity).put("availableBlocksAtFailure", full.f_bavail)

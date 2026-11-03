@@ -45,9 +45,13 @@ class ExportServiceTest {
         val source = MediaFixtures.grant("long.mp4")
         val media = ProjectMedia(ProjectStore(context), MediaAccess(context))
         project = media.import(media.select(source, MediaFixtures.flags)).withTrim(100_000, 900_000)
-        ProjectStore(context).save(project)
+        val state = ProjectStore(context).commitFixture(project)
+        project = state.project
         val plan = ExportPlanner(context).plan(project)
-        approval = ExportApproval(project, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint, true)
+        approval = ExportApproval(
+            project, plan.effectiveStartUs, plan.effectiveEndUs, plan.sourceFingerprint, true,
+            projectRevision = state.revision,
+        )
         EditorJournal(context).save(EditorSession(projectId = project.id, exportApproval = approval))
     }
 

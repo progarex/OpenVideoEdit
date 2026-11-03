@@ -1,0 +1,19 @@
+<resources>
+    <style name="ThemeOverlay.Corto.EditorDropdown" parent="">
+        <item name="textInputStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu</item>
+    </style>
+    <style name="ThemeOverlay.Corto.EditorWidgets" parent="">
+        <item name="sliderStyle">@style/Widget.Corto.EditorSlider</item>
+    </style>
+    <style name="Widget.Corto.EditorSlider" parent="Widget.MaterialComponents.Slider">
+        <item name="thumbColor">@color/corto_coral</item>
+        <item name="thumbStrokeColor">@color/corto_on_surface</item>
+        <item name="thumbStrokeWidth">2dp</item>
+        <item name="haloColor">@color/corto_coral</item>
+        <item name="trackColorActive">@color/corto_link</item>
+        <item name="trackColorInactive">@color/corto_outline</item>
+        <item name="trackHeight">8dp</item>
+        <item name="thumbRadius">12dp</item>
+        <item name="minTouchTargetSize">@dimen/editor_ui_touch_target</item>
+    </style>
+</resources>

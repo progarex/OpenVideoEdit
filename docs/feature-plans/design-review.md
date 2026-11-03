@@ -168,6 +168,26 @@ All dimensions below are **design proposals** for a compact **360 × 800dp usabl
 
 **Accessibility/motion:** meters do not generate live-region chatter; expose last peak on demand. Point editing has previous/next and numeric alternatives. Envelope UI transitions ≤160ms target; no pulsating full-screen recording animation. Borrow S3's gain/envelope distinction and S9's audition model, not AUv3.
 
+**Approved bounded M3 sound-lane contract (2026-11-02):** source On/Muted radios
+and gain form one card; one local music asset, source-trim rail, project placement,
+gain and independent fades form another. Adaptive action grids retain ≥48dp
+targets and real radio controls at 200%/RTL. One-decimal time summaries are
+presentation only; exact microseconds and milli-dB survive binding untouched.
+Precise inputs and technical mix details are secondary. There are no waveforms,
+animated meters, envelopes, normalization, recording or music-library controls.
+
+Music admission is restricted to seekable ISO M4A containing AAC-LC at 48 kHz,
+mono/stereo. Request-bound SAF selection and pending grant/probe metadata remain
+separate from accepted project content. Review/Apply/Cancel preserves invalid raw
+input, operation identity and stale/failed saves; removing music is metadata-only,
+including when both media assets are unavailable. A measured sample-peak receipt
+names project time/channel and clipping count. Clipping settings may be saved,
+but listening/export are blocked, without implicit limiting. Explicit audition
+uses the same reviewed export mix over a still image, not moving A/V parity.
+Any raw edit, navigation, focus/lifecycle interruption or new operation stops it;
+there is no automatic resume. These are implementation/verification requirements,
+not new passing-device or physical qualification claims.
+
 ### D6 — “Your cut is still here”: projects, recovery and relinking
 
 **Composition:** project cards on cream/ink surfaces, 16dp margins, 20dp corners; title, last **durable** saved revision/time, media availability and export status. A single 28dp recovery card precedes the list when needed: “Editing restored · export interrupted.” One small UI mascot may soften the empty/recovered state without replacing diagnosis.

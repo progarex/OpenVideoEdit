@@ -1,48 +1,94 @@
 package org.libreframe.app
 
+import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
 internal object ProjectJson {
-    const val VERSION = 2
+    const val VERSION = 3
 
-    fun decode(text: String): EditProject {
-        val json = JSONObject(text)
+    fun decode(text: String): EditProject = decode(JSONObject(text))
+
+    fun decode(json: JSONObject): EditProject {
         val version = json.longValue("schemaVersion")
         require(version in 1..VERSION.toLong()) {
             "Unsupported project schema $version. Supported versions: 1-$VERSION. Original kept unchanged."
         }
-        if (version == VERSION.toLong()) {
+        if (version >= 2 || json.has("timeBase")) {
             require(json.stringValue("timeBase") == "microseconds") { "Unsupported project time base." }
         }
         val id = json.stringValue("id")
-        require(UUID.fromString(id).toString() == id) { "Invalid project identity." }
+        requireStableId(id)
+        if (version < VERSION) {
+            json.requireOnlyKeys(
+                "schemaVersion", "timeBase", "id", "name", "sourceUri", "sourceDisplayName",
+                "sourceDurationUs", "trimStartUs", "trimEndUs", "createdAtEpochMillis", "updatedAtEpochMillis",
+            )
+            return EditProject.singleSource(
+                id, json.stringValue("name"), json.stringValue("sourceUri"), json.stringValue("sourceDisplayName"),
+                json.longValue("sourceDurationUs"), json.longValue("trimStartUs"), json.longValue("trimEndUs"),
+                json.longValue("createdAtEpochMillis"), json.longValue("updatedAtEpochMillis"),
+            )
+        }
+        json.requireOnlyKeys("schemaVersion", "timeBase", "id", "name", "sequence", "createdAtEpochMillis", "updatedAtEpochMillis")
+        val sequence = json.getJSONObject("sequence")
+        sequence.requireOnlyKeys("id", "sources", "clips")
+        val sources = sequence.getJSONArray("sources")
+        val clips = sequence.getJSONArray("clips")
         return EditProject(
             id = id,
             name = json.stringValue("name"),
-            sourceUri = json.stringValue("sourceUri"),
-            sourceDisplayName = json.stringValue("sourceDisplayName"),
-            sourceDurationUs = json.longValue("sourceDurationUs"),
-            trimStartUs = json.longValue("trimStartUs"),
-            trimEndUs = json.longValue("trimEndUs"),
+            sequence = EditSequence(
+                sequence.stringValue("id"),
+                (0 until sources.length()).map { index ->
+                    val source = sources.getJSONObject(index)
+                    source.requireOnlyKeys("id", "uri", "displayName", "durationUs")
+                    ProjectSource(
+                        source.stringValue("id"), source.stringValue("uri"),
+                        source.stringValue("displayName"), source.longValue("durationUs"),
+                    )
+                },
+                (0 until clips.length()).map { index ->
+                    val clip = clips.getJSONObject(index)
+                    clip.requireOnlyKeys("id", "sourceId", "sourceStartUs", "sourceEndUs", "projectStartUs")
+                    SequenceClip(
+                        clip.stringValue("id"), clip.stringValue("sourceId"), clip.longValue("sourceStartUs"),
+                        clip.longValue("sourceEndUs"), clip.longValue("projectStartUs"),
+                    )
+                },
+            ),
             createdAtEpochMillis = json.longValue("createdAtEpochMillis"),
             updatedAtEpochMillis = json.longValue("updatedAtEpochMillis"),
         )
     }
 
-    fun encode(project: EditProject): String = JSONObject()
+    fun encode(project: EditProject): String = encodeObject(project).toString()
+
+    fun encodeObject(project: EditProject): JSONObject {
+        require(!project.hasVisualEdits && project.sequence.staticTitle == null && !project.hasAudioEdits) {
+            "Visual/title/audio edits require their content codec; frozen content cannot discard them."
+        }
+        return JSONObject()
         .put("schemaVersion", VERSION)
         .put("timeBase", "microseconds")
         .put("id", project.id)
         .put("name", project.name)
-        .put("sourceUri", project.sourceUri)
-        .put("sourceDisplayName", project.sourceDisplayName)
-        .put("sourceDurationUs", project.sourceDurationUs)
-        .put("trimStartUs", project.trimStartUs)
-        .put("trimEndUs", project.trimEndUs)
+        .put("sequence", JSONObject()
+            .put("id", project.sequence.id)
+            .put("sources", JSONArray(project.sources.map {
+                JSONObject().put("id", it.id).put("uri", it.uri).put("displayName", it.displayName).put("durationUs", it.durationUs)
+            }))
+            .put("clips", JSONArray(project.sequence.clips.map {
+                JSONObject().put("id", it.id).put("sourceId", it.sourceId)
+                    .put("sourceStartUs", it.sourceStartUs).put("sourceEndUs", it.sourceEndUs).put("projectStartUs", it.projectStartUs)
+            })))
         .put("createdAtEpochMillis", project.createdAtEpochMillis)
         .put("updatedAtEpochMillis", project.updatedAtEpochMillis)
-        .toString()
+    }
+}
+
+internal fun JSONObject.requireOnlyKeys(vararg allowed: String) {
+    val unknown = keys().asSequence().filter { it !in allowed }.toList()
+    require(unknown.isEmpty()) { "Unsupported project data: ${unknown.joinToString()}. Original kept unchanged." }
 }
 
 internal fun JSONObject.longValue(key: String): Long {

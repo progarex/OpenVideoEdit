@@ -93,10 +93,14 @@ val generateRuntimeNotices = tasks.register<RuntimeNoticeTask>("generateRuntimeN
             val pom = component.getArtifacts(MavenPomArtifact::class.java).single()
             check(pom is ResolvedArtifactResult) { "Could not resolve runtime license metadata for ${component.id}." }
             val names = declaredLicenses(pom.file)
-            check(names.all { it.contains("Apache", true) && it.contains("2.0") }) {
-                "Unreviewed runtime license for ${component.id}: $names"
+            val licenses = names.map { name ->
+                when {
+                    name.contains("Apache", true) && name.contains("2.0") -> "Apache-2.0"
+                    Regex("\\bMIT\\b", RegexOption.IGNORE_CASE).containsMatchIn(name) -> "MIT"
+                    else -> error("Unreviewed runtime license for ${component.id}: $name")
+                }
             }
-            "${component.id.displayName} - Apache-2.0"
+            "${component.id.displayName} - ${licenses.distinct().sorted().joinToString(", ")}"
         }
         check(inventory.size == components.size) {
             "The complete runtime license inventory could not be resolved."
@@ -117,6 +121,11 @@ val generateRuntimeNotices = tasks.register<RuntimeNoticeTask>("generateRuntimeN
             }
         }
         artifacts.forEach { appendNotices(it.file.readBytes(), it.id.componentIdentifier.displayName, true) }
+        if (inventory.any { "MIT" in it.substringAfter(" - ").split(", ") }) {
+            check(text.contains("Permission is hereby granted, free of charge") &&
+                text.contains("THE SOFTWARE IS PROVIDED \"AS IS\"")
+            ) { "Complete upstream MIT license text is required before bundling the reviewed runtime." }
+        }
         text.append("\nFonts: see the separately bundled Nunito and Nunito Sans SIL OFL notices.\n")
         noticeAssets.get().file("licenses/dependencies.txt").asFile.apply {
             parentFile.mkdirs()
@@ -190,6 +199,8 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.media3:media3-transformer:1.11.1")
+    implementation("androidx.media3:media3-effect:1.11.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

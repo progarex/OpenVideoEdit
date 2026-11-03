@@ -114,7 +114,7 @@ class ExportDestinationAccessTest {
     fun savedPendingAndUncertainSourcesKeepReadAccessButNotExportWriteAccess() {
         for (reference in listOf("saved", "pending", "uncertain")) {
             val uri = output()
-            val source = approval.project.copy(sourceUri = uri.toString())
+            val source = approval.project.withSource(uri.toString(), approval.project.sourceDisplayName, approval.project.sourceDurationUs)
             when (reference) {
                 "saved" -> ProjectStore(isolated).save(source)
                 "pending" -> EditorJournal(isolated).save(EditorSession(relink = PendingRelink(
@@ -145,7 +145,7 @@ class ExportDestinationAccessTest {
         assertNotNull(recovered.recoveryError)
         assertTrue(recovered.record.value!!.message.contains("permission cleanup failed"))
         expectFailure { recovered.submit(approval, Uri.parse("content://fixture/new-output")) }
-        EditorJournal(isolated).save(EditorSession())
+        EditorJournal(isolated).resetKeepingCopy()
         recovered.restore()
         assertNull(recovered.recoveryError)
         assertEquals(0, heldFlags(uri))

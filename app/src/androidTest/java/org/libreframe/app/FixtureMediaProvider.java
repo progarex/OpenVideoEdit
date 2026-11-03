@@ -21,7 +21,13 @@ import java.util.Arrays;
 
 public class FixtureMediaProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri uri) { return "video/mp4"; }
+    @Override public String getType(Uri uri) {
+        return uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".m4a") ? "audio/mp4" : "video/mp4";
+    }
+    @Override public Uri canonicalize(Uri uri) {
+        String name = uri.getLastPathSegment();
+        return isRenderFixture(name) ? Uri.parse("content://org.libreframe.app.test.media/" + name) : null;
+    }
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
@@ -57,7 +63,8 @@ public class FixtureMediaProvider extends ContentProvider {
     @Override public synchronized Bundle call(String method, String name, Bundle extras) {
         if (!"publishCorpus".equals(method)) throw new UnsupportedOperationException();
         if (!"org.libreframe.app".equals(getCallingPackage())) throw new SecurityException("Unexpected corpus publisher.");
-        if (!Arrays.asList("corpus-rotate90-mono.mp4", "corpus-rotate270-stereo.mp4").contains(name)) {
+        if (!Arrays.asList("corpus-rotate90-mono.mp4", "corpus-rotate270-stereo.mp4").contains(name)
+                && !isRenderFixture(name)) {
             throw new IllegalArgumentException("Invalid corpus destination.");
         }
         ParcelFileDescriptor source = extras == null ? null : extras.getParcelable("source");
@@ -97,11 +104,13 @@ public class FixtureMediaProvider extends ContentProvider {
         if (!Arrays.asList("long.mp4", "short.mp4", "gops.mp4", "invalid.mp4",
                 "corpus-landscape.mp4", "corpus-portrait.mp4", "corpus-rotate90.mp4", "corpus-rotate270.mp4",
                 "corpus-rotate90-mono.mp4", "corpus-rotate270-stereo.mp4",
-                "corpus-rotate180.mp4", "corpus-short.mp4", "corpus-short-two-frame.mp4").contains(name)) {
+                "corpus-rotate180.mp4", "corpus-short.mp4", "corpus-short-two-frame.mp4").contains(name)
+                && !isRenderFixture(name)) {
             throw new IllegalArgumentException("Unknown fixture.");
         }
         File file = new File(getContext().getFilesDir(), name);
         if (!file.exists()) {
+            if (isRenderFixture(name)) throw new IllegalStateException("Render fixture has not been published.");
             try {
                 if ("invalid.mp4".equals(name)) {
                     try (FileOutputStream stream = new FileOutputStream(file)) {
@@ -119,6 +128,15 @@ public class FixtureMediaProvider extends ContentProvider {
             }
         }
         return file;
+    }
+
+    private static boolean isRenderFixture(String name) {
+        return name != null && (name.matches("render-[ab](-r(90|180|270))?(-(mono|stereo))?(-unlabelled)?\\.mp4")
+                || name.matches("render-music-(mono|stereo)\\.m4a")
+                || "render-f35-music-stereo.m4a".equals(name)
+                || "render-envelope-a.mp4".equals(name)
+                || "render-envelope-b.mp4".equals(name)
+                || "render-envelope-music.m4a".equals(name));
     }
 
     private void encodeVideo(File file, int frames) throws IOException {

@@ -6,18 +6,23 @@ Read the [shared engineering guide](README.md), [design review](design-review.md
 [roadmap](../release-roadmap.md), [architecture](../architecture.md), and
 [brand contract](../corto-design-plan.md) together.
 The historical roadmap review table is stale; current N1-N5 progress supersedes it.
-M1 release gates remain open: physical/provider/media qualification, disk-full and long-sync evidence,
+M1 release gates remain open: physical/provider/media qualification, broader storage/performance evidence,
 rights/release review and signed-alpha approval are not satisfied by emulator results.
-Latest recorded evidence is 20 unit tests, 67 tests per API 29/36 and ten cold-process cycles per API.
-This is neither full workflow verification nor permission to start M2 before its prerequisite gate.
+The frozen pre-schema-3 N5 baseline passed 20 unit tests, 77 tests per API 29/36, ten cold-process cycles,
+the synthetic long-sync reference and guarded ENOSPC. The separately authorized M2 data-foundation
+checkpoint is recorded in architecture; it does not waive release gates or qualify a sequence renderer.
 
 ## Shared implementation and visual contract
 
-- Current implementation is one source/one trim, numeric fields and approximate VideoView preview.
+- Historical M1 UI/export used one source/one trim and approximate VideoView.
+  Current bounded sequences, shared native SDR rendering and M3 picture/title/
+  music tools have separate evidence. Primary drag trimming and one-decimal
+  summaries retain secondary precision inputs; do not rebuild those features.
   `EditProject.kt`, `ProjectJson.kt`, `ProjectStore.kt`, `EditorViewModel.kt`, `ExportPlan.kt`,
   `ExportPlanner.kt`, `TrimExporter.kt`, `ExportJobs.kt` and `ExportService.kt` are the integration seam.
-- A multitrack graph, renderer, mixer, timeline, text path and effects engine are **future work**.
-  M2 must select/prove an engine, potentially evaluating Media3; no selection/support is implied here.
+- A general simultaneous multitrack graph and zoomable timeline remain future
+  work. The approved bounded Media3 engine, one project-clock title and source/
+  one-music PCM mix already exist; their limits are not whole-feature support.
 - Retain Views, stable resource IDs, `org.libreframe.app`, SAF grants, Activity Result restoration,
   integer microseconds, end-exclusive intervals and source/timeline mappings. No Compose or Room rewrite.
 - Extend versioned immutable data through validated migrations and AtomicFile sync/readback guarantees.
@@ -53,7 +58,19 @@ This is neither full workflow verification nor permission to start M2 before its
 ### Baseline and phase
 - Matrix: Partial; single-source trim metadata and reviewed full-GOP sample-copy bounds exist.
 - M1 retains honest requested/effective bounds; M2 explicitly schedules sequential editing.
-- No multiclips, split, merge or arbitrary-frame renderer exists today.
+- The durable schema-3 source/clip/sequence foundation is implemented; see the current architecture/evidence.
+- A bounded headless split/undo/redo transaction core follows that foundation.
+  The approved shared renderer now supports the qualified sequential profile,
+  but there is no general multi-clip timeline UI or merge command.
+- The historical 2026-11-01 feasibility checkpoint left AAC and API29 paused
+  preview unqualified. The [subsequent renderer-prerequisite package](../architecture.md#staged-m3-renderer-prerequisite-verification-2026-11-01)
+  resolved those measured failures; do not repeat them as current blockers.
+  Later visual/title/music slices retain bounded profiles and independent
+  evidence, not a whole-F01 or arbitrary-format completion claim.
+- The 2026-11-03 selected-segment package exposes durable selection, reviewed
+  frame-grid Split and undo/redo. Record8 navigation preserves history/redo;
+  journal6 retains raw proposals and stable IDs. Current acceptance/evidence
+  status is in architecture; generalized trim/ripple/reorder remains separate.
 ### Outcome and interaction
 - Assemble an intentional sequence without touching imported bytes.
 - Enter from a selected clip; show Split, Duplicate, Replace and Delete in a scrollable action strip.
@@ -70,9 +87,11 @@ This is neither full workflow verification nor permission to start M2 before its
 - Announce clip position, source span, gap policy and resulting sequence duration through TalkBack.
 - Keep destructive confirmation reachable with keyboard/insets and 200% text.
 ### Model and media
-- Introduce stable source/clip/sequence IDs and separate source bounds from sequence positions.
-- Store explicit gap intervals; never infer ripple from visual adjacency.
-- Persist command before/after data through F64/F65 guarantees; migrate one-clip projects losslessly.
+- Stable source/clip/sequence IDs and separate source/project bounds now exist in the data-foundation subset.
+- Gaps are rejected in that subset; explicit gap intervals/background and ripple commands require their own reviewed policy.
+- The approved split retains the left ID, allocates the right ID once and selects it; undo restores prior graph/selection. It preserves duration/downstream positions.
+- Schema-4 records atomically persist graph/revision/history/cursor/selection; stale revisions fail, including after undo restores the same graph.
+- History is explicitly bounded to 100 entries and 8 MiB serialized state with rejection/no pruning and an explicit reset API. Existing one-clip trim/relink become reversible transactions; multi-clip duration-changing trim remains deferred.
 - Render shared sequence timestamps; retain sample copy only when the whole approved graph qualifies.
 ### Dependencies
 - Core: F64/F65 durable graph and F69/F70 rendering contract; F68 media access.
@@ -129,6 +148,11 @@ This is neither full workflow verification nor permission to start M2 before its
 ### Baseline and phase
 - Matrix: Partial; approximate bounded VideoView seek exists, not an accurate timeline.
 - M2 schedules timeline/commands; M5 budgets caches, proxies and performance qualification.
+- The historical schema-4 command subset persists exact history/cursor and undo/redo.
+  The selected-segment package exposes selection/frame-step/Split/undo/redo
+  controls with native presentation receipts, not a zoomable timeline/cache.
+  Navigation is persisted separately from content history. See current
+  architecture for its verification, not inherited schema-4/N5 totals.
 - M1 preview must retain its approximate label until decoded-frame evidence replaces it.
 ### Outcome and interaction
 - Find and revise an exact edit without losing orientation in a long sequence.
@@ -165,7 +189,7 @@ This is neither full workflow verification nor permission to start M2 before its
 ## F04 - Crop, rotate, mirror, position, scale, alignment, fit/fill, source orientation
 
 ### Baseline and phase
-- Matrix: Planned; no transform node or matching export effect.
+- Matrix: Partial; the approved [staged-M3 visual package](../architecture.md#staged-m3-visual-package-2026-11-02) adds a reversible transform node, shared preview/export effect, Views inspector and visual relink review. Current-generation device qualification is tracked there, not inferred from this plan.
 - M3 schedules manual crop/rotate/mirror/position/scale/fit/fill.
 - Advanced animated transforms remain unscheduled enhancements.
 ### Outcome and interaction
@@ -203,7 +227,7 @@ This is neither full workflow verification nor permission to start M2 before its
 ## F05 - Standard/custom aspect ratios and solid/image/blurred backgrounds
 
 ### Baseline and phase
-- Matrix: Planned; no canvas/background controls.
+- Matrix: Partial; the staged-M3 package implements atomic 16:9/1:1/9:16 canvases and named opaque solid backgrounds with matching rendered profiles. Legacy null canvas is preserved. See [current evidence and limits](../architecture.md#staged-m3-visual-package-2026-11-02).
 - M3 approves common ratios and solid backgrounds only.
 - Custom ratios, image and deterministic blurred backgrounds are post-M5 unscheduled.
 ### Outcome and interaction
@@ -356,7 +380,10 @@ This is neither full workflow verification nor permission to start M2 before its
 
 ### Baseline and phase
 - Matrix: Planned; no retiming or audio stretch exists.
-- All speed editing is post-M5 unscheduled, including constant speed.
+- Previously post-M5 unscheduled, including constant speed. On 2026-11-03 the
+  user reprioritized selected-segment slow/fast editing for a separate bounded
+  follow-up after durable segment selection and Split. No speed implementation,
+  ratio/audio/ripple/overlay-anchor policy or broader profile is implied.
 - Pitch preservation requires a separately proven conventional DSP path, never a model.
 ### Outcome and interaction
 - Change pacing while understanding duration, audio pitch and frame-sampling consequences.
@@ -709,7 +736,7 @@ This is neither full workflow verification nor permission to start M2 before its
 ## F19 - Exposure through vignette adjustments, reset and compare
 
 ### Baseline and phase
-- Matrix: Planned; no color adjustment graph.
+- Matrix: Partial; the staged-M3 package implements exposure/contrast/saturation in linear BT.709, reset and ephemeral adjustment Compare, atomic commands and shared preview/export evaluation. See [current patch/device qualification](../architecture.md#staged-m3-visual-package-2026-11-02).
 - M3 approves exposure, contrast and saturation with reset/compare only.
 - Temperature/tint/highlights/shadows/vignette and remaining controls are post-M5 unscheduled.
 ### Outcome and interaction
@@ -937,7 +964,7 @@ This is neither full workflow verification nor permission to start M2 before its
 ## F25 - Rich text, imported/licensed fonts, Unicode/RTL, fallback, styling
 
 ### Baseline and phase
-- Matrix: Planned; no in-video text/shaping/export path.
+- Matrix: Partial; the [bounded M3 static-title package](../architecture.md#staged-m3-static-manual-titles-2026-11-02) adds one timed project-clock title, native shared shaping/composition, basic system-font controls and atomic recovery. Current verification is tracked there, not inferred from source presence.
 - M3 schedules manual timed text, basic styling/alignment and system-font fallback with Unicode/RTL.
 - Imported font library and advanced rich text are post-M5 unscheduled.
 ### Outcome and interaction
@@ -1014,7 +1041,10 @@ This is neither full workflow verification nor permission to start M2 before its
 
 ### Baseline and phase
 - Matrix: Planned; Corto mascot assets currently decorate app states only.
-- In-video graphics are post-M5 unscheduled; supplied artwork is not a ready licensed library release.
+- Previously post-M5 unscheduled; on 2026-11-03 the user reprioritized authorized
+  user-supplied local graphic overlays for a separate package after selected
+  segments/Split. Layer/anchor/format/byte/pixel/rights contracts remain required.
+  Supplied artwork is not a ready licensed library release.
 - Distribution clearance and individual asset provenance remain mandatory gates.
 ### Outcome and interaction
 - Add a user-selected, rights-cleared graphic with reversible position and timing.
@@ -1278,7 +1308,18 @@ This is neither full workflow verification nor permission to start M2 before its
 ## F35 - Multitrack audio edit/mix, gain, fades, envelopes, ducking, normalization, clipping protection
 
 ### Baseline and phase
-- Matrix: Planned; current exporter only copies source audio.
+- Matrix: Partial; the bounded M3 source mute/gain and one local music track
+  implementation has separate artifact-linked host/API29/API36 evidence. Earlier
+  rendered source-AAC support was already present; "copy only" is historical.
+- Current bounds: seekable AAC-LC 48 kHz mono/stereo ISO M4A music, no input
+  resampling; stereo with unity mono duplication when music is present.
+  Whole declared source duration and project duration are each at most ten
+  seconds; trimming a longer asset does not qualify it for this profile.
+  Shared PCM analysis precedes narrowing; clipping may save as warned metadata
+  but blocks Listen/export. Audition is audio over a still, not moving parity.
+- Record7/content6/approval4 and journal5 preserve migrations, history, source
+  ownership and unfinished picker checks. Exact profile/clock/resource limits
+  and evidence are in [architecture](../architecture.md#staged-m3-source-sound-and-one-local-music-track-2026-11-02).
 - M3 approves source mute/gain plus one user-supplied music track, placement/trim/gain/fades and clipping warnings.
 - M4 extends bounded four-audio profile; envelopes/ducking/normalization beyond that are unscheduled.
 ### Outcome and interaction

@@ -58,7 +58,7 @@ class ExportService : Service() {
             } else {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             }
-            startForeground(NOTIFICATION_ID, notification(this), type)
+            startForeground(NOTIFICATION_ID, notification(this, record.approval.mode), type)
         } catch (error: Exception) {
             jobs.interrupted(id, "Foreground notification/start failed: ${error.message}")
             stopSelfResult(startId)
@@ -96,7 +96,7 @@ class ExportService : Service() {
     }
 
     companion object {
-        internal fun notification(context: Context): Notification {
+        internal fun notification(context: Context, mode: ExportMode = ExportMode.COPY): Notification {
             val open = PendingIntent.getActivity(
                 context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -108,7 +108,10 @@ class ExportService : Service() {
                 .setSmallIcon(R.drawable.ic_stat_corto)
                 .setColor(context.getColor(R.color.corto_coral))
                 .setContentTitle(context.getString(R.string.corto_export_notification))
-                .setContentText("Sample-copy export in progress. Tap Cancel to stop and check cleanup.")
+                .setContentText("${when (mode) {
+                    ExportMode.COPY -> "Sample-copy export"
+                    ExportMode.RENDER -> "Rendered export"
+                }} in progress. Tap Cancel to stop and check cleanup.")
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setProgress(0, 0, true)
                 .addAction(Notification.Action.Builder(null, "Cancel", cancel).build())

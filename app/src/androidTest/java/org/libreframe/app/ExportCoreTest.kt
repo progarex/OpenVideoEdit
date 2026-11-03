@@ -69,7 +69,7 @@ class ExportCoreTest {
         for (channels in 1..2) {
             withOutput { av ->
                 ExportAudioFixtures.write(context, Uri.parse(video.sourceUri), av, channels)
-                val project = video.copy(sourceUri = Uri.fromFile(av).toString())
+                val project = video.withSource(Uri.fromFile(av).toString(), video.sourceDisplayName, video.sourceDurationUs)
                     .withTrim(450_000, 1_450_000)
                 val plan = ExportPlanner(context).plan(project)
                 withOutput { output ->
@@ -110,7 +110,8 @@ class ExportCoreTest {
         }
         withOutput { av ->
             ExportAudioFixtures.write(context, Uri.parse(video.sourceUri), av, 1)
-            val project = video.copy(sourceUri = Uri.fromFile(av).toString()).withTrim(start + 1, 1_900_000)
+            val project = video.withSource(Uri.fromFile(av).toString(), video.sourceDisplayName, video.sourceDurationUs)
+                .withTrim(start + 1, 1_900_000)
             val plan = ExportPlanner(context).plan(project)
             assertEquals(start, plan.effectiveStartUs)
             val originalAudio = MediaExtractor()
@@ -148,7 +149,7 @@ class ExportCoreTest {
             context.contentResolver.openInputStream(Uri.parse(source.sourceUri))!!.use { input ->
                 local.outputStream().use { input.copyTo(it) }
             }
-            val project = source.copy(sourceUri = Uri.fromFile(local).toString())
+            val project = source.withSource(Uri.fromFile(local).toString(), source.sourceDisplayName, source.sourceDurationUs)
             val plan = ExportPlanner(context).plan(project)
             changeLastMdatByte(local)
             val changedPlan = ExportPlanner(context).plan(project)
@@ -269,7 +270,7 @@ class ExportCoreTest {
             context.contentResolver.openInputStream(Uri.parse(project.sourceUri))!!.use { input ->
                 localSource.outputStream().use { input.copyTo(it) }
             }
-            val localProject = project.copy(sourceUri = Uri.fromFile(localSource).toString())
+            val localProject = project.withSource(Uri.fromFile(localSource).toString(), project.sourceDisplayName, project.sourceDurationUs)
             val plan = ExportPlanner(context).plan(localProject)
             val before = localSource.readBytes()
             val alias = Uri.fromFile(File(localSource.parentFile, ".${File.separator}${localSource.name}"))

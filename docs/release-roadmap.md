@@ -38,6 +38,26 @@ M0 remains an incomplete foundation. Reliability comes before expanding the edit
 
 Order is dependency-based, not a calendar estimate. M2 depends on M1's storage/job guarantees; M3 depends on M2's renderer; M4 extends that renderer; M5 validates the resulting complete workflows. Estimate each phase after its predecessor's evidence is available. Do not announce a 1.0 date or claim feature parity from this plan.
 
+**Standing engineering priority:** remaining M1 signing/distribution/release approval and CI are non-blocking for internal M2 and subsequent dependency-ready packages. They remain release gates, not reasons to repeat completed N5 work. The current M2 renderer-feasibility checkpoint is partial: no-audio export and API-36 paused-frame evidence exist; AAC timing and API-29 paused preview still gate complete rendered workflows. See [progress](roadmap-progress.md).
+
+The user subsequently approved staged M3 delivery. The [renderer-prerequisite package](architecture.md#staged-m3-renderer-prerequisite-verification-2026-11-01) repairs those AAC/paused-preview failures on its bounded profile. Next is one reviewed M3 visual package, then static titles and one music track; full M3, long-render and physical qualification remain separate.
+
+The approved [M3 visual package](architecture.md#staged-m3-visual-package-2026-11-02)
+is now implemented with separate current-generation qualification: centered
+preview, primary drag trimming, reversible framing, three common solid canvases
+and basic color adjustments. After its technical gates pass, the next bounded
+package is static manual titles, followed separately by one local music track.
+Neither this work nor open release/signing/CI gates authorizes roadmap M4 or
+claims a completed M3 release.
+
+The [next static-title debug package](architecture.md#staged-m3-static-manual-titles-2026-11-02)
+is now implemented and locally verified as one bounded F25 subset. One timed
+user-written title, native Unicode/BiDi rendering, atomic undo/recovery and
+service-owned export are delivered; imported fonts/rich spans/animation are not.
+Next is one local music track and the remaining M3 end-to-end slice, not M1/N5
+release work. Physical/long-performance, signing and external release gates stay
+separate; no M3 release is approved by these debug results.
+
 ## Corto identity and design package (before N5)
 
 The user-selected commercial name is **Corto**, replacing the provisional LibreFrame display name. The [Corto design integration plan](corto-design-plan.md), following the supplied [asset-kit instructions](../assets/README.md), is delivered and locally verified before further N5 implementation:
@@ -55,11 +75,11 @@ This package does not add in-video stickers, captions, music, a renderer, or a s
 
 ## M1: next release execution plan
 
-**Current qualification revision:** final revised qualification passed on both APIs using the same application/test APKs. Six positive-export cases include a portable two-frame 80 ms clip; a seventh subcase exported a 40 ms frame on API 36 and asserted rejection of API 29's muxer-generated missing-duration fixture. General API 29 single-frame support remains unqualified; no production duration fallback was added.
+**Frozen pre-sequence N5 qualification revision:** revised qualification passed on both APIs using the same application/test APKs. Six positive-export cases include a portable two-frame 80 ms clip; a seventh subcase exported a 40 ms frame on API 36 and asserted rejection of API 29's muxer-generated missing-duration fixture. General API 29 single-frame support remains unqualified; no production duration fallback was added. Later sequence/command APK checks are recorded separately and do not inherit this full qualification.
 
 **Progress (2026-10-30):** N1 build foundation, N2 draft protection, N3 recoverable media access, N4 trustworthy export and Corto B1-B4 are delivered. **The local engineering package is verified; public N5/M1 release gates remain open.** Final revised qualification passed all 77 tests and ten real process-death cycles per API, ten-minute decoded A/V (maximum 42.729 ms) and guarded 4 MiB real ENOSPC on both APIs using matching APKs. Latest unit/lint results are 20 tests passed and 0 errors / 53 warnings for each debug/release lint. Both persisted evidence archives passed final verification. The unsigned candidate passed identity/checksum, all 125 source-input, bundled-document and notice checks. Strict offline corpus coverage is partially closed, not complete UI/service or physical/provider qualification. Separate-context engineering review is complete, not external public-release approval. The candidate remains unsigned and not installable. CI is deferred.
 
-**Next: finish N5 release qualification** — physical low-memory/midrange full workflows, broader media/provider/global-storage checks, peak-memory/thermal baselines, external signing/certificate/update checks, clean commit-linked release evidence and distribution/legal/policy clearance. N6 remains optional. M2's sequential clip graph, timeline and renderer follow M1's release gates and have not started. See [alpha qualification](alpha-qualification.md), [release notes](alpha-release-notes.md), the [verification record](architecture.md) and [short completion report](roadmap-progress.md). This is not completion of M1 or a `0.2.0` release.
+**Release track: finish N5 qualification** — physical low-memory/midrange full workflows, broader media/provider/global-storage checks, peak-memory/thermal baselines, external signing/certificate/update checks, clean commit-linked release evidence and distribution/legal/policy clearance. N6 remains optional. Separately authorized internal M2 work now includes the durable sequence foundation and bounded headless command transactions; timeline UI and renderer remain gated. See [alpha qualification](alpha-qualification.md), [release notes](alpha-release-notes.md), the [verification record](architecture.md) and [short completion report](roadmap-progress.md). This does not complete M1 or approve a release.
 
 ### Scope and architecture
 
@@ -97,6 +117,8 @@ Assign a named implementation owner and reviewer to each package at kickoff; no 
 
 Feature focus: F01, F03, F64, F65, F69, and the rendering subset of F70/F74.
 
+**Authorized engineering checkpoints (2026-10-30):** the schema-3 sequence foundation is followed by schema-4 headless split/undo/redo transactions. The user approved left-ID retention/right-segment selection, one atomic graph/history/cursor/selection record, monotonic revisions, explicit 100-entry/8 MiB rejection without pruning, a history-reset API, and reversible integration of existing one-clip trim/relink. This is not a timeline-alpha release: multi-clip UI/preview/export, renderer dependencies and ripple/gap semantics remain disabled. Current checks and limits are in [architecture](architecture.md); earlier N5 candidate/evidence remains tied to its frozen APKs.
+
 **Deliverables**
 
 - A typed, versioned source/clip/sequence graph with stable IDs, source-to-timeline time mapping, and migrations from M1 projects. Define ripple versus gap behavior explicitly.
@@ -108,6 +130,42 @@ Feature focus: F01, F03, F64, F65, F69, and the rendering subset of F70/F74.
 ## M3: manual picture, titles, and music
 
 Feature focus: F04/F05, basic F19, the manual/system-font subset of F25, and the basic mix subset of F35. These subsets do not complete the entire feature rows.
+
+**Bounded local checkpoint (2026-11-02):** visual/basic-color and static-title
+slices are followed by source mute/gain plus one local AAC-LC M4A track.
+Schema7/journal5 recovery, shared PCM, clipping refusal and audio-over-still
+audition have separate debug/decoded-output evidence. The current profile limits
+each whole source and project to ten seconds; it is not long-source or moving
+audio/video preview qualification. Split-run device results, actual recovery and
+unverified physical/resource gates are recorded in [architecture](architecture.md#staged-m3-source-sound-and-one-local-music-track-2026-11-02).
+Full M3 exit/user-flow hardening remains separate; release/signing/CI do not
+block that internal engineering work.
+
+**Subsequent bounded vertical-slice proof:** the actual UI now completes
+offline import -> trim -> manual picture/color -> title -> source/music ->
+save/reopen -> reviewed foreground-service export, with every accepted node
+checked in independently decoded output on API29/36. This closes the original
+M0 manual text/audio vertical slice for the current ten-second profile.
+Maximum-envelope/resource, longer-source and physical qualification are still
+separate; no entire historical feature row or unrestricted M3 release is marked
+complete. See [workflow evidence](architecture.md#staged-m3-offline-ui-to-service-workflow-2026-11-02).
+
+**Current-profile resource checkpoint:** two ten-second stereo sources,
+ten clips and music now have independent complete-output, actual resource
+high-water, source-cap rejection and live PCM/ENCODE cancellation evidence.
+This narrows the prior resource gap without expanding the profile or qualifying
+physical performance, full-entropy byte ceilings or unexercised release/output
+failure paths. See [measured scope](architecture.md#staged-m3-resource-envelope-hardening-2026-11-02).
+
+**User-prioritized selected-segment checkpoint (2026-11-03):** durable segment
+selection, reviewed frame-grid Split, undo/redo and pending-proposal recovery
+are implemented within the same bounded profile. Selection does not insert
+history or prune redo; title/music remain project-clock values. Whole-graph
+rendered export now have bounded current native acceptance: host178, native78
+per API29/36, exact split/M3 output, actual cold recovery and eight visual
+configurations per API. See [current scope/evidence](architecture.md#selected-segment-navigation-and-split-2026-11-03).
+Speed and local graphics/layers are separate next packages, not delivered
+features or permission for an automatic full-M4 scope.
 
 **Deliverables**
 
@@ -142,6 +200,14 @@ Feature focus: F69, tested F70/F74 profiles, F72/F73/F75, plus regression covera
 **Exit gate:** on the declared midrange reference profile, target warm-cache p95 scrub response <= 250 ms and at least 95% of expected frames during a 60-second 1080p30 preview. Low-memory devices may use a declared lower-resolution preview, never a silently degraded export. Complete a ten-minute reference export without OOM on both physical reference classes and publish measured peak memory/thermal results. These are proposed acceptance targets, not measurements; if missed, narrow the advertised profile and repeat qualification. All mandatory workflows pass and no critical/high release-blocking defect remains before a public beta.
 
 ## Deferred and excluded work
+
+**User-prioritized editing queue (2026-11-03):** implement selected-segment
+navigation and duration-preserving Split first. Segment selection is durable
+navigation, not an undo-budget-consuming edit. Selected-segment constant speed
+and authorized local graphic overlays are reprioritized for separate reviewed
+packages; retime/ripple/audio-pitch and overlay anchoring/layer/asset contracts
+are not assumed. This is not permission to implement all requested tools in one
+batch, expand output limits or redistribute Corto branding as stickers.
 
 AI-focused historical targets F14, F17, F29/F30, F32, F42-F44, F48/F49, and F55-F62 are excluded from this roadmap. Mixed targets such as F23, F24, F28, F41, F46/F47, and F63 admit only explicitly manual or deterministic non-model subsets; their AI portions remain excluded.
 

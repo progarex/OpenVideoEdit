@@ -1,0 +1,9 @@
+<resources>
+    <dimen name="editor_ui_touch_target">49dp</dimen>
+    <dimen name="editor_ui_action_height">56dp</dimen>
+    <dimen name="editor_ui_space_small">8dp</dimen>
+    <dimen name="editor_ui_space_medium">12dp</dimen>
+    <dimen name="editor_ui_space_large">16dp</dimen>
+    <dimen name="editor_ui_stage_height">240dp</dimen>
+    <dimen name="editor_ui_stage_min_height">112dp</dimen>
+</resources>

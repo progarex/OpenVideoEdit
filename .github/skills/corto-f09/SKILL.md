@@ -7,7 +7,8 @@ description: "Use for Corto F09 constant or curved speed, retime mapping, source
 
 ## Context and prerequisites
 - Read [F09 plan](../../../docs/feature-plans/f01-f38-editing.md), [guide](../../../docs/feature-plans/README.md) and [design](../../../docs/feature-plans/design-review.md).
-- All speed tools are post-M5 unscheduled; require F01 mapping and future render/audio contract.
+- Speed was post-M5 unscheduled. On 2026-11-03 the user reprioritized selected-segment speed as a separate follow-up after segment selection/Split.
+- No speed tool is implemented or implicitly approved for shipment. Freeze retiming, downstream timing, overlay anchors and audio policy before a bounded implementation; require F01 mapping and qualified render/audio contracts.
 - Constant speed does not require the entire F06 curve editor.
 
 ## Engineering recipe

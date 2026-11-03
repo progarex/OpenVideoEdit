@@ -1,0 +1,36 @@
+<resources>
+    <item name="editor_title" type="id" />
+    <item name="editor_title_presentation" type="id" />
+    <item name="editor_title_add" type="id" />
+    <item name="editor_title_text" type="id" />
+    <item name="editor_title_range" type="id" />
+    <item name="editor_title_times" type="id" />
+    <item name="editor_title_size" type="id" />
+    <item name="editor_title_left" type="id" />
+    <item name="editor_title_top" type="id" />
+    <item name="editor_title_width" type="id" />
+    <item name="editor_title_height" type="id" />
+    <item name="editor_title_style" type="id" />
+    <item name="editor_title_color" type="id" />
+    <item name="editor_title_align_start" type="id" />
+    <item name="editor_title_align_center" type="id" />
+    <item name="editor_title_align_end" type="id" />
+    <item name="editor_title_exact" type="id" />
+    <item name="editor_title_start_input" type="id" />
+    <item name="editor_title_end_input" type="id" />
+    <item name="editor_title_size_input" type="id" />
+    <item name="editor_title_left_input" type="id" />
+    <item name="editor_title_top_input" type="id" />
+    <item name="editor_title_width_input" type="id" />
+    <item name="editor_title_height_input" type="id" />
+    <item name="editor_title_status" type="id" />
+    <item name="editor_title_receipt" type="id" />
+    <item name="editor_title_summary" type="id" />
+    <item name="editor_title_box_warning" type="id" />
+    <item name="editor_title_details" type="id" />
+    <item name="editor_title_review" type="id" />
+    <item name="editor_title_apply" type="id" />
+    <item name="editor_title_cancel" type="id" />
+    <item name="editor_title_delete" type="id" />
+    <item name="editor_title_retry" type="id" />
+</resources>

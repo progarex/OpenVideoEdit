@@ -6,7 +6,8 @@ import java.io.IOException
 internal enum class GrantCleanup(val message: String) {
     RELEASED("Unused saved read access released."),
     NONE("No saved read access remained."),
-    SHARED("Read access kept for a saved project or migration recovery copy."),
+    PREEXISTING("Pre-existing saved read access kept; this selection did not acquire it."),
+    SHARED("Read access kept for a saved project, undo history, recovery copy, pending review or export job."),
     UNCERTAIN("Read access kept because unreadable project/recovery files may still use it."),
 }
 
@@ -14,11 +15,15 @@ internal class ProjectMedia(
     private val projects: ProjectStore,
     val access: MediaAccess,
 ) {
-    fun select(uri: Uri, flags: Int): SourceMedia {
+    fun select(uri: Uri, flags: Int): SourceMedia = select(uri, flags, music = false)
+
+    fun selectMusic(uri: Uri, flags: Int): SourceMedia = select(uri, flags, music = true)
+
+    private fun select(uri: Uri, flags: Int, music: Boolean): SourceMedia {
         val alreadyGranted = access.hasReadGrant(uri)
         return try {
             access.acquireRead(uri, flags)
-            access.probe(uri)
+            if (music) access.probeMusic(uri) else access.probe(uri)
         } catch (error: Exception) {
             if (!alreadyGranted) failWithCleanup(uri, error)
             throw error
@@ -28,17 +33,19 @@ internal class ProjectMedia(
     fun import(source: SourceMedia): EditProject {
         val project = EditProject.create(source.displayName, source.uri, source.displayName, source.durationUs)
         try {
-            projects.save(project)
+            projects.create(project)
         } catch (error: Exception) {
             failWithCleanup(Uri.parse(source.uri), error)
         }
         return project
     }
 
-    fun releaseUnused(uri: Uri): GrantCleanup = when (projects.sourceUsage(uri.toString())) {
-        SourceUsage.USED -> GrantCleanup.SHARED
-        SourceUsage.UNCERTAIN -> GrantCleanup.UNCERTAIN
-        SourceUsage.UNUSED -> if (access.releaseRead(uri)) GrantCleanup.RELEASED else GrantCleanup.NONE
+    fun releaseUnused(uri: Uri): GrantCleanup = projects.withSourceReferenceLock {
+        when (projects.sourceUsage(uri.toString())) {
+            SourceUsage.USED -> GrantCleanup.SHARED
+            SourceUsage.UNCERTAIN -> GrantCleanup.UNCERTAIN
+            SourceUsage.UNUSED -> if (access.releaseRead(uri)) GrantCleanup.RELEASED else GrantCleanup.NONE
+        }
     }
 
     fun delete(id: String): String {

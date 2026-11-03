@@ -83,16 +83,16 @@ class ProjectRecoveryTest {
 
     @Test
     fun testVersionOneMigrationPreservesOriginalBeforeFirstSave() {
-        val json = JSONObject(ProjectJson.encode(project)).put("schemaVersion", 1).apply { remove("timeBase") }.toString()
+        val json = legacyProjectJson(project, 1)
         val file = projectFile()
         file.parentFile!!.mkdirs()
         file.writeText(json)
         assertEquals(project, store.get(project.id))
         assertEquals(json, file.readText())
-        store.save(project.withTrim(1_000, 9_000))
-        assertEquals(2L, JSONObject(file.readText()).longValue("schemaVersion"))
+        store.commitFixture(project.withTrim(1_000, 9_000))
+        assertEquals(ProjectEditStateJson.VERSION.toLong(), JSONObject(file.readText()).longValue("schemaVersion"))
         assertEquals(json, File(file.parentFile, "${file.name}.v1").readText())
-        store.save(project.withTrim(2_000, 9_000))
+        store.commitFixture(project.withTrim(2_000, 9_000))
         assertEquals(json, File(file.parentFile, "${file.name}.v1").readText())
     }
 
@@ -140,7 +140,7 @@ class ProjectRecoveryTest {
         store.save(project)
         val file = projectFile()
         withDeniedWrite(file) {
-            expectFailure { store.save(project.withTrim(1_000, 9_000)) }
+            expectFailure { store.commitFixture(project.withTrim(1_000, 9_000)) }
         }
         assertEquals(project, ProjectStore(isolated).get(project.id))
     }
@@ -193,7 +193,7 @@ class ProjectRecoveryTest {
         assertEquals(session, journal.load())
         assertEquals(legacy, file.readText())
         journal.save(session)
-        assertEquals(3L, JSONObject(file.readText()).longValue("schemaVersion"))
+        assertEquals(4L, JSONObject(file.readText()).longValue("schemaVersion"))
     }
 
     @Test

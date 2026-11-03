@@ -101,6 +101,10 @@ public class ServiceExportProvider extends DocumentsProvider {
             if (file.exists() && !file.delete()) throw new IllegalStateException("Fixture cleanup failed.");
             return Bundle.EMPTY;
         }
+        if ("fixture-unblock".equals(method)) {
+            opening.remove(argument);
+            return Bundle.EMPTY;
+        }
         return super.call(method, argument, extras);
     }
 

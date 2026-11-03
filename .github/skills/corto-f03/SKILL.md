@@ -7,8 +7,8 @@ description: "Use for Corto F03 timeline ruler, frame-accurate scrubbing, snappi
 
 ## Context and prerequisites
 - Read [F03 plan](../../../docs/feature-plans/f01-f38-editing.md), [guide](../../../docs/feature-plans/README.md) and [design](../../../docs/feature-plans/design-review.md).
-- Current VideoView preview is approximate; M2 adds timeline and M5 qualifies performance.
-- Require F01 commands and future shared decoded-frame renderer.
+- Legacy VideoView playback remains approximate. A bounded shared Media3 paused-frame renderer and durable F01 commands exist; exact UI claims require a current graph/generation-bound native presentation receipt.
+- Selection and command history are distinct: durable navigation must not add an undo entry, prune redo, or change project content. General timeline/caches and physical M5 performance remain separate work.
 
 ## Engineering recipe
 1. Project microsecond graph intervals onto pixels; never persist pixel-derived timing.
