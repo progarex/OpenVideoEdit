@@ -2,13 +2,15 @@ package org.libreframe.app.studio.domain.model
 
 import kotlinx.serialization.Serializable
 
-enum class TrackType { VIDEO, OVERLAY_VIDEO, TEXT, AUDIO }
+/** GRAPHIC (stickers and pictures) was added in schema 2; new values go at the end. */
+enum class TrackType { VIDEO, OVERLAY_VIDEO, TEXT, AUDIO, GRAPHIC }
 
 /**
  * A horizontal lane.
  *
- * zIndex bands: VIDEO main = 0; OVERLAY_VIDEO = 1..; TEXT = [StudioLimits.TEXT_Z_BASE]..; AUDIO = 0.. (lane order only).
- * Higher zIndex draws on top. Text therefore always renders above every video layer.
+ * zIndex bands: VIDEO main = 0; OVERLAY_VIDEO = 1..; GRAPHIC = [StudioLimits.GRAPHIC_Z_BASE]..;
+ * TEXT = [StudioLimits.TEXT_Z_BASE]..; AUDIO = 0.. (lane order only).
+ * Higher zIndex draws on top: stickers and pictures above every video layer, text above stickers.
  * [hidden] affects the picture only; audio is governed by [muted] and [solo].
  */
 @Serializable

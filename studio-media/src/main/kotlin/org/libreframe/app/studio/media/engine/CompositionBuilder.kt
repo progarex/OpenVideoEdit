@@ -13,6 +13,7 @@ import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -20,6 +21,7 @@ import androidx.media3.transformer.Effects
 import kotlin.math.max
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.media.effects.ClipProcessing
+import org.libreframe.app.studio.media.effects.GraphicBitmapLoader
 import org.libreframe.app.studio.media.effects.LiveParams
 
 /**
@@ -31,8 +33,8 @@ import org.libreframe.app.studio.media.effects.LiveParams
  * - Per clip: clip (trim) -> crop -> flip -> pre-scale -> colour grade -> fit to canvas -> placement. Placement is a GL
  *   matrix on the clip itself, except in a multi-layer export where the compositor places and blends the layers.
  * - Composition level: stretch to the canvas (gap filler frames are tiny black bitmaps), the export frame dropping
- *   (thinning to every n-th frame, see [ExportGuards.frameRatePlan]), and the titles as texture overlays evaluated in
- *   composition time.
+ *   (thinning to every n-th frame, see [ExportGuards.frameRatePlan]), and the stickers, pictures and titles as texture
+ *   overlays evaluated in composition time (titles on top).
  *
  * [live] hands out the per-clip [LiveParams] the effects read every frame; an export passes throw-away holders.
  */
@@ -41,6 +43,8 @@ internal class CompositionBuilder(
     private val plan: LayerPlan,
     private val live: (String) -> LiveParams,
     private val dropToFrameRate: Float? = null,
+    /** Decodes sticker/picture images; without one (JVM tests) graphic entries are left out of the composition. */
+    private val graphics: GraphicBitmapLoader? = null,
 ) {
     constructor(
         project: Project,
@@ -48,7 +52,8 @@ internal class CompositionBuilder(
         purpose: RenderPurpose,
         live: (String) -> LiveParams,
         dropToFrameRate: Float? = null,
-    ) : this(LayerPlanner.plan(project, canvas, purpose), live, dropToFrameRate)
+        graphics: GraphicBitmapLoader? = null,
+    ) : this(LayerPlanner.plan(project, canvas, purpose), live, dropToFrameRate, graphics)
 
     private val canvas: Canvas get() = plan.canvas
     private val isExport: Boolean get() = plan.purpose == RenderPurpose.EXPORT
@@ -163,12 +168,17 @@ internal class CompositionBuilder(
         if (isExport && dropToFrameRate != null) {
             effects += FrameDropEffect.createDefaultFrameDropEffect(dropToFrameRate)
         }
-        // One OverlayEffect holds at most MAX_OVERLAYS_PER_EFFECT SDR overlays, so extra titles get further passes.
-        for (chunk in plan.textEntries.chunked(MAX_OVERLAYS_PER_EFFECT)) {
-            effects += OverlayEffect(
-                chunk.map { ClipProcessing.textOverlay(it.clip, canvas.width, canvas.height, live(it.clip.id)) },
-            )
+        // One OverlayEffect holds at most MAX_OVERLAYS_PER_EFFECT SDR overlays, so extra ones get further passes. Later
+        // overlays draw on top: stickers and pictures first, then the titles above them.
+        val overlays = ArrayList<TextureOverlay>()
+        val loader = graphics
+        if (loader != null) {
+            plan.graphicEntries.mapTo(overlays) {
+                ClipProcessing.graphicOverlay(it.clip, canvas.width, canvas.height, live(it.clip.id), loader, strict = isExport)
+            }
         }
+        plan.textEntries.mapTo(overlays) { ClipProcessing.textOverlay(it.clip, canvas.width, canvas.height, live(it.clip.id)) }
+        for (chunk in overlays.chunked(MAX_OVERLAYS_PER_EFFECT)) effects += OverlayEffect(chunk)
         return Effects(emptyList(), effects)
     }
 

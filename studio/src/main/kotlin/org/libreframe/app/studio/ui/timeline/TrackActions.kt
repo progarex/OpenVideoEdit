@@ -47,6 +47,7 @@ internal object AddTrackChoices {
     fun of(project: Project): List<AddTrackChoice> = listOf(
         choice(project, TrackType.OVERLAY_VIDEO, "Overlay", StudioLimits.MAX_OVERLAY_TRACKS),
         choice(project, TrackType.TEXT, "Text", StudioLimits.MAX_TEXT_TRACKS),
+        choice(project, TrackType.GRAPHIC, "Stickers", StudioLimits.MAX_GRAPHIC_TRACKS),
         choice(project, TrackType.AUDIO, "Audio", StudioLimits.MAX_AUDIO_TRACKS),
     )
 
@@ -63,7 +64,7 @@ internal object TrackActions {
      */
     fun forTrack(track: Track, lane: LaneBox?): List<TrackAction> = buildList {
         val id = track.id
-        if (track.type != TrackType.TEXT) {
+        if (track.type.carriesSound()) {
             add(flag(TrackActionKind.MUTE, if (track.muted) "Unmute" else "Mute", SetTrackFlags(id, muted = !track.muted)))
         }
         if (track.type == TrackType.AUDIO) {

@@ -19,6 +19,7 @@ import org.libreframe.app.studio.domain.model.LiveClipParams
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.media.PreviewEngine
 import org.libreframe.app.studio.media.PreviewStatus
+import org.libreframe.app.studio.media.effects.GraphicImages
 
 /**
  * [PreviewEngine] on one stable Media3 [CompositionPlayer], fed by the same [CompositionBuilder] as the export.
@@ -46,6 +47,7 @@ import org.libreframe.app.studio.media.PreviewStatus
 @OptIn(markerClass = [UnstableApi::class, ExperimentalApi::class])
 internal class StudioPreviewEngine(context: Context) : PreviewEngine {
     private val appContext = context.applicationContext
+    private val graphicImages = GraphicImages(appContext)
     private val handler = Handler(Looper.getMainLooper())
     private val registry = LiveRegistry()
     private val compositionPlayer: CompositionPlayer =
@@ -203,7 +205,7 @@ internal class StudioPreviewEngine(context: Context) : PreviewEngine {
         if (waitsForRebuild()) return
         pendingProject = null
         val composition = try {
-            CompositionBuilder(plan, registry::forClip).build()
+            CompositionBuilder(plan, registry::forClip, graphics = graphicImages).build()
         } catch (e: Exception) {
             failBuild(e)
             return

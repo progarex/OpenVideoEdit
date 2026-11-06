@@ -11,6 +11,7 @@ import androidx.media3.effect.BitmapOverlay
 import kotlin.math.ln
 import kotlin.math.pow
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.GraphicContent
 import org.libreframe.app.studio.domain.model.TextContent
 import org.libreframe.app.studio.domain.model.Transform
 
@@ -60,18 +61,52 @@ internal data class OverlayPlacement(
             anim: TitleAnimState,
         ): OverlayPlacement {
             TextAnimator.evaluate(content, localUs, clipDurationUs, anim)
+            val userScale = finiteOr(transform.scale, 1f).coerceIn(Transform.MIN_SCALE, Transform.MAX_SCALE)
+            val pixelScale = userScale * frameScale * (canvasHeightPx / TITLE_REF_HEIGHT) / rasterPixelsPerRefUnit
+            return place(transform, pixelScale, anim)
+        }
+
+        /**
+         * A sticker or picture whose decoded bitmap is [bitmapWidthPx] x [bitmapHeightPx]. At `transform.scale == 1` it is
+         * contain-fitted inside the canvas (the same convention as overlay videos), whatever resolution it was decoded at.
+         */
+        fun computeGraphic(
+            transform: Transform,
+            graphic: GraphicContent,
+            localUs: Long,
+            clipDurationUs: Long,
+            canvasWidthPx: Int,
+            canvasHeightPx: Int,
+            frameScale: Float,
+            bitmapWidthPx: Int,
+            bitmapHeightPx: Int,
+            anim: TitleAnimState,
+        ): OverlayPlacement {
+            if (bitmapWidthPx <= 0 || bitmapHeightPx <= 0 || canvasWidthPx <= 0 || canvasHeightPx <= 0) return HIDDEN
+            TextAnimator.evaluate(
+                graphic.animationIn,
+                graphic.animationOut,
+                graphic.animationDurationUs,
+                localUs,
+                clipDurationUs,
+                anim,
+            )
+            val userScale = finiteOr(transform.scale, 1f).coerceIn(Transform.MIN_SCALE, Transform.MAX_SCALE)
+            val fit = minOf(canvasWidthPx.toFloat() / bitmapWidthPx, canvasHeightPx.toFloat() / bitmapHeightPx)
+            return place(transform, userScale * frameScale * fit, anim)
+        }
+
+        /** Shared tail: [pixelScale] is output pixels per bitmap texel before the animation's own scale. */
+        private fun place(transform: Transform, pixelScale: Float, anim: TitleAnimState): OverlayPlacement {
             val alpha = finiteOr(transform.opacity, 1f).coerceIn(0f, 1f) * anim.alpha
             if (alpha <= 0f) return HIDDEN
-
-            val userScale = finiteOr(transform.scale, 1f).coerceIn(Transform.MIN_SCALE, Transform.MAX_SCALE)
-            val pixelScale =
-                userScale * frameScale * (canvasHeightPx / TITLE_REF_HEIGHT) / rasterPixelsPerRefUnit * anim.scale
+            val scale = pixelScale * anim.scale
             return OverlayPlacement(
                 alpha = alpha,
                 anchorX = 2f * finiteOr(transform.x, 0f),
                 anchorY = -2f * (finiteOr(transform.y, 0f) + anim.slideY),
-                scaleX = if (transform.flipHorizontal) -pixelScale else pixelScale,
-                scaleY = if (transform.flipVertical) -pixelScale else pixelScale,
+                scaleX = if (transform.flipHorizontal) -scale else scale,
+                scaleY = if (transform.flipVertical) -scale else scale,
                 rotationDegreesCcw = -finiteOr(transform.rotationDegrees, 0f),
             )
         }
@@ -80,7 +115,7 @@ internal data class OverlayPlacement(
     }
 }
 
-private class PlacedSettings(private val placement: OverlayPlacement) : OverlaySettings {
+internal class PlacedSettings(private val placement: OverlayPlacement) : OverlaySettings {
     private val anchor = GlPair(placement.anchorX, placement.anchorY)
     private val scale = GlPair(placement.scaleX, placement.scaleY)
 

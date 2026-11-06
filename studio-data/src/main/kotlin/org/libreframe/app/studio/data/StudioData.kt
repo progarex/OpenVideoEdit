@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import org.libreframe.app.studio.domain.port.MediaProbe
+import org.libreframe.app.studio.domain.port.ProjectLibrary
 import org.libreframe.app.studio.domain.port.ProjectStore
 import org.libreframe.app.studio.domain.port.WaveformProvider
 import java.io.File
@@ -13,9 +14,24 @@ import java.io.File
  * Implementations are owned by E-Data. All instances are process-singletons held by the caller (StudioContainer).
  */
 object StudioData {
-    /** The single editor draft, stored atomically under filesDir/studio/draft. */
+    /**
+     * The legacy single editor draft under filesDir/studio/draft (atomic writes). [createProjectLibrary] migrates it
+     * into the project library on first listing; new code should open projects through the library instead.
+     */
     fun createProjectStore(context: Context): ProjectStore =
         JsonProjectStore(File(context.applicationContext.filesDir, "studio/draft"))
+
+    /**
+     * Every project under filesDir/studio/projects, one atomic draft folder per project; moves the legacy single
+     * draft in on first use. Hold a single instance per process: it owns the per-project store locks.
+     */
+    fun createProjectLibrary(context: Context): ProjectLibrary {
+        val appContext = context.applicationContext
+        return JsonProjectLibrary(
+            root = File(appContext.filesDir, "studio/projects"),
+            legacyDraftDir = File(appContext.filesDir, "studio/draft"),
+        )
+    }
 
     fun createMediaProbe(context: Context): MediaProbe = AndroidMediaProbe(context)
 

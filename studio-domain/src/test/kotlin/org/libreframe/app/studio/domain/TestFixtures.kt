@@ -4,6 +4,9 @@ import org.libreframe.app.studio.domain.edit.EditCommand
 import org.libreframe.app.studio.domain.edit.EditOutcome
 import org.libreframe.app.studio.domain.edit.Rejection
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CortoStickers
+import org.libreframe.app.studio.domain.model.GraphicContent
+import org.libreframe.app.studio.domain.model.GraphicKind
 import org.libreframe.app.studio.domain.model.MediaInfo
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.TextContent
@@ -50,6 +53,17 @@ fun audio(id: String, z: Int, vararg clips: Clip, locked: Boolean = false, muted
 
 fun titles(id: String, z: Int, vararg clips: Clip, locked: Boolean = false, hidden: Boolean = false): Track =
     Track(id, TrackType.TEXT, z, "Text ${z - 999}", hidden = hidden, locked = locked, clips = clips.toList())
+
+fun sticker(id: String = "hello"): GraphicContent = CortoStickers.content(id)!!
+
+fun picture(uri: String = "content://media/picture/1", width: Int = 4000, height: Int = 3000): GraphicContent =
+    GraphicContent(kind = GraphicKind.PICTURE, uri = uri, widthPx = width, heightPx = height, sourceBytes = 1_000_000L)
+
+fun gclip(id: String, startUs: Long, lenUs: Long, graphic: GraphicContent = sticker()): Clip =
+    Clip(id, null, startUs, 0L, lenUs, graphic = graphic, label = id)
+
+fun graphics(id: String, z: Int, vararg clips: Clip, locked: Boolean = false, hidden: Boolean = false): Track =
+    Track(id, TrackType.GRAPHIC, z, "Sticker ${z - 499}", hidden = hidden, locked = locked, clips = clips.toList())
 
 fun project(main: List<Clip> = emptyList(), vararg extra: Track): Project =
     Project(

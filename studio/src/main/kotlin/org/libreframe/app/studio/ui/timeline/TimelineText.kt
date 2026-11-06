@@ -1,6 +1,8 @@
 package org.libreframe.app.studio.ui.timeline
 
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CortoStickers
+import org.libreframe.app.studio.domain.model.GraphicKind
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.StudioLimits
 import org.libreframe.app.studio.domain.model.Timecode
@@ -8,11 +10,15 @@ import org.libreframe.app.studio.domain.model.Track
 import org.libreframe.app.studio.domain.model.TrackType
 import kotlin.math.abs
 
+/** Lanes whose clips can make sound, and therefore offer mute: video, overlays and audio (not text or stickers). */
+internal fun TrackType.carriesSound(): Boolean = this != TrackType.TEXT && this != TrackType.GRAPHIC
+
 internal object TrackNaming {
     fun typeWord(type: TrackType): String = when (type) {
         TrackType.VIDEO -> "Video"
         TrackType.OVERLAY_VIDEO -> "Overlay"
         TrackType.TEXT -> "Text"
+        TrackType.GRAPHIC -> "Sticker"
         TrackType.AUDIO -> "Audio"
     }
 
@@ -50,18 +56,24 @@ internal object TimelineText {
         TrackType.VIDEO -> "Video clip"
         TrackType.OVERLAY_VIDEO -> "Overlay clip"
         TrackType.TEXT -> "Text clip"
+        TrackType.GRAPHIC -> "Sticker clip"
         TrackType.AUDIO -> "Audio clip"
     }
 
-    /** The label drawn on the clip: live text for text clips, else the stored caption, else the file name. */
+    /** The label drawn on the clip: live text for text clips, else the stored caption, else the file or sticker name. */
     fun clipTitle(clip: Clip): String {
         val text = clip.text?.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
-        val raw = text ?: clip.label.ifBlank { clip.media?.displayName.orEmpty() }
+        val raw = text ?: clip.label.ifBlank {
+            clip.media?.displayName
+                ?: clip.graphic?.stickerId?.let { CortoStickers.byId(it)?.label }
+                ?: clip.graphic?.kind?.label
+                ?: ""
+        }
         return if (raw.length > MAX_TITLE_CHARS) raw.take(MAX_TITLE_CHARS - 1) + "\u2026" else raw
     }
 
     fun clipDescription(type: TrackType, clip: Clip, trackLocked: Boolean, sourceMissing: Boolean): String = buildString {
-        append(clipKind(type))
+        append(if (clip.graphic?.kind == GraphicKind.PICTURE) "Picture clip" else clipKind(type))
         val title = clipTitle(clip)
         if (title.isNotBlank()) append(", ").append(title)
         append(", starts at ").append(spokenDuration(clip.startInTimelineUs))
@@ -73,7 +85,7 @@ internal object TimelineText {
     }
 
     fun trackFlags(track: Track): List<String> = buildList {
-        if (track.muted && track.type != TrackType.TEXT) add("muted")
+        if (track.muted && track.type.carriesSound()) add("muted")
         if (track.solo) add("solo")
         if (track.hidden && track.isVisual) add("hidden")
         if (track.locked) add("locked")

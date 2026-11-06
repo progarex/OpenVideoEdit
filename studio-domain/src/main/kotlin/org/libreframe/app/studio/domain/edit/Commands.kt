@@ -5,6 +5,7 @@ import org.libreframe.app.studio.domain.model.BlendMode
 import org.libreframe.app.studio.domain.model.Clip
 import org.libreframe.app.studio.domain.model.ClipEffects
 import org.libreframe.app.studio.domain.model.CropRect
+import org.libreframe.app.studio.domain.model.GraphicContent
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.StudioLimits
 import org.libreframe.app.studio.domain.model.TextContent
@@ -38,16 +39,17 @@ class AddTrack(val trackId: String, val type: TrackType, val name: String? = nul
         val zIndex = when (type) {
             TrackType.OVERLAY_VIDEO -> {
                 val top = sameType.maxOfOrNull { it.zIndex } ?: 0
-                if (top + 1 < StudioLimits.TEXT_Z_BASE) {
+                if (top + 1 < StudioLimits.GRAPHIC_Z_BASE) {
                     top + 1
                 } else {
-                    // Defensive: renumber so overlay layers can never climb into the text band.
+                    // Defensive: renumber so overlay layers can never climb into the sticker or text band.
                     val renumbered = sameType.sortedBy { it.zIndex }.mapIndexed { i, t -> t.id to i + 1 }.toMap()
                     tracks = tracks.map { t -> renumbered[t.id]?.let { z -> t.copy(zIndex = z) } ?: t }
                     renumbered.size + 1
                 }
             }
 
+            TrackType.GRAPHIC -> (sameType.maxOfOrNull { it.zIndex } ?: (StudioLimits.GRAPHIC_Z_BASE - 1)) + 1
             TrackType.TEXT -> (sameType.maxOfOrNull { it.zIndex } ?: (StudioLimits.TEXT_Z_BASE - 1)) + 1
             else -> (sameType.maxOfOrNull { it.zIndex } ?: -1) + 1
         }
@@ -154,19 +156,31 @@ class AddClip(val trackId: String, val clip: Clip, val index: Int? = null) : Edi
     override fun apply(project: Project): EditOutcome = project.editTrack(trackId) { track ->
         val media = clip.media
         if (project.clip(clip.id) != null) return@editTrack invalid("A clip with that id already exists.")
-        if (track.type == TrackType.TEXT) {
-            if (clip.text == null || media != null) {
+        when (track.type) {
+            TrackType.TEXT -> if (clip.text == null || media != null || clip.graphic != null) {
                 return@editTrack rejected(Rejection.TrackTypeMismatch("Only titles can go on a text track."))
             }
-        } else {
-            if (clip.text != null || media == null) {
-                return@editTrack rejected(Rejection.TrackTypeMismatch("Titles can only go on a text track."))
+
+            TrackType.GRAPHIC -> {
+                val graphic = clip.graphic
+                if (graphic == null || media != null || clip.text != null) {
+                    return@editTrack rejected(Rejection.TrackTypeMismatch("Only stickers and pictures can go on a sticker track."))
+                }
+                if (!graphic.isValid) return@editTrack invalid("That sticker or picture is missing its image.")
             }
-            if (track.type == TrackType.AUDIO && !media.hasAudio) {
-                return@editTrack rejected(Rejection.TrackTypeMismatch("This file has no sound."))
-            }
-            if (track.type != TrackType.AUDIO && !media.hasVideo) {
-                return@editTrack rejected(Rejection.TrackTypeMismatch("This file has no picture."))
+
+            else -> {
+                if (clip.text != null || clip.graphic != null || media == null) {
+                    return@editTrack rejected(
+                        Rejection.TrackTypeMismatch("Titles, stickers and pictures go on their own tracks."),
+                    )
+                }
+                if (track.type == TrackType.AUDIO && !media.hasAudio) {
+                    return@editTrack rejected(Rejection.TrackTypeMismatch("This file has no sound."))
+                }
+                if (track.type != TrackType.AUDIO && !media.hasVideo) {
+                    return@editTrack rejected(Rejection.TrackTypeMismatch("This file has no picture."))
+                }
             }
         }
         if (!clip.speed.isFinite() || clip.speed < StudioLimits.MIN_SPEED || clip.speed > StudioLimits.MAX_SPEED) {
@@ -486,7 +500,9 @@ class SetClipSpeed(val clipId: String, val speed: Float, override val mergeKey: 
     override val label: String get() = "Speed"
 
     override fun apply(project: Project): EditOutcome = project.editClip(clipId) { track, clip ->
-        if (clip.media == null) return@editClip invalid("Titles don't have a speed. Change their duration instead.")
+        if (clip.media == null) {
+            return@editClip invalid("Titles, stickers and pictures don't have a speed. Change their duration instead.")
+        }
         if (!speed.isFinite() || speed < StudioLimits.MIN_SPEED || speed > StudioLimits.MAX_SPEED) {
             return@editClip invalid("Speed must be between 0.25x and 4x.")
         }
@@ -550,6 +566,26 @@ class SetTextContent(val clipId: String, val text: TextContent, override val mer
             text.animationDurationUs >= 0L
         if (!validStyle) return@editClip invalid("That text style isn't valid.")
         applied(project.replaceClip(clip.copy(text = text, label = textLabel(text.text))))
+    }
+}
+
+/**
+ * Only valid for sticker/picture clips. The image source (bundled id or imported URI) and its size are fixed when the
+ * clip is added, so this changes the animation only; any other difference is refused.
+ */
+class SetGraphicContent(val clipId: String, val graphic: GraphicContent, override val mergeKey: String? = null) : EditCommand {
+    override val label: String get() = "Edit sticker"
+
+    override fun apply(project: Project): EditOutcome = project.editClip(clipId) { _, clip ->
+        val current = clip.graphic ?: return@editClip invalid("That clip isn't a sticker or picture.")
+        if (!graphic.isValid) return@editClip invalid("That sticker setting isn't valid.")
+        val sameImage = graphic.copy(
+            animationIn = current.animationIn,
+            animationOut = current.animationOut,
+            animationDurationUs = current.animationDurationUs,
+        ) == current
+        if (!sameImage) return@editClip invalid("A sticker's image can't be swapped. Add a new one instead.")
+        applied(project.replaceClip(clip.copy(graphic = graphic)))
     }
 }
 

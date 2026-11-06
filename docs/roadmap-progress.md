@@ -33,6 +33,73 @@ The **current schema-4 alpha engineering checks are verified**, not a signed alp
   Protected originals, durable saves, truthful export and actual failures
   remain non-negotiable; signing/release/CI remain separate and non-blocking.
 
+## Corto Studio stickers and pictures (2026-11-06)
+
+The user asked to add stickers (bundled Corto stickers or imported ones) and
+pictures to a video "in the same way that text can be added". Studio now has a
+**Stickers** tool (chips: Corto, Import, Picture, Opacity, Animation). Each sticker or picture is a timed virtual clip (3 s by default) on its
+own sticker lane (up to 4, above overlays and below text), placed at the
+playhead, moved, pinched and twisted in the preview with the same handles as
+text, and given opacity and fade/slide/pop in-out animation; the existing Split,
+Trim and Delete tools and Adjust's rotate/flip work on it, all through the
+undoable command stack. The 14
+bundled stickers are the owner-supplied Corto mascot poses; *Import* reads a
+PNG/WebP/any image through the document picker and *Picture* uses the Photo
+Picker, keeping a persisted read grant without copying the file. Preview and
+export share one Media3 `OverlayEffect` bitmap path. Project drafts move to
+schema 2 (version 1 still opens; older builds keep and refuse version 2).
+Details: [Studio README](../studio/README.md).
+
+- Checked, API 36 emulator only: JVM `:studio` 626 (adds
+  `EditorViewModelStickerTest` 14 and sticker action-bar/timeline tests),
+  `:studio-data` 142 (1 symlink test skipped on Windows), `:studio-domain` 235,
+  `:studio-media` 147; `:studio` instrumented sources compile. Manual: an
+  existing version-1 project opened; a Corto sticker was added, dragged and shown
+  in the preview with handles on its own lane; a photo was added through the
+  Photo Picker at its own aspect ratio; a 1080p H.264 export logged
+  `graphics=2`, and a frame decoded from the file at 1 s shows the picture over
+  the sticker at the previewed positions, both gone after their 3 s.
+- **Open or deferred, not passed:** the Studio instrumented suites on this
+  source, the *Import* document-picker flow and the Opacity/Animation panels on
+  a device, pinch/rotate gestures on a real touchscreen, TalkBack, large pictures
+  and many-sticker performance, API 26-35 and physical devices. Release rights
+  for using the mascot artwork inside exported videos are not cleared. Signing,
+  release approval and CI remain open and non-blocking.
+
+## Corto Studio becomes the main entry, with a projects home (2026-11-06)
+
+The user asked for Corto Studio to be the editor the app opens into, because the
+existing project list "doesn't look good at all". The launcher now opens
+`StudioHomeActivity`: a dark Compose home with a **New project** card and an
+adaptive grid of project cards (cover frame, canvas, length and clip count, name,
+last edit; Open, Rename, Duplicate, Delete with confirmation). Studio moves from
+one draft to a multi-project library (`ProjectLibrary`, `JsonProjectLibrary`, one
+atomic JSON draft per project folder). The legacy Views editor and its projects are
+unchanged and stay reachable as **Classic editor** from the home's menu; its *Open
+Corto Studio* button returns to the home. This supersedes "opens from the project
+list" in the entry below. Details: [Studio README](../studio/README.md#projects-home).
+
+- Data safety: the earlier single Studio draft is copied into the library,
+  verified by reloading and only then removed (a marker records completion).
+  Damaged files are listed as damaged and kept aside, and files from a newer
+  Corto are left byte-identical; neither can be opened, renamed or duplicated.
+  Delete never touches original videos, music or exports. An untouched new
+  project is not saved. Voice recordings are pruned only when every project
+  reads cleanly.
+- Checked, API 36 emulator only: JVM `:studio` 608, `:studio-data` 142 (one
+  symlink test skipped on Windows), `:studio-domain` 218; instrumented
+  `StudioHomeInstrumentedTest` and `StudioActivityLaunchInstrumentedTest` 2/2;
+  merged manifest (single launcher, `MainActivity` no longer exported); manual
+  draft migration, New project → picker → card with cover, no empty card after
+  cancelling the picker, reopen, duplicate and the Classic editor round trip.
+- **Open or deferred, not passed:** the other Studio instrumented classes on
+  this source, landscape/tablet home on a device, TalkBack and 200% text, API
+  26-35 and physical devices. Classic projects are not imported into Studio;
+  deleting a project does not release its URI grants; moving the launcher can
+  drop an existing home-screen shortcut. The `RECORD_AUDIO` policy change below
+  still needs confirmation. Signing, release approval and CI remain open and
+  non-blocking.
+
 ## Corto Studio Compose editor (2026-11-06; additive engineering preview)
 
 The user asked for a CapCut-style single-screen editor: multi-track timeline,

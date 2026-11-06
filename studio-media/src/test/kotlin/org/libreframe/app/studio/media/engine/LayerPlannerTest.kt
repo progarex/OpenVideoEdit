@@ -321,6 +321,43 @@ class LayerPlannerTest {
     }
 
     @Test
+    fun stickerOnlyProjectGetsABlackBaseLaneAndAGraphicEntry() {
+        val plan = plan(projectOf(mainTrack(), graphicTrack("g1", 500, graphicClip("wave", SEC, 4 * SEC))))
+        assertEquals(5 * SEC, plan.durationUs)
+        val lane = plan.videoLanes.single()
+        assertEquals(LaneRole.BASE, lane.role)
+        assertEquals(listOf(GapItem(0L, 5 * SEC)), lane.items)
+        assertEquals(listOf("wave"), plan.graphicEntries.map { it.clip.id })
+        assertTrue(plan.textEntries.isEmpty())
+        assertTrue(plan.issues.isEmpty())
+    }
+
+    @Test
+    fun graphicEntriesSortByTrackZThenStartAndSkipHiddenOrBrokenOnes() {
+        val broken = graphicClip("broken", 0, SEC).copy(graphic = null)
+        val plan = plan(
+            projectOf(
+                mainTrack(mediaClip("m", 0, 10 * SEC)),
+                graphicTrack("g2", 501, graphicClip("c", 0, SEC)),
+                graphicTrack("g1", 500, graphicClip("b", 3 * SEC, SEC), graphicClip("a", SEC, SEC), broken),
+                graphicTrack("g3", 502, graphicClip("hidden", 0, SEC), hidden = true),
+                textTrack("t1", 1000, textClip("title", 0, SEC)),
+            ),
+        )
+        assertEquals(listOf("a", "b", "c"), plan.graphicEntries.map { it.clip.id })
+        assertEquals(listOf("title"), plan.textEntries.map { it.clip.id })
+        // Stickers never become video lanes.
+        assertEquals(listOf(Project.MAIN_TRACK_ID), plan.laneIds())
+    }
+
+    @Test
+    fun stickerBeyondTheVideoExtendsTheDurationWithBlackBase() {
+        val plan = plan(projectOf(mainTrack(mediaClip("m", 0, SEC)), graphicTrack("g1", 500, graphicClip("a", 0, 3 * SEC))))
+        assertEquals(3 * SEC, plan.durationUs)
+        assertEquals(GapItem(SEC, 2 * SEC), plan.videoLanes.single().items.last())
+    }
+
+    @Test
     fun textBeyondTheVideoExtendsTheDurationWithBlackBase() {
         val plan = plan(projectOf(mainTrack(mediaClip("m", 0, SEC)), textTrack("t1", 1000, textClip("a", 0, 3 * SEC))))
         assertEquals(3 * SEC, plan.durationUs)

@@ -8,7 +8,7 @@ import kotlin.math.roundToLong
  *
  * Time model: the clip plays source range [sourceInUs, sourceOutUs] at [speed] starting at [startInTimelineUs], so it
  * occupies [startInTimelineUs, endInTimelineUs) on the timeline where duration = sourceDuration / speed.
- * Text clips have no [media]; their source range is a virtual 0..duration.
+ * Text and graphic (sticker/picture) clips have no [media]; their source range is a virtual 0..duration.
  */
 @Serializable
 data class Clip(
@@ -29,9 +29,19 @@ data class Clip(
     val text: TextContent? = null,
     /** Short caption for the timeline chip (file name, text excerpt, "Voice 1"...). */
     val label: String = "",
+    /** Sticker or picture; only on GRAPHIC tracks. */
+    val graphic: GraphicContent? = null,
 ) {
+    /** URI of the clip's media file (never an imported picture; see [graphicUri]). */
     val sourceUri: String? get() = media?.uri
     val isText: Boolean get() = text != null
+    val isGraphic: Boolean get() = graphic != null
+
+    /** URI of an imported sticker/picture, or null (bundled stickers have no URI). */
+    val graphicUri: String? get() = graphic?.uri
+
+    /** Titles and graphics: no media, a virtual source range, no speed, no sound. */
+    val isVirtual: Boolean get() = media == null
 
     val sourceDurationUs: Long get() = sourceOutUs - sourceInUs
     val durationUs: Long get() = (sourceDurationUs / speed.toDouble()).roundToLong()

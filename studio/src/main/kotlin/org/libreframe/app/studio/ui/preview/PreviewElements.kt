@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.libreframe.app.studio.domain.model.AspectRatio
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CropRect
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.Track
 import org.libreframe.app.studio.media.TextLayoutMetrics
@@ -49,6 +50,11 @@ internal fun naturalBoxOf(clip: Clip, aspect: AspectRatio): ElementBox {
         val (canvasWidth, canvasHeight) = aspect.sizeForShortSide(TEXT_MEASURE_SHORT_SIDE)
         val bounds = TextLayoutMetrics.measure(text, canvasWidth, canvasHeight)
         return TransformGeometry.textNaturalBox(bounds.widthPx, bounds.heightPx, canvasWidth, canvasHeight)
+    }
+    val graphic = clip.graphic
+    if (graphic != null) {
+        // The renderer contain-fits the whole image and ignores crop.
+        return TransformGeometry.mediaNaturalBox(graphic.aspect, CropRect.FULL, aspect.ratio)
     }
     val displayAspect = clip.media?.displayAspect ?: aspect.ratio
     return TransformGeometry.mediaNaturalBox(displayAspect, clip.transform.crop, aspect.ratio)

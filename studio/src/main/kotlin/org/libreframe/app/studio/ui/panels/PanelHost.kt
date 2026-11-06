@@ -20,15 +20,17 @@ import org.libreframe.app.studio.ui.theme.StudioMotion
 
 /** Why the selected clip cannot use [panel], or null when it can. The message tells the user what to select instead. */
 internal fun panelBlocker(panel: EditorPanel, clip: Clip?, track: Track?): String? = when (panel) {
-    EditorPanel.CANVAS -> null
+    EditorPanel.CANVAS, EditorPanel.STICKER_LIBRARY -> null
     EditorPanel.TEXT_EDITOR, EditorPanel.TEXT_ANIMATION ->
         if (clip?.isText == true) null else "Select a text clip on the timeline to edit it."
+    EditorPanel.GRAPHIC_OPACITY, EditorPanel.GRAPHIC_ANIMATION ->
+        if (clip?.isGraphic == true) null else "Select a sticker or picture on the timeline."
     EditorPanel.COLOR, EditorPanel.FILTERS, EditorPanel.CROP, EditorPanel.OPACITY, EditorPanel.BLEND ->
-        if (clip != null && !clip.isText && track?.type.isVideoLayer()) null else "Select a video or overlay clip on the timeline."
+        if (clip != null && !clip.isVirtual && track?.type.isVideoLayer()) null else "Select a video or overlay clip on the timeline."
     EditorPanel.SPEED ->
-        if (clip != null && !clip.isText) null else "Select a video or audio clip on the timeline."
+        if (clip != null && !clip.isVirtual) null else "Select a video or audio clip on the timeline."
     EditorPanel.VOLUME, EditorPanel.FADE -> when {
-        clip == null || clip.isText -> "Select a video or audio clip on the timeline."
+        clip == null || clip.isVirtual -> "Select a video or audio clip on the timeline."
         track?.type != TrackType.AUDIO && clip.media?.hasAudio != true -> "This clip has no audio."
         else -> null
     }
@@ -48,6 +50,9 @@ internal fun EditorPanel.title(): String = when (this) {
     EditorPanel.BLEND -> "Blend mode"
     EditorPanel.CROP -> "Crop"
     EditorPanel.CANVAS -> "Canvas"
+    EditorPanel.STICKER_LIBRARY -> "Stickers"
+    EditorPanel.GRAPHIC_OPACITY -> "Sticker opacity"
+    EditorPanel.GRAPHIC_ANIMATION -> "Sticker animation"
 }
 
 /** Keeps the last open panel's state so the exit animation does not flash an empty "select a clip" message. */
@@ -90,6 +95,10 @@ private fun PanelContent(panel: EditorPanel, state: EditorUiState, onIntent: (Ed
         CanvasPanel(state.project, onIntent, onDone)
         return
     }
+    if (panel == EditorPanel.STICKER_LIBRARY) {
+        StickerLibraryPanel(onIntent, onDone)
+        return
+    }
     val clip = state.selectedClip
     val blocker = panelBlocker(panel, clip, state.selectedTrack)
     if (clip == null || blocker != null) {
@@ -107,6 +116,8 @@ private fun PanelContent(panel: EditorPanel, state: EditorUiState, onIntent: (Ed
         EditorPanel.OPACITY -> OpacityPanel(clip, onIntent, onDone)
         EditorPanel.BLEND -> BlendPanel(clip, onIntent, onDone)
         EditorPanel.CROP -> CropPanel(clip, onIntent, onDone)
-        EditorPanel.CANVAS -> Unit
+        EditorPanel.GRAPHIC_OPACITY -> OpacityPanel(clip, onIntent, onDone)
+        EditorPanel.GRAPHIC_ANIMATION -> GraphicAnimationPanel(clip, onIntent, onDone)
+        EditorPanel.CANVAS, EditorPanel.STICKER_LIBRARY -> Unit
     }
 }

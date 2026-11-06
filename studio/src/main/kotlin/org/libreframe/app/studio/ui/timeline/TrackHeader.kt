@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -230,12 +231,13 @@ private fun typeIcon(type: TrackType): ImageVector = when (type) {
     TrackType.VIDEO -> Icons.Rounded.Movie
     TrackType.OVERLAY_VIDEO -> Icons.Rounded.Layers
     TrackType.TEXT -> Icons.Rounded.TextFields
+    TrackType.GRAPHIC -> Icons.Rounded.EmojiEmotions
     TrackType.AUDIO -> Icons.Rounded.GraphicEq
 }
 
 private fun headerBadges(model: TrackHeaderModel): List<ImageVector> = buildList {
     if (model.locked) add(Icons.Rounded.Lock)
-    if (model.muted && model.type != TrackType.TEXT) add(Icons.AutoMirrored.Rounded.VolumeOff)
+    if (model.muted && model.type.carriesSound()) add(Icons.AutoMirrored.Rounded.VolumeOff)
     if (model.hidden && model.type != TrackType.AUDIO) add(Icons.Rounded.VisibilityOff)
     if (model.solo) add(Icons.Rounded.Headphones)
 }.take(3)

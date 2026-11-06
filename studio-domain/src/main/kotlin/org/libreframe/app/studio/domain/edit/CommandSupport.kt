@@ -27,6 +27,7 @@ internal val Track.displayName: String
             TrackType.OVERLAY_VIDEO -> "Overlay"
             TrackType.TEXT -> "Text"
             TrackType.AUDIO -> "Audio"
+            TrackType.GRAPHIC -> "Sticker"
         }
     }
 
@@ -36,6 +37,7 @@ internal fun defaultTrackName(type: TrackType, existing: List<Track>): String {
         TrackType.OVERLAY_VIDEO -> "Overlay"
         TrackType.TEXT -> "Text"
         TrackType.AUDIO -> "Audio"
+        TrackType.GRAPHIC -> "Sticker"
     }
     val used = existing.filter { it.type == type }.map { it.name }.toSet()
     var n = 1
@@ -48,6 +50,7 @@ internal fun layerLimitFor(type: TrackType): Int = when (type) {
     TrackType.OVERLAY_VIDEO -> StudioLimits.MAX_OVERLAY_TRACKS
     TrackType.TEXT -> StudioLimits.MAX_TEXT_TRACKS
     TrackType.AUDIO -> StudioLimits.MAX_AUDIO_TRACKS
+    TrackType.GRAPHIC -> StudioLimits.MAX_GRAPHIC_TRACKS
 }
 
 internal fun typeNoun(type: TrackType): String = when (type) {
@@ -55,6 +58,7 @@ internal fun typeNoun(type: TrackType): String = when (type) {
     TrackType.OVERLAY_VIDEO -> "overlay tracks"
     TrackType.TEXT -> "text tracks"
     TrackType.AUDIO -> "audio tracks"
+    TrackType.GRAPHIC -> "sticker tracks"
 }
 
 // ---- track / clip lookup -------------------------------------------------------------------------------------

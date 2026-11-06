@@ -6,7 +6,8 @@ import org.libreframe.app.studio.domain.model.ExportSettings
 import org.libreframe.app.studio.domain.model.LiveClipParams
 import org.libreframe.app.studio.domain.model.TrackType
 
-enum class PickerKind { VIDEOS_APPEND, VIDEOS_AT_PLAYHEAD, OVERLAY_VIDEO, AUDIO_FILE }
+/** STICKER_FILE: any image file (transparent PNG/WebP stickers); PICTURE: the photo picker, images only. */
+enum class PickerKind { VIDEOS_APPEND, VIDEOS_AT_PLAYHEAD, OVERLAY_VIDEO, AUDIO_FILE, STICKER_FILE, PICTURE }
 
 enum class DragPhase { START, MOVE, END, CANCEL }
 
@@ -51,6 +52,9 @@ sealed interface EditorIntent {
     data class TrimDrag(val clipId: String, val edge: TrimEdge, val sourceUs: Long, val phase: DragPhase) : EditorIntent
 
     data class AddTrack(val type: TrackType) : EditorIntent
+
+    /** Places the bundled Corto sticker [stickerId] at the playhead on a sticker lane (one undo step). */
+    data class AddSticker(val stickerId: String) : EditorIntent
 
     // media results (picker/permission callbacks from the Activity)
     data class MediaPicked(val kind: PickerKind, val uris: List<String>) : EditorIntent

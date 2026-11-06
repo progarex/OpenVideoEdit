@@ -61,8 +61,8 @@ import org.libreframe.app.studio.ui.common.formatSeconds
 internal const val MAX_TEXT_CHARS = 200
 private const val TEXT_COMMIT_DEBOUNCE_MS = 500L
 private const val DEFAULT_BACKGROUND_ALPHA = 0xB3
-private const val MAX_ANIMATION_US = 2L * StudioLimits.US_PER_SECOND
-private const val MIN_ANIMATION_US = 100_000L
+internal const val MAX_ANIMATION_US = 2L * StudioLimits.US_PER_SECOND
+internal const val MIN_ANIMATION_US = 100_000L
 
 internal fun withAlpha(argb: Int, alpha: Int): Int = (alpha.coerceIn(0, 255) shl 24) or (argb and 0x00FFFFFF)
 

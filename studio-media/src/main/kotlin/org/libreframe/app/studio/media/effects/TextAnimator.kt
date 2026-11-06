@@ -26,7 +26,18 @@ internal object TextAnimator {
     const val SLIDE_DISTANCE = 0.08f
     const val POP_START_SCALE = 0.5f
 
-    fun evaluate(content: TextContent, localUs: Long, clipDurationUs: Long, out: TitleAnimState): TitleAnimState {
+    fun evaluate(content: TextContent, localUs: Long, clipDurationUs: Long, out: TitleAnimState): TitleAnimState =
+        evaluate(content.animationIn, content.animationOut, content.animationDurationUs, localUs, clipDurationUs, out)
+
+    /** The same entrance/exit rules for anything else placed like a title (stickers and pictures). */
+    fun evaluate(
+        animationIn: TextAnimation,
+        animationOut: TextAnimation,
+        animationDurationUs: Long,
+        localUs: Long,
+        clipDurationUs: Long,
+        out: TitleAnimState,
+    ): TitleAnimState {
         out.alpha = 1f
         out.scale = 1f
         out.slideY = 0f
@@ -34,16 +45,16 @@ internal object TextAnimator {
             out.alpha = 0f
             return out
         }
-        val windowUs = min(max(content.animationDurationUs, 0L), clipDurationUs / 2)
+        val windowUs = min(max(animationDurationUs, 0L), clipDurationUs / 2)
         if (windowUs <= 0L) return out
 
-        if (content.animationIn != TextAnimation.NONE) {
+        if (animationIn != TextAnimation.NONE) {
             val progress = localUs.toDouble() / windowUs
-            if (progress < 1.0) apply(content.animationIn, easeOut(progress), out)
+            if (progress < 1.0) apply(animationIn, easeOut(progress), out)
         }
-        if (content.animationOut != TextAnimation.NONE) {
+        if (animationOut != TextAnimation.NONE) {
             val remaining = (clipDurationUs - localUs).toDouble() / windowUs
-            if (remaining < 1.0) apply(content.animationOut, easeOut(remaining), out)
+            if (remaining < 1.0) apply(animationOut, easeOut(remaining), out)
         }
         return out
     }

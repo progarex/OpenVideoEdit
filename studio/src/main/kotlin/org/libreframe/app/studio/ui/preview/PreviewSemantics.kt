@@ -1,6 +1,8 @@
 package org.libreframe.app.studio.ui.preview
 
 import androidx.compose.ui.geometry.Rect
+import org.libreframe.app.studio.domain.model.CortoStickers
+import org.libreframe.app.studio.domain.model.GraphicKind
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.TrackType
 import org.libreframe.app.studio.domain.model.Transform
@@ -30,12 +32,14 @@ internal fun layerDescription(selected: SelectedClip): String {
         TrackType.VIDEO -> "main video"
         TrackType.OVERLAY_VIDEO -> "overlay"
         TrackType.TEXT -> "title"
+        TrackType.GRAPHIC -> if (selected.clip.graphic?.kind == GraphicKind.PICTURE) "picture" else "sticker"
         TrackType.AUDIO -> "audio"
     }
     val clip = selected.clip
     val name = clip.text?.text?.let(::excerpt)
         ?: clip.label.takeIf { it.isNotBlank() }
         ?: clip.media?.displayName?.takeIf { it.isNotBlank() }
+        ?: clip.graphic?.stickerId?.let { CortoStickers.byId(it)?.label }
     return buildString {
         append("Selected ").append(kind).append(" layer")
         if (!name.isNullOrBlank()) append(", ").append(name)

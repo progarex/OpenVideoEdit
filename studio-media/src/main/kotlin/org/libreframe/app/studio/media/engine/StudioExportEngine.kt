@@ -39,6 +39,7 @@ import org.libreframe.app.studio.domain.port.ExportError
 import org.libreframe.app.studio.domain.port.ExportErrorReport
 import org.libreframe.app.studio.domain.port.ExportErrorReporter
 import org.libreframe.app.studio.domain.port.ExportProgress
+import org.libreframe.app.studio.media.effects.GraphicImages
 
 /**
  * Media3 Transformer export of a [Project] using the same [CompositionBuilder] as the preview (P9).
@@ -227,7 +228,12 @@ internal class StudioExportEngine(
         private fun startTransformer(prepared: Prepared) {
             try {
                 val registry = LiveRegistry()
-                val composition = CompositionBuilder(prepared.plan, registry::forClip, prepared.dropToFrameRate).build()
+                val composition = CompositionBuilder(
+                    prepared.plan,
+                    registry::forClip,
+                    prepared.dropToFrameRate,
+                    GraphicImages(appContext),
+                ).build()
                 if (composition == null) {
                     fail(ExportError(ExportErrorKeys.UNSUPPORTED, "There's nothing to export yet. Add a clip to the timeline first."))
                     return
@@ -255,7 +261,7 @@ internal class StudioExportEngine(
                     "export start ${prepared.plan.canvas.width}x${prepared.plan.canvas.height}@${prepared.frameRate} " +
                         "requested=${settings.frameRate} dropTo=${prepared.dropToFrameRate ?: "none"} " +
                         "${settings.codec.mimeType} layers=${prepared.plan.videoLanes.size} audio=${prepared.plan.audioLanes.size} " +
-                        "titles=${prepared.plan.textEntries.size}",
+                        "titles=${prepared.plan.textEntries.size} graphics=${prepared.plan.graphicEntries.size}",
                 )
                 running.start(composition, partialFile.absolutePath)
                 out.trySend(ExportProgress.Running(0f))

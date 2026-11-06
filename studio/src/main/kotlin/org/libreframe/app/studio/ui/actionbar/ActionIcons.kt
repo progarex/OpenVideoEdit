@@ -17,14 +17,17 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Filter
 import androidx.compose.material.icons.filled.FirstPage
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Gradient
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Mic
@@ -58,6 +61,7 @@ internal fun PrimaryTool.icon(): ImageVector = when (this) {
     PrimaryTool.TRIM -> Icons.Filled.ContentCut
     PrimaryTool.OVERLAY -> Icons.Filled.Layers
     PrimaryTool.TEXT -> Icons.Filled.TextFields
+    PrimaryTool.STICKER -> Icons.Filled.EmojiEmotions
     PrimaryTool.AUDIO -> Icons.Filled.MusicNote
     PrimaryTool.ADJUST -> Icons.Filled.Tune
     PrimaryTool.SPEED -> Icons.Filled.Speed
@@ -82,6 +86,11 @@ internal fun SubAction.icon(): ImageVector = when (this) {
     SubAction.TEXT_ADD -> Icons.Filled.Title
     SubAction.TEXT_EDIT -> Icons.Filled.Edit
     SubAction.TEXT_ANIMATION -> Icons.Filled.Animation
+    SubAction.STICKER_LIBRARY -> Icons.Filled.EmojiEmotions
+    SubAction.STICKER_IMPORT -> Icons.Filled.FileOpen
+    SubAction.STICKER_PICTURE -> Icons.Filled.Image
+    SubAction.STICKER_OPACITY -> Icons.Filled.Opacity
+    SubAction.STICKER_ANIMATION -> Icons.Filled.Animation
     SubAction.AUDIO_EXTRACT -> Icons.Filled.AudioFile
     SubAction.AUDIO_ADD_MUSIC -> Icons.Filled.LibraryMusic
     SubAction.AUDIO_RECORD -> Icons.Filled.Mic

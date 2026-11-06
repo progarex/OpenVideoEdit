@@ -22,11 +22,20 @@
             android:foregroundServiceType="dataSync" />
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="false" />
+        <!-- Corto Studio's projects home is the app's entry point; the classic editor above is reached from its menu. -->
+        <activity
+            android:name="org.libreframe.app.studio.StudioHomeActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Corto.Studio.Starting"
+            tools:replace="android:exported,android:theme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="org.libreframe.app.studio.CLASSIC_EDITOR"
+                android:value="org.libreframe.app.MainActivity" />
         </activity>
     </application>
 </manifest>

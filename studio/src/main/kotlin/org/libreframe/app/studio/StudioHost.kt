@@ -50,6 +50,7 @@ import org.libreframe.app.studio.presentation.EditorViewModel
 import org.libreframe.app.studio.presentation.ExportUiState
 import org.libreframe.app.studio.presentation.HapticKind
 import org.libreframe.app.studio.presentation.PickerKind
+import org.libreframe.app.studio.presentation.SubAction
 import org.libreframe.app.studio.ui.EditorScreen
 
 private const val MAX_PICKED_VIDEOS = 20
@@ -58,10 +59,16 @@ private const val LONG_MESSAGE_CHARS = 70
 /**
  * The Android side of the editor: it owns everything that needs an Activity or a Context (system pickers, the
  * microphone permission, the share sheet, haptics, snackbars, back handling, keeping the screen awake) and forwards
- * results to the ViewModel as intents. The screen itself stays stateless.
+ * results to the ViewModel as intents. The screen itself stays stateless. With [pickMediaOnStart] (a project just
+ * created on the projects home) the video picker opens once, as if Add videos had been tapped.
  */
 @Composable
-fun StudioHost(viewModel: EditorViewModel, onFinish: () -> Unit, modifier: Modifier = Modifier) {
+fun StudioHost(
+    viewModel: EditorViewModel,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
+    pickMediaOnStart: Boolean = false,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val previewPlayer by viewModel.previewPlayer.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -99,10 +106,10 @@ fun StudioHost(viewModel: EditorViewModel, onFinish: () -> Unit, modifier: Modif
     val multiVideoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKED_VIDEOS),
     ) { uris -> deliverPicked(uris) }
-    val singleVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val singleMediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         deliverPicked(listOfNotNull(uri))
     }
-    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         deliverPicked(listOfNotNull(uri))
     }
 
@@ -136,8 +143,12 @@ fun StudioHost(viewModel: EditorViewModel, onFinish: () -> Unit, modifier: Modif
                         PickerKind.VIDEOS_APPEND, PickerKind.VIDEOS_AT_PLAYHEAD ->
                             multiVideoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                         PickerKind.OVERLAY_VIDEO ->
-                            singleVideoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                        PickerKind.AUDIO_FILE -> audioPicker.launch(arrayOf("audio/*"))
+                            singleMediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                        PickerKind.AUDIO_FILE -> documentPicker.launch(arrayOf("audio/*"))
+                        // Files rather than the photo picker: transparent PNG/WebP stickers usually live in Downloads.
+                        PickerKind.STICKER_FILE -> documentPicker.launch(arrayOf("image/png", "image/webp", "image/*"))
+                        PickerKind.PICTURE ->
+                            singleMediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 } catch (e: ActivityNotFoundException) {
                     pendingPicker = null
@@ -167,6 +178,15 @@ fun StudioHost(viewModel: EditorViewModel, onFinish: () -> Unit, modifier: Modif
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onHostStopped() }
+
+    // Saved, so returning from the picker or a configuration change does not open it again.
+    var startPickDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(viewModel) {
+        if (pickMediaOnStart && !startPickDone) {
+            startPickDone = true
+            onIntent(EditorIntent.RunSubAction(SubAction.MEDIA_APPEND))
+        }
+    }
 
     val keepScreenOn = state.isPlaying || state.export is ExportUiState.Running || state.recording != null
     DisposableEffect(view, keepScreenOn) {

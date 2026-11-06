@@ -14,6 +14,7 @@ import org.libreframe.app.studio.domain.edit.TrimClip
 import org.libreframe.app.studio.domain.edit.TrimEdge
 import org.libreframe.app.studio.domain.model.Clip
 import org.libreframe.app.studio.domain.model.ColorAdjustments
+import org.libreframe.app.studio.domain.model.CortoStickers
 import org.libreframe.app.studio.domain.model.FilterSelection
 import org.libreframe.app.studio.domain.model.Transform
 import org.libreframe.app.studio.domain.usecase.EditPlan
@@ -66,6 +67,12 @@ internal class SubActionHandler(
             SubAction.TEXT_ADD -> addText(playheadUs)
             SubAction.TEXT_EDIT -> openPanel(EditorPanel.TEXT_EDITOR)
             SubAction.TEXT_ANIMATION -> openPanel(EditorPanel.TEXT_ANIMATION)
+
+            SubAction.STICKER_LIBRARY -> openPanel(EditorPanel.STICKER_LIBRARY)
+            SubAction.STICKER_IMPORT -> launchPicker(PickerKind.STICKER_FILE)
+            SubAction.STICKER_PICTURE -> launchPicker(PickerKind.PICTURE)
+            SubAction.STICKER_OPACITY -> openPanel(EditorPanel.GRAPHIC_OPACITY)
+            SubAction.STICKER_ANIMATION -> openPanel(EditorPanel.GRAPHIC_ANIMATION)
 
             SubAction.AUDIO_EXTRACT -> clip?.let { extractAudio(it) }
             SubAction.AUDIO_ADD_MUSIC -> launchPicker(PickerKind.AUDIO_FILE)
@@ -203,6 +210,25 @@ internal class SubActionHandler(
         val added = applyPlan(plan) ?: return
         added.firstOrNull()?.let { selectIfPresent(it) }
         openPanel(EditorPanel.TEXT_EDITOR)
+    }
+
+    /** Adds a bundled Corto sticker at the playhead and selects it; the library stays open for the next one. */
+    fun addSticker(stickerId: String) {
+        val graphic = CortoStickers.content(stickerId)
+        if (graphic == null) {
+            core.snackbar("That sticker isn't available.")
+            return
+        }
+        val chip = actionBar(core.current, core.playhead.positionUs)
+            .firstOrNull { it.tool == PrimaryTool.STICKER }
+            ?.subActions
+            ?.firstOrNull { it.action == SubAction.STICKER_LIBRARY }
+        if (chip != null && !chip.enabled) {
+            core.snackbar(chip.disabledReason ?: "That isn't available right now.")
+            return
+        }
+        val added = applyPlan(core.planner.addGraphic(core.current.project, graphic, core.playhead.positionUs)) ?: return
+        added.firstOrNull()?.let { selectIfPresent(it) }
     }
 
     private fun extractAudio(clip: Clip) {

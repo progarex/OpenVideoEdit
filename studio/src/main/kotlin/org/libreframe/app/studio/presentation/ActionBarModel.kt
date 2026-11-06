@@ -54,6 +54,8 @@ internal object ActionReasons {
     const val NOT_TRIMMED = "This clip isn't trimmed"
     const val SELECT_VISUAL = "Select a video or overlay clip"
     const val SELECT_TEXT = "Select a text clip"
+    const val SELECT_GRAPHIC = "Select a sticker or picture"
+    const val SELECT_PLACED = "Select a video, overlay or sticker"
     const val SELECT_VIDEO = "Select a video clip"
     const val SELECT_AUDIO_CLIP = "Select a clip with audio"
     const val SELECT_TIMED_CLIP = "Select a video or audio clip"
@@ -67,6 +69,7 @@ internal object ActionReasons {
 
     fun overlayLayersBusy(max: Int) = "All $max overlay layers are busy here"
     fun audioTracksBusy(max: Int) = "All $max audio tracks are busy here"
+    fun stickerLayersBusy(max: Int) = "All $max sticker layers are busy here"
 
     private fun capLabel() = Timecode.clock(StudioLimits.MAX_PROJECT_DURATION_US)
 }
@@ -94,21 +97,26 @@ private class ActionRules(private val state: EditorUiState, private val playhead
         SubAction.TEXT_EDIT, SubAction.TEXT_ANIMATION ->
             onClip(action) { c, _ -> if (c.isText) on(action) else off(action, ActionReasons.SELECT_TEXT) }
 
+        SubAction.STICKER_LIBRARY, SubAction.STICKER_IMPORT, SubAction.STICKER_PICTURE -> graphicAdd(action)
+        SubAction.STICKER_OPACITY, SubAction.STICKER_ANIMATION ->
+            onClip(action) { c, _ -> if (c.isGraphic) on(action) else off(action, ActionReasons.SELECT_GRAPHIC) }
+
         SubAction.AUDIO_EXTRACT -> onClip(action) { c, t -> extractState(action, c, t) }
         SubAction.AUDIO_ADD_MUSIC -> addAudio(action)
         SubAction.AUDIO_RECORD -> recordState(action)
         SubAction.AUDIO_VOLUME, SubAction.AUDIO_FADE, SubAction.AUDIO_MUTE -> onClip(action) { c, t -> audioState(action, c, t) }
 
-        SubAction.ADJUST_COLOR, SubAction.ADJUST_ROTATE, SubAction.ADJUST_CROP -> onVisual(action) { _ -> on(action) }
-        SubAction.ADJUST_FLIP_H -> onVisual(action) { c -> on(action, checked = c.transform.flipHorizontal) }
-        SubAction.ADJUST_FLIP_V -> onVisual(action) { c -> on(action, checked = c.transform.flipVertical) }
+        SubAction.ADJUST_COLOR, SubAction.ADJUST_CROP -> onVisual(action) { _ -> on(action) }
+        SubAction.ADJUST_ROTATE -> onPlaced(action) { _ -> on(action) }
+        SubAction.ADJUST_FLIP_H -> onPlaced(action) { c -> on(action, checked = c.transform.flipHorizontal) }
+        SubAction.ADJUST_FLIP_V -> onPlaced(action) { c -> on(action, checked = c.transform.flipVertical) }
         SubAction.ADJUST_CANVAS -> on(action)
         SubAction.ADJUST_RESET ->
             onVisual(action) { c -> if (c.hasAdjustOverrides()) on(action) else off(action, ActionReasons.NOTHING_TO_RESET) }
 
         SubAction.SPEED_HALF, SubAction.SPEED_NORMAL, SubAction.SPEED_DOUBLE, SubAction.SPEED_CUSTOM ->
             onClip(action) { c, _ ->
-                if (c.isText) off(action, ActionReasons.SELECT_TIMED_CLIP) else on(action, checked = speedChecked(action, c.speed))
+                if (c.isVirtual) off(action, ActionReasons.SELECT_TIMED_CLIP) else on(action, checked = speedChecked(action, c.speed))
             }
 
         SubAction.EFFECT_FILTERS -> onVisual(action) { _ -> on(action) }
@@ -127,9 +135,22 @@ private class ActionRules(private val state: EditorUiState, private val playhead
         return block(c, t)
     }
 
-    /** Video or overlay clip (never text, never audio). */
+    /** Video or overlay clip (never text, a sticker or audio). */
     private inline fun onVisual(action: SubAction, block: (Clip) -> SubActionState): SubActionState =
-        onClip(action) { c, t -> if (t.isVideoLayer() && !c.isText) block(c) else off(action, ActionReasons.SELECT_VISUAL) }
+        onClip(action) { c, t -> if (t.isVideoLayer() && !c.isVirtual) block(c) else off(action, ActionReasons.SELECT_VISUAL) }
+
+    /** Anything with a free placement that rotates and flips: a video or overlay clip, or a sticker/picture. */
+    private inline fun onPlaced(action: SubAction, block: (Clip) -> SubActionState): SubActionState =
+        onClip(action) { c, t ->
+            if ((t.isVideoLayer() && !c.isVirtual) || c.isGraphic) block(c) else off(action, ActionReasons.SELECT_PLACED)
+        }
+
+    private fun graphicAdd(action: SubAction): SubActionState = when {
+        playheadUs >= StudioLimits.MAX_PROJECT_DURATION_US -> off(action, ActionReasons.PLAYHEAD_AT_CAP)
+        !hasFreeLane(TrackType.GRAPHIC, StudioLimits.MAX_GRAPHIC_TRACKS, playheadUs, playheadUs + 1, skipHidden = true) ->
+            off(action, ActionReasons.stickerLayersBusy(StudioLimits.MAX_GRAPHIC_TRACKS))
+        else -> on(action)
+    }
 
     private fun addMedia(action: SubAction): SubActionState {
         val mainLocked = project.tracks.firstOrNull { it.type == TrackType.VIDEO }?.locked == true
@@ -170,7 +191,7 @@ private class ActionRules(private val state: EditorUiState, private val playhead
     }
 
     private fun extractState(action: SubAction, c: Clip, t: Track): SubActionState = when {
-        !t.isVideoLayer() || c.isText -> off(action, ActionReasons.SELECT_VIDEO)
+        !t.isVideoLayer() || c.isVirtual -> off(action, ActionReasons.SELECT_VIDEO)
         c.media?.hasAudio != true -> off(action, ActionReasons.NO_AUDIO)
         !hasFreeLane(TrackType.AUDIO, StudioLimits.MAX_AUDIO_TRACKS, c.startInTimelineUs, c.endInTimelineUs) ->
             off(action, ActionReasons.audioTracksBusy(StudioLimits.MAX_AUDIO_TRACKS))
@@ -188,16 +209,20 @@ private class ActionRules(private val state: EditorUiState, private val playhead
         if (state.recording != null) off(action, ActionReasons.ALREADY_RECORDING) else addAudio(action)
 
     private fun audioState(action: SubAction, c: Clip, t: Track): SubActionState = when {
-        c.isText -> off(action, ActionReasons.SELECT_AUDIO_CLIP)
+        c.isVirtual -> off(action, ActionReasons.SELECT_AUDIO_CLIP)
         t.type != TrackType.AUDIO && c.media?.hasAudio != true -> off(action, ActionReasons.NO_AUDIO)
         else -> on(action, checked = action == SubAction.AUDIO_MUTE && c.muted)
     }
 
-    /** True while another lane of [type] can still be created or an existing unlocked one is free in [fromUs, toUs). */
-    private fun hasFreeLane(type: TrackType, max: Int, fromUs: Long, toUs: Long): Boolean {
+    /**
+     * True while another lane of [type] can still be created or an existing unlocked one is free in [fromUs, toUs).
+     * [skipHidden] mirrors planners that never place new clips on a hidden lane.
+     */
+    private fun hasFreeLane(type: TrackType, max: Int, fromUs: Long, toUs: Long, skipHidden: Boolean = false): Boolean {
         val lanes = project.tracks.filter { it.type == type }
         return lanes.size < max || lanes.any { lane ->
-            !lane.locked && lane.clips.none { it.startInTimelineUs < toUs && it.endInTimelineUs > fromUs }
+            !lane.locked && !(skipHidden && lane.hidden) &&
+                lane.clips.none { it.startInTimelineUs < toUs && it.endInTimelineUs > fromUs }
         }
     }
 

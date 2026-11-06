@@ -1,8 +1,9 @@
 # Corto Studio
 
 Corto Studio is a single-screen, CapCut-style multi-track editor written in Kotlin with Jetpack Compose (Material 3) and
-AndroidX Media3, in the dark Corto theme. It is **additive**: the original Views editor in `:app` is unchanged, and Studio
-opens from the project list through **Open Corto Studio**.
+AndroidX Media3, in the dark Corto theme. Studio is the app's main entry: the launcher opens the **Studio projects home**,
+which lists every Studio project and opens it in the editor. The original Views editor in `:app` is unchanged and stays
+reachable as **Classic editor** from the home's overflow menu (its **Open Corto Studio** button returns to the home).
 
 Status: an engineering preview, verified on one API 36 emulator (see [Verification](#verification-actual-versus-deferred)).
 It is not a release candidate, and the limits below are real, not hidden.
@@ -28,9 +29,26 @@ included Gradle wrapper (AGP 9.0.1). On Linux/macOS use `./gradlew`.
 .\gradlew.bat :studio-media:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.libreframe.app.studio.media.engine.StudioEngineSmokeTest,org.libreframe.app.studio.media.effects.EffectsInstrumentedTest"
 ```
 
-Open Corto, then tap **Open Corto Studio**. Studio autosaves its draft (debounced 3 s) and restores it on the next
-launch. There is no account, network permission or analytics. `RECORD_AUDIO` is declared only for *Record voice*; see
+Open Corto: the projects home appears. **New project** creates a project and opens the video picker; tapping a card
+reopens a project. Studio autosaves the open project (debounced 3 s, and again when you leave the editor). There is no
+account, network permission or analytics. `RECORD_AUDIO` is declared only for *Record voice*; see
 [Decisions](#decisions-and-assumptions).
+
+### Projects home
+
+`StudioHomeActivity` (the launcher activity, with the Corto splash) shows `HomeScreen`: the Corto wordmark, a gradient
+**New project** card, then an adaptive grid of project cards (two columns on a phone in portrait, more on wider screens).
+Each card shows a cover frame (the first main-track clip at its trim-in point, through the shared thumbnail cache), the
+aspect ratio, the duration, the name, when it was last edited and the clip count. Its menu offers Open, Rename, Duplicate
+and Delete; delete asks first and explains that original videos, music and exported videos are not touched.
+
+- A project file that cannot be read is listed as **damaged** (kept aside, can only be deleted) and one saved by a newer
+  Corto as **needs a newer Corto** (left byte-identical); neither can be opened, renamed or duplicated.
+- An untouched new project is never saved, so backing out of the picker leaves no empty card.
+- On first launch the old single Studio draft (`filesDir/studio/draft/draft.json`) is copied into the library, verified
+  by reloading, and only then removed; a marker records completion. Its `quarantine/` and `newer/` folders stay.
+- Each card is one TalkBack item whose label reads the name, duration, clip count, canvas and age; the menu button is a
+  separate 48 dp control.
 
 ## Modules and layers
 
@@ -42,9 +60,9 @@ launch. There is no account, network permission or analytics. `RECORD_AUDIO` is 
 | Module | Layer | What lives there |
 |---|---|---|
 | `:studio-domain` | domain | Pure Kotlin/JVM, no Android. Project/track/clip model, the command stack, trim and snap rules, and the ports (interfaces) the other layers implement. |
-| `:studio-data` | data | Atomic JSON draft store, thumbnail and waveform caches, media probing, voice recorder, gallery publishing. |
+| `:studio-data` | data | Project library and atomic JSON project stores, thumbnail and waveform caches, media probing, voice recorder, gallery publishing. |
 | `:studio-media` | data (media engine) | Media3 preview engine (`CompositionPlayer`), Transformer export engine, GL colour/title effects, clip gain. |
-| `:studio` | presentation + ui | `EditorViewModel` (state in, intents out), the Compose screen, `StudioActivity`, and a small manual DI container. |
+| `:studio` | presentation + ui | `EditorViewModel` (state in, intents out), `HomeViewModel`, the Compose screens, `StudioHomeActivity`, `StudioActivity`, and a small manual DI container. |
 
 Dependencies only point downward, so the domain can be unit-tested on the JVM and the UI can be tested against fakes.
 
@@ -55,14 +73,17 @@ All times are microseconds. Everything the user edits lives in an immutable `Pro
 | Type | Fields (abridged) |
 |---|---|
 | `Project` | `id`, `name`, `aspectRatio` (16:9, 9:16, 1:1, 4:5, 4:3, 3:4, 21:9), `backgroundColorArgb`, `tracks`. `totalDurationUs` and `remainingUs` are derived. |
-| `Track` | `id`, `type` (`VIDEO`, `OVERLAY_VIDEO`, `TEXT`, `AUDIO`), `zIndex`, `muted`, `hidden`, `locked`, `solo`, `volume`, `clips`. |
-| `Clip` | `id`, `media` (URI and probe info), `startInTimelineUs`, `sourceInUs`, `sourceOutUs`, `speed`, `transform`, `volume`, `muted`, `fadeInUs`, `fadeOutUs`, `effects`, `blendMode`, optional `text`, `label`. |
+| `Track` | `id`, `type` (`VIDEO`, `OVERLAY_VIDEO`, `GRAPHIC`, `TEXT`, `AUDIO`), `zIndex`, `muted`, `hidden`, `locked`, `solo`, `volume`, `clips`. |
+| `Clip` | `id`, `media` (URI and probe info), `startInTimelineUs`, `sourceInUs`, `sourceOutUs`, `speed`, `transform`, `volume`, `muted`, `fadeInUs`, `fadeOutUs`, `effects`, `blendMode`, optional `text` or `graphic`, `label`. |
 | `Transform` | canvas-normalised `x`, `y`, `scale`, `rotationDegrees`, `opacity`, flips, `crop`. The same values drive the preview and any export size. |
 | `ClipEffects` | nine `ColorAdjustments` (brightness, contrast, saturation, temperature, tint, highlights, shadows, sharpness, vignette) plus a preset `filter` with an intensity. |
 | `TextContent` | text, font, size, colour, bold/italic, alignment, stroke, shadow, background, in/out animation (none, fade, slide, pop). |
+| `GraphicContent` | a sticker or picture: `kind` (`STICKER`, `PICTURE`), either a built-in Corto `stickerId` or an imported image `uri`, its pixel size, and in/out animation (the same four as text). |
 
 Limits (`StudioLimits`): project duration **60:00**, minimum clip 100 ms, speed 0.25x to 4x, volume up to 2x, up to 6
-overlay tracks, 4 text tracks and 6 audio tracks, undo depth 200. Text tracks always draw above every video layer.
+overlay tracks, 4 sticker tracks, 4 text tracks and 6 audio tracks, undo depth 200. Sticker tracks draw above every
+video layer and text tracks above stickers. Like text, stickers and pictures are virtual clips with no media: a new one
+lasts 3 s and can be trimmed, split, moved and stretched freely.
 
 ### Command stack
 
@@ -71,8 +92,8 @@ Every edit is an `EditCommand`: a pure function from `Project` to an `EditOutcom
 `mergeKey` into one undo step, and enforces the 60:00 cap for every command. A command that makes the project longer than
 the cap and longer than before is refused; shrinking edits are always allowed so an over-long legacy draft can be
 repaired. Commands: add/delete/reorder track, track flags and volume, add/delete/split/trim/move/duplicate clip, reorder
-main clip, extract audio, transform, volume, fades, mute, speed, effects, blend, text, aspect ratio, background colour,
-rename, and a composite.
+main clip, extract audio, transform, volume, fades, mute, speed, effects, blend, text, sticker animation, aspect ratio,
+background colour, rename, and a composite.
 
 ### Key classes
 
@@ -81,9 +102,10 @@ rename, and a composite.
 | domain | `TimelineEditor`, `EditCommand`, `Commands.kt` | Run commands, history, cap enforcement. |
 | domain | `TrimBounds`, `TrimWindow` | One rule for what a trim edge may do; the drag UI and the command share it, so a drag stops exactly where the editor would refuse. |
 | domain | `SnapEngine` | Magnetic snapping to the playhead, every clip edge and the timeline origin. |
-| domain | `MediaPlanner` | Plans appending several imported videos to the main track in order. |
-| domain | `port/Ports.kt` | `MediaProbe`, `ProjectStore`, `WaveformProvider`, `ExportEngine`, `ExportErrorReporter`, `IdGenerator`. |
-| data | `JsonProjectStore`, `AtomicFiles` | Crash-safe draft (`draft.json.tmp` then rename). Corrupt drafts go to `quarantine/`, drafts from a newer app go to `newer/`; neither is overwritten. |
+| domain | `MediaPlanner` | Plans appending several imported videos to the main track in order, and places new overlays, text, stickers and pictures on a free lane. |
+| domain | `port/Ports.kt`, `port/ProjectLibrary.kt`, `port/GraphicProbe.kt` | `MediaProbe`, `GraphicProbe`, `ProjectStore`, `ProjectLibrary`, `WaveformProvider`, `ExportEngine`, `ExportErrorReporter`, `IdGenerator`. |
+| data | `JsonProjectLibrary` | One folder per project id; lists summaries (never throws), renames, duplicates, deletes only that folder, migrates the legacy draft once, and reports the sources every project references. |
+| data | `JsonProjectStore`, `AtomicFiles` | One crash-safe project file (`draft.json.tmp` then rename). Corrupt files go to `quarantine/`, files from a newer app go to `newer/`; neither is overwritten. |
 | data | `CachingThumbnailProvider`, `FrameCache`, `RetrieverPool`, `ByteBoundedLru`, `Coalescer` | Thumbnails: a byte-bounded RGB_565 LRU, a bounded retriever pool, duplicate requests coalesced. |
 | data | `DiskWaveformProvider`, `AudioPeakDecoder`, `WaveformDiskCache` | Waveforms generated in the background and cached on disk. |
 | data | `AndroidMediaProbe`, `MediaRecorderVoiceRecorder`, `MediaStoreOutputPublisher` | Probe, voice recording, publish to `Movies/Corto/` (API 29+). |
@@ -91,7 +113,9 @@ rename, and a composite.
 | media | `CompositionBuilder`, `LayerPlan` | Turn a `Project` into a Media3 `Composition`; shared by preview and export. |
 | media | `StudioExportEngine`, `StudioExportErrorReporter` | Transformer export with progress, cancellation and error reporting. |
 | media | `ColorGradeEffect`, `TitleOverlay`, `TextLayoutEngine`, `ClipGainAudioProcessor` | GL colour pass, title rendering, per-clip gain and fades. |
+| media | `GraphicOverlay`, `GraphicImages`, `CortoStickerAssets` | Sticker and picture rendering (one bitmap overlay per clip, shared by preview and export), bounded image decoding and probing, the bundled Corto sticker set. |
 | presentation | `EditorViewModel`, `EditorCore` | State (`StateFlow`), intents, one-shot effects; owns the preview engine and replaces it after a fatal error. |
+| presentation | `HomeViewModel`, `HomeText` | Projects home: list, open, rename, duplicate and delete, card labels and spoken descriptions. |
 | presentation | `PlaybackController`, `DraftSync`, `ExportController`, `MediaImporter`, `VoiceRecordingController`, `SubActionHandler` | Playhead and playback, autosave, export UI state, import, recording, action-bar routing. |
 
 Data flow is unidirectional: the UI renders `EditorUiState` and sends `EditorIntent`s. Gestures send an
@@ -106,8 +130,9 @@ modified.
 
 | Data | Location |
 |---|---|
-| The single project draft (autosaved 3 s after the last edit) | `filesDir/studio/draft` (plus `quarantine/` and `newer/`) |
-| Voice takes | `filesDir/studio/recordings` (takes no clip references are pruned after a draft restore) |
+| Projects (one folder per project, autosaved 3 s after the last edit and when leaving the editor) | `filesDir/studio/projects/<id>/` (plus `quarantine/` and `newer/` inside each) |
+| The pre-library single draft (migrated once into the library, then removed) | `filesDir/studio/draft` (its `quarantine/` and `newer/` stay) |
+| Voice takes | `filesDir/studio/recordings` (takes no project references are pruned after a restore or a delete; skipped while any project is damaged or newer) |
 | Export error log (about 64 KB, redacted) | `filesDir/studio/export-errors.jsonl` |
 | Waveform cache | `cacheDir/studio-waveforms` |
 | Export staging file (deleted on cancel; abandoned partials purged on the next export) | `cacheDir/studio-export` |
@@ -120,11 +145,11 @@ right column.
 
 1. **Top bar**: back, project title (tap to rename), time left before the 60:00 cap, Undo, Redo, Export.
 2. **Preview** (about 40 to 45% of the height) at the project aspect ratio, with move/scale/rotate handles for the selected
-   overlay or text. Opacity is a slider in the Overlay tools.
+   overlay, text, sticker or picture. Opacity is a slider in the Overlay and Stickers tools.
 3. **Timeline**: transport row (play/pause, current / total time, remaining time, zoom, add track), time ruler, playhead,
    and scrollable lanes with pinch-to-zoom, thumbnails and waveforms, drag handles for trim, drag to move or reorder.
    A track menu offers mute, solo, hide, lock, move up, move down and delete.
-4. **Bottom action bar**: Add Media, Split, Trim, Overlay, Text, Audio, Adjust, Speed, Effects. Tapping one slides a
+4. **Bottom action bar**: Add Media, Split, Trim, Overlay, Text, Stickers, Audio, Adjust, Speed, Effects. Tapping one slides a
    sub-action strip in above it; tapping it again collapses it. Chips that do not apply to the selection are dimmed, and
    tapping one explains why in a snackbar.
 
@@ -135,8 +160,9 @@ right column.
 | Trim | Start here, End here, Reset trim, Duplicate, Delete |
 | Overlay | Add overlay, Opacity, Blend, Fit, Fill |
 | Text | Add text, Edit, Animation |
+| Stickers | Corto (built-in sticker grid), Import (PNG, WebP or any image file), Picture (Photo Picker), Opacity, Animation |
 | Audio | Extract, Add music, Record voice, Volume, Fade, Mute |
-| Adjust | Color, Rotate, Flip H, Flip V, Crop, Canvas, Reset |
+| Adjust | Color, Rotate, Flip H, Flip V, Crop, Canvas, Reset (Rotate and Flip also work on stickers and pictures) |
 | Speed | 0.5x, 1x, 2x, Custom |
 | Effects | Filters, Intensity, Remove |
 
@@ -157,6 +183,7 @@ instrumented tests). TalkBack itself has not been exercised on a device.
 | Multi-track timeline | Lanes per track, reorder, mute, hide, lock, delete. | `TrackCommandsTest`, `TrackActionsTest`, `TimelinePanelInstrumentedTest` |
 | Overlay / PiP | New layer above the main track, drag, pinch, rotate, opacity, centre and edge guides. | `TransformGeometryTest`, `TransformGestureTrackerTest` |
 | Text | Bottom-sheet editor, direct manipulation, fade/slide/pop in and out. | `TimelineTextTest`, `PreviewElementsTest` |
+| Stickers and pictures | Added like text at the playhead on a sticker lane: 14 built-in Corto stickers, an imported image file or a gallery picture; drag, pinch, rotate, flip, opacity, fade/slide/pop in and out; drawn in the preview and the export. | `GraphicEditingTest`, `GraphicPlacementTest`, `EditorViewModelStickerTest`, `BuildActionBarTest` |
 | Audio | Per-track and per-clip volume, mute, solo, fades, extract, import, record; waveform lanes. | `TilesWaveformTest`, `EditorViewModelVoiceTest` |
 | Multi-video | Photo Picker import appended in order; drag to reorder the main track. | `MediaPlannerTest`, `EditorViewModelImportTest`, `MoveDragSessionTest` |
 | Colour, speed | Nine adjustments, 10 presets plus Original with intensity, speed 0.25x to 4x, rotate, flip, crop, aspect ratio. | `ClipPanelHelpersTest`, `EffectsInstrumentedTest` |
@@ -169,7 +196,8 @@ is fixed per aspect ratio (720 px on the short side). Slider and gesture drags u
 rebuild the composition (about 1.9 s on the software-decoder emulator).
 
 **Export.** `StudioExportEngine` builds a real multi-layer Transformer `Composition` with the same `CompositionBuilder`:
-the main track, every overlay with its transform, opacity and colour pass, all titles, and a mix of every audible track.
+the main track, every overlay with its transform, opacity and colour pass, every sticker and picture, all titles, and a
+mix of every audible track.
 The user picks 720p, 1080p or 4K, 24, 30 or 60 fps, and H.264 or H.265. Progress is reported, cancelling deletes the
 partial file, and a finished file is published to `Movies/Corto/` (API 29+) and can be shared. Export is refused before it
 starts, with a plain-language reason, for Screen/Multiply blends, missing media, a source with no video stream, invalid
@@ -187,6 +215,7 @@ bounded (about 64 KB) redacted JSON-lines file under `filesDir`. Nothing leaves 
 | Player errors | A `CompositionPlayer` that reported an error never recovers. | Fatal errors are detected and the engine is replaced, up to 3 times per 30 s, then on the next edit. |
 | Release timeout | Replacing a composition releases the old decoders with a hard-coded 500 ms timeout, which fails if a rebuild is still starting its decoder (slow on software codecs, 4K, HEVC). | Rebuilds are serialised: an edit made during a rebuild waits for it (at most 5 s), and several edits in a row become one rebuild. |
 | Real-time effects | One full-frame GL colour pass per video layer, and one overlay effect for all titles (at most 15 SDR overlays). | Heavy stacks, 4K and HEVC are device dependent; low-end devices may drop preview frames. HDR is rejected. |
+| Stickers and pictures | Media3 draws bitmaps through `OverlayEffect` (15 overlays per effect) on the final frame; it has no per-overlay blend modes or colour effects. | Each sticker or picture is one bitmap overlay drawn above the video layers and below the titles, in preview and export alike; more than 15 overlays use extra passes. Images are decoded once per composition at no more than the canvas' longest side (2048 px cap, power-of-two subsampling, EXIF orientation applied). Files over 40 MB, a side over 16,384 px or more than 120 MP are refused at import. No colour grade, filter or blend mode on graphics. |
 | Frame rate | Frame dropping can only thin the source to every n-th frame; it never repeats or resamples frames. | The effective rate is the fastest source rate divided by a whole number nearest the request, never above the source: a 30 fps source exports at 30, 15 or 10 fps (so a 24 fps request gives 30). The 24/30/60 chips do not yet show the effective rate. |
 | Export lifetime | Export runs in the app process, with no foreground service. | A killed process loses the export; partial files are purged on the next export. |
 | Gallery save | `MediaStore` publishing needs API 29. | `:app` has minSdk 29; the Studio modules compile for 26 but only run through `:app`. |
@@ -223,13 +252,49 @@ Honest caveats:
 4K and H.265 export, long (hour-scale) projects, memory and stress runs, release minification, and the on-device
 Audio, Export and Text flows (their code is unit-tested; they were not walked through on a device).
 
+#### Projects home and launcher switch (2026-11-06)
+
+Run after the home, the project library and the launcher change were added (API 36 emulator only):
+
+| Check | Result |
+|---|---|
+| JVM: `:studio` 608 (adds `HomeTextTest` 6, `HomeViewModelTest` 12, 2 editor tests), `:studio-data` 142 (adds `JsonProjectLibraryTest` 29 and 5 store tests), `:studio-domain` 218 | 0 failures; 1 data test skipped (deleting through a symlink cannot be set up on Windows) |
+| Instrumented: `StudioHomeInstrumentedTest` (rename and delete from a card's menu against the real library), `StudioActivityLaunchInstrumentedTest` | 2/2 (the home test re-run after the status-bar scrim) |
+| Merged debug manifest: `StudioHomeActivity` is the only launcher, with `Theme.Corto.Studio.Starting`; `MainActivity` is no longer exported | checked |
+| Manual: install over an existing single draft (it migrated into the library, then the old file was removed); New project → picker → two clips → back shows the card with its cover and "0:08 · 2 clips"; backing out of the picker leaves no card; reopening a card restores its clips; Duplicate; Home → Classic editor → *Open Corto Studio* returns to the same home | done |
+
+The other `:studio-media` and `:studio` instrumented classes were not re-run for this change (the editor screen is
+unchanged apart from opening a given project). Landscape and wide-screen layouts of the home are not checked on a device.
+
+#### Stickers and pictures (2026-11-06)
+
+Run after the Stickers tool, the GRAPHIC lanes and project schema 2 were added (API 36 emulator only):
+
+| Check | Result |
+|---|---|
+| JVM: `:studio` 626 (adds `EditorViewModelStickerTest` 14, the sticker `BuildActionBarTest` cases, a `TimelineTextTest` graphic case and updated `TrackActionsTest`/`EditorHelpersTest`), `:studio-domain` 235, `:studio-media` 147, `:studio-data` 142 | 0 failures; 1 data test skipped (symlink, as above) |
+| `:studio` instrumented sources compile | compiled; the instrumented suites were not run |
+| Manual: a version-1 project opened under schema 2; the Stickers strip (Corto, Import, Picture, Opacity disabled with nothing selected, Animation); the 14-sticker grid; a sticker added at the playhead on its own lane with handles and "Undo Add sticker"; a drag moved it; a photo from the Photo Picker added at its 3:2 aspect on a second lane with "Undo Add picture"; opacity about 40% ("Undo Transform") and Pop in / Fade out ("Undo Edit sticker"), invisible at 0:00 and shown at 0.8 s | done |
+| Export parity: 1080p H.264 export logged `graphics=2`; a frame extracted at 1 s shows the photo over the sticker at the previewed positions, and both are gone at 5 s | done |
+| Persistence: reinstall and reopen restored both lanes ("4 clips" on the home card) | done |
+
+**Deferred, not passed:** the Import document-picker flow, real two-finger pinch and rotate on graphics, TalkBack on the
+sticker grid and lanes, many or very large images (memory and performance), the `:studio` instrumented suites, API 26
+to 35 and physical devices.
+
 ## Known limitations
 
 - Preview shows one video layer; overlays are export-only (see above). Screen and Multiply blends are unavailable.
 - `CompositionPlayer` is experimental in Media3 1.11.1; the engine replacement above works around its failure mode.
 - Paused frame accuracy: the shown frame can lead the playhead by 2 to 3 frames and can be stale on slow decoders. A
   1 ms nudge may show the adjacent frame. After a discrete edit the preview keeps the old look until the rebuild is ready.
-- Frame-rate chips do not explain the snap to the source rate. No photo clips in this version.
+- Frame-rate chips do not explain the snap to the source rate. Pictures are timed overlays on a sticker lane; there are
+  no full-frame photo clips on the main track yet.
+- Stickers and pictures: the image cannot be swapped on an existing clip (delete it and add another). Adjust > Reset
+  sets a sticker to fit the whole canvas (scale 1) rather than its 35% default. Opening a project straight into a
+  sticker can briefly hold the first frame while the image decodes (later ones are preloaded). Decoded images are not
+  cached across composition rebuilds. A picture whose file was deleted or whose permission was revoked is flagged as
+  missing and blocks export until it is removed or picked again.
 - Edits are blocked while an import is being planned or an export is running. A trim drag does not pause playback.
 - With a panel open on a 731 dp tall phone, the preview shrinks to about 145 dp and the timeline to its minimum height.
 - Cosmetic: the playhead knob covers the ruler's "0:00" and a trim handle can clip a clip label.
@@ -237,6 +302,10 @@ Audio, Export and Text flows (their code is unit-tested; they were not walked th
 - No playback or monitoring during voice recording. Strings are inline English. Studio repeats the Nunito fonts (merged
   into one by resource merging).
 - The exported video is one pass in the app process; very large 4K or HEVC jobs depend on the device encoder.
+- Projects home: classic-editor projects are not listed or imported (the two editors keep separate project files).
+  Deleting a project does not release the persisted read permissions of its videos. While any project is damaged or
+  needs a newer Corto, unused voice recordings are not pruned. Moving the launcher to `StudioHomeActivity` can remove a
+  home-screen shortcut that pointed at the old entry; add it again from the app drawer.
 
 ## Decisions and assumptions
 
@@ -250,6 +319,13 @@ Audio, Export and Text flows (their code is unit-tested; they were not walked th
   Denial leaves audio import available. This is reversible: remove the permission and the chip. See
   [privacy and licensing](../docs/privacy-and-licenses.md).
 - **minSdk.** `:app` is API 29; Studio modules are written for 26 but untested below 36.
+- **Stickers and pictures (project schema 2).** They reuse the text model: a virtual timed clip on its own lane with the
+  shared `Transform` and the text in/out animations. A version-1 draft opens unchanged; a project saved with stickers
+  is schema 2, which an older Corto build refuses (and keeps) rather than misreading. Sticker lanes sit above overlays
+  and below text. *Import* uses the document picker (PNG, WebP or any image, keeping transparency); *Picture* uses the
+  Photo Picker. Imported files are referenced by URI with a persisted read grant and never copied. The 14 built-in
+  stickers are the owner-supplied Corto mascot artwork, bundled in `:studio-media` assets; release licensing clearance
+  for in-video use is still open (see [privacy and licensing](../docs/privacy-and-licenses.md)).
 
 ## Build order
 

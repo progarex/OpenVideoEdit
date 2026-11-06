@@ -22,11 +22,13 @@ The [release roadmap](docs/release-roadmap.md) proposes `0.2.0` as a reliable of
 
 See [roadmap completion](docs/roadmap-progress.md) for a short account of delivered work and the next phase. The current deliverable is a **local engineering package**, not public-release approval: M1's build foundation, draft protection, media recovery, trustworthy export and Corto design are implemented, with N5 qualification and unsigned packaging. Signing, physical-device qualification and external release gates remain open. The alpha is not complete.
 
-## Corto Studio (engineering preview)
+## Corto Studio (engineering preview, main entry)
 
-A separate, additive single-screen editor built with Jetpack Compose and Media3 lives in the `:studio`, `:studio-domain`, `:studio-data` and `:studio-media` modules; open it from the project list with **Open Corto Studio**. It adds a multi-track timeline with trim and split, overlay/picture-in-picture, text, multi-track audio (including an explicit *Record voice* action), colour and speed adjustments, a 60-minute project cap, draft autosave and an MP4 export of the full layer stack. The editor described above is unchanged and remains the M1 reliability baseline.
+A single-screen editor built with Jetpack Compose and Media3 lives in the `:studio`, `:studio-domain`, `:studio-data` and `:studio-media` modules. **It is now what the app opens into:** the launcher shows the dark Studio projects home (New project, then a grid of project cards with cover, length, last-edited time, and Open/Rename/Duplicate/Delete), and each project opens in the Studio editor. Studio adds a multi-track timeline with trim and split, overlay/picture-in-picture, text, multi-track audio (including an explicit *Record voice* action), colour and speed adjustments, a 60-minute project cap, autosave and an MP4 export of the full layer stack.
 
-Studio has been verified only on one API 36 emulator, previews a single video layer (overlays appear in the export), and adds the `RECORD_AUDIO` permission, requested only after an in-app rationale. The merged manifest therefore differs from the build behind the 2026-10-30 evidence below, and that evidence is not transferred to builds that include Studio. See the [Studio README](studio/README.md) for the architecture, Media3 limits, verification status and known limitations.
+The editor described above is unchanged, keeps its own projects and remains the M1 reliability baseline; it is reachable as **Classic editor** from the Studio home's overflow menu, and its **Open Corto Studio** button returns to the home. Changing the launcher activity can remove existing home-screen shortcuts to the old entry.
+
+Studio has been verified only on one API 36 emulator, previews a single video layer (overlays appear in the export), and adds the `RECORD_AUDIO` permission, requested only after an in-app rationale. The merged manifest (including the new launcher activity) therefore differs from the build behind the 2026-10-30 evidence below, and that evidence is not transferred to builds that include Studio. See the [Studio README](studio/README.md) for the architecture, Media3 limits, verification status and known limitations.
 
 ## Corto design
 

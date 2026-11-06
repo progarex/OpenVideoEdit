@@ -18,9 +18,13 @@ import org.libreframe.app.studio.domain.edit.SetClipEffects
 import org.libreframe.app.studio.domain.edit.SetTextContent
 import org.libreframe.app.studio.domain.edit.SplitClip
 import org.libreframe.app.studio.domain.edit.TimelineEditor
+import org.libreframe.app.studio.domain.gclip
+import org.libreframe.app.studio.domain.graphics
 import org.libreframe.app.studio.domain.media
 import org.libreframe.app.studio.domain.overlay
+import org.libreframe.app.studio.domain.picture
 import org.libreframe.app.studio.domain.project
+import org.libreframe.app.studio.domain.sticker
 import org.libreframe.app.studio.domain.tclip
 import org.libreframe.app.studio.domain.titles
 import org.libreframe.app.studio.domain.vclip
@@ -117,9 +121,44 @@ class ProjectJsonTest {
     @Test
     fun defaultsAreWrittenSoALaterAppVersionCanChangeThem() {
         val text = encode(project(listOf(vclip("a", 0, 10 * SEC))))
-        for (expected in listOf("\"schemaVersion\":1", "\"aspectRatio\":\"R16_9\"", "\"blendMode\":\"NORMAL\"", "\"muted\":false", "\"speed\":1.0")) {
+        for (expected in listOf("\"schemaVersion\":${Project.SCHEMA_VERSION}", "\"aspectRatio\":\"R16_9\"", "\"blendMode\":\"NORMAL\"", "\"muted\":false", "\"speed\":1.0")) {
             assertTrue("missing $expected in $text", text.contains(expected))
         }
+    }
+
+    @Test
+    fun stickerAndPictureClipsRoundTripWithTheirTrackTypeStoredByName() {
+        val animated = sticker("party").copy(animationIn = TextAnimation.POP, animationOut = TextAnimation.SLIDE, animationDurationUs = 250_000L)
+        val original = project(
+            listOf(vclip("a", 0, 10 * SEC)),
+            graphics(
+                "g",
+                500,
+                gclip("s", 0, 3 * SEC, animated).copy(transform = Transform(x = 0.2f, scale = 0.35f, rotationDegrees = 30f, opacity = 0.5f)),
+                gclip("p", 4 * SEC, 2 * SEC, picture(width = 3000, height = 4000)),
+            ),
+        )
+        val text = encode(original)
+        for (expected in listOf("\"type\":\"GRAPHIC\"", "\"kind\":\"STICKER\"", "\"kind\":\"PICTURE\"", "\"stickerId\":\"party\"")) {
+            assertTrue("missing $expected", text.contains(expected))
+        }
+        assertEquals(original, decode(text))
+    }
+
+    @Test
+    fun aVersionOneDraftWithoutGraphicsStillLoads() {
+        val v1 = """{"id":"p","schemaVersion":1,"tracks":[{"id":"main","type":"VIDEO","zIndex":0,"name":"Main","clips":[
+            {"id":"a","media":{"uri":"file:///clip.mp4","durationUs":60000000,"width":1920,"height":1080},
+             "startInTimelineUs":0,"sourceInUs":0,"sourceOutUs":10000000,"label":"a"}]},
+            {"id":"t","type":"TEXT","zIndex":1000,"name":"Text 1","clips":[{"id":"x","startInTimelineUs":0,"sourceInUs":0,
+             "sourceOutUs":3000000,"text":{"text":"Hi"}}]}]}"""
+
+        val loaded = decode(v1)
+
+        assertEquals(1, loaded.schemaVersion)
+        assertTrue(loaded.tracks.flatMap { it.clips }.all { it.graphic == null && !it.isGraphic })
+        assertEquals(listOf(TrackType.VIDEO, TrackType.TEXT), loaded.tracks.map { it.type })
+        assertEquals("Hi", loaded.clip("x")!!.text!!.text)
     }
 
     @Test

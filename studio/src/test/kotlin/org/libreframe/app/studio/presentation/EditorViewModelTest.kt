@@ -63,6 +63,22 @@ class EditorViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun `a new library project takes the id it was opened with`() = vmTest(setup = { projectId = "lib-new" }) {
+        assertTrue(project.isEmpty)
+        assertEquals("lib-new", project.id)
+        assertFalse(state.draftRestored)
+    }
+
+    @Test
+    fun `opening a saved library project is not announced as a restored draft`() = draftTest(
+        projectOf(listOf(vclip("a", 0, 4 * SEC))),
+        setup = { projectId = "lib-1" },
+    ) {
+        assertEquals(listOf("a"), project.mainClips.map { it.id })
+        assertFalse(state.draftRestored)
+    }
+
+    @Test
     fun `an unreadable draft starts a new project and says the damaged file was kept`() = vmTest(
         setup = { store.loadResult = ProjectLoadResult.Unreadable("bad json", "draft.json.damaged") },
     ) {

@@ -71,6 +71,7 @@ sealed interface Rejection {
                 TrackType.OVERLAY_VIDEO -> "You can have up to $max overlay layers."
                 TrackType.TEXT -> "You can have up to $max text tracks."
                 TrackType.AUDIO -> "You can have up to $max audio tracks."
+                TrackType.GRAPHIC -> "You can have up to $max sticker tracks."
                 TrackType.VIDEO -> "There is only one main track."
             }
     }

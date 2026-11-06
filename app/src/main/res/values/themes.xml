@@ -82,4 +82,11 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.Corto</item>
     </style>
+
+    <!-- Same launch screen for the Corto Studio projects home, which then switches to the dark Studio theme -->
+    <style name="Theme.Corto.Studio.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/corto_ink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Corto.Studio</item>
+    </style>
 </resources>

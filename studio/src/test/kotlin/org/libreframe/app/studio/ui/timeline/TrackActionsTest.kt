@@ -143,22 +143,25 @@ class TrackActionsTest {
     @Test
     fun theAddTrackMenuShowsUsageAndDisablesFullTypes() {
         val choices = AddTrackChoices.of(project)
-        assertEquals(listOf(TrackType.OVERLAY_VIDEO, TrackType.TEXT, TrackType.AUDIO), choices.map { it.type })
-        assertEquals(listOf("Overlay (2/6)", "Text (1/4)", "Audio (2/6)"), choices.map { it.label })
+        assertEquals(listOf(TrackType.OVERLAY_VIDEO, TrackType.TEXT, TrackType.GRAPHIC, TrackType.AUDIO), choices.map { it.type })
+        assertEquals(listOf("Overlay (2/6)", "Text (1/4)", "Stickers (0/4)", "Audio (2/6)"), choices.map { it.label })
         assertTrue(choices.all { it.enabled })
 
         val full = projectOf(
             mainTrack(),
             *Array(StudioLimits.MAX_OVERLAY_TRACKS) { track("o$it", TrackType.OVERLAY_VIDEO, it + 1) },
             *Array(StudioLimits.MAX_TEXT_TRACKS) { track("t$it", TrackType.TEXT, 1000 + it) },
+            *Array(StudioLimits.MAX_GRAPHIC_TRACKS) { track("g$it", TrackType.GRAPHIC, StudioLimits.GRAPHIC_Z_BASE + it) },
         )
         val limited = AddTrackChoices.of(full)
         assertEquals("Overlay (6/6)", limited[0].label)
         assertFalse(limited[0].enabled)
         assertEquals("Text (4/4)", limited[1].label)
         assertFalse(limited[1].enabled)
-        assertEquals("Audio (0/6)", limited[2].label)
-        assertTrue(limited[2].enabled)
+        assertEquals("Stickers (4/4)", limited[2].label)
+        assertFalse(limited[2].enabled)
+        assertEquals("Audio (0/6)", limited[3].label)
+        assertTrue(limited[3].enabled)
     }
 
     @Test

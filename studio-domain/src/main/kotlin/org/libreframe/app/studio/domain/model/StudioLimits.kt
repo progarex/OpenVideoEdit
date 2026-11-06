@@ -20,11 +20,25 @@ object StudioLimits {
     const val MAX_OVERLAY_TRACKS: Int = 6
     const val MAX_TEXT_TRACKS: Int = 4
     const val MAX_AUDIO_TRACKS: Int = 6
+    const val MAX_GRAPHIC_TRACKS: Int = 4
 
     /** Text tracks always render above every video layer, so they live in a separate zIndex band. */
     const val TEXT_Z_BASE: Int = 1000
 
+    /** Sticker/picture tracks render above every video layer and below every text track. */
+    const val GRAPHIC_Z_BASE: Int = 500
+
     const val DEFAULT_TEXT_DURATION_US: Long = 3_000_000L
+    const val DEFAULT_GRAPHIC_DURATION_US: Long = 3_000_000L
+
+    /** Initial transform.scale (1 = contain-fitted in the canvas). */
+    const val DEFAULT_STICKER_SCALE: Float = 0.35f
+    const val DEFAULT_PICTURE_SCALE: Float = 0.6f
+
+    /** Imported images: files above this size, or with a side above [MAX_GRAPHIC_SIDE_PX], are refused before decoding. */
+    const val MAX_GRAPHIC_FILE_BYTES: Long = 40L * 1024L * 1024L
+    const val MAX_GRAPHIC_SIDE_PX: Int = 16_384
+    const val MAX_GRAPHIC_PIXELS: Long = 120_000_000L
     const val DEFAULT_UNDO_DEPTH: Int = 200
 }
 

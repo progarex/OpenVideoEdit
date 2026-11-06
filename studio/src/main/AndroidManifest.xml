@@ -17,5 +17,14 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Corto.Studio"
             android:windowSoftInputMode="adjustResize" />
+        <!-- The projects home. The app module re-declares it as the launcher with a splash theme; no label of its
+             own, so the launcher shows the app name. -->
+        <activity
+            android:name="org.libreframe.app.studio.StudioHomeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Corto.Studio"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

@@ -4,7 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.libreframe.app.studio.domain.model.GraphicContent
+import org.libreframe.app.studio.domain.model.GraphicKind
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.presentation.gclip
 
 class TimelineTextTest {
     @Test
@@ -60,6 +63,24 @@ class TimelineTextTest {
         assertEquals(
             "Text clip, Hello, starts at 0 seconds, length 1 second",
             TimelineText.clipDescription(TrackType.TEXT, textClip("t", 0L, SEC), trackLocked = false, sourceMissing = false),
+        )
+    }
+
+    @Test
+    fun graphicClipsSaySticker_orPictureForAnImportedPhoto() {
+        val sticker = gclip("s", 0L, 3 * SEC).copy(label = "")
+        assertEquals("Hello", TimelineText.clipTitle(sticker))
+        assertEquals(
+            "Sticker clip, Hello, starts at 0 seconds, length 3 seconds",
+            TimelineText.clipDescription(TrackType.GRAPHIC, sticker, trackLocked = false, sourceMissing = false),
+        )
+        val picture = sticker.copy(
+            label = "beach.jpg",
+            graphic = GraphicContent(kind = GraphicKind.PICTURE, uri = "content://media/1", widthPx = 1200, heightPx = 800),
+        )
+        assertEquals(
+            "Picture clip, beach.jpg, starts at 0 seconds, length 3 seconds, source file missing",
+            TimelineText.clipDescription(TrackType.GRAPHIC, picture, trackLocked = false, sourceMissing = true),
         )
     }
 

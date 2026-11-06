@@ -20,9 +20,9 @@ import org.libreframe.app.studio.domain.usecase.MediaPlanner
 import org.libreframe.app.studio.media.PreviewEngine
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Source URIs of every media clip in the project (text clips have none). */
+/** Source URIs of every media clip and imported sticker/picture in the project (text and bundled stickers have none). */
 internal fun Project.referencedSources(): Set<String> =
-    tracks.flatMapTo(HashSet()) { track -> track.clips.mapNotNull { it.sourceUri } }
+    tracks.flatMapTo(HashSet()) { track -> track.clips.mapNotNull { it.sourceUri ?: it.graphicUri } }
 
 /**
  * State and plumbing shared by the ViewModel's controllers: the document ([editor]), the UI state, the effect channel

@@ -19,13 +19,17 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
 
 /**
  * Single-draft JSON store with crash-safe writes: bytes go to draft.json.tmp, are forced to disk and verified, and only
  * then renamed over draft.json, so a crash or failed write leaves the previous draft intact. Files this store cannot
  * use are preserved, never destroyed: corrupt drafts move to quarantine/ (newest three kept) and drafts written by a
  * newer app version are left untouched on load and moved to newer/ before they could be overwritten.
- * Every operation is serialised; [save] and [clear] finish even if the caller is cancelled mid-way.
+ * Every operation is serialised; [save], [clear], [update] and [deleteDirectory] finish even if the caller is cancelled
+ * mid-way.
  */
 internal class JsonProjectStore(
     private val directory: File,
@@ -34,7 +38,7 @@ internal class JsonProjectStore(
 ) : ProjectStore {
     private val draftFile = File(directory, DRAFT_NAME)
     private val tempFile = File(directory, "$DRAFT_NAME.tmp")
-    private val quarantineDir = File(directory, "quarantine")
+    private val quarantineDir = File(directory, QUARANTINE_DIR)
     private val newerDir = File(directory, "newer")
     private val mutex = Mutex()
 
@@ -62,6 +66,41 @@ internal class JsonProjectStore(
     override suspend fun clear() {
         withContext(NonCancellable) {
             mutex.withLock { withContext(dispatcher) { clearLocked() } }
+        }
+    }
+
+    /**
+     * Loads the draft and, only when it is one of ours, saves `transform(project)` within the same lock acquisition so
+     * no other writer can interleave. Returns the saved project as [ProjectLoadResult.Loaded], or the unchanged load
+     * result (nothing written) otherwise. Like [save] it finishes even if the caller is cancelled and throws
+     * [IOException] when the write fails, leaving the previous draft intact.
+     */
+    internal suspend fun update(transform: (Project) -> Project): ProjectLoadResult = withContext(NonCancellable) {
+        mutex.withLock {
+            withContext(dispatcher) {
+                when (val loaded = loadLocked()) {
+                    is ProjectLoadResult.Loaded -> {
+                        val updated = transform(loaded.project)
+                        saveLocked(updated)
+                        ProjectLoadResult.Loaded(updated)
+                    }
+                    else -> loaded
+                }
+            }
+        }
+    }
+
+    /**
+     * Removes the store's whole folder (draft, temporary, quarantine/ and newer/) under the store lock. Links are
+     * removed as entries and never followed, so nothing outside the folder is touched. Returns true when the folder
+     * no longer exists. Finishes even if the caller is cancelled; a later [save] starts a fresh folder.
+     */
+    internal suspend fun deleteDirectory(): Boolean = withContext(NonCancellable) {
+        mutex.withLock {
+            withContext(dispatcher) {
+                existingDraftChecked = false
+                deleteDirectoryLocked()
+            }
         }
     }
 
@@ -93,7 +132,9 @@ internal class JsonProjectStore(
             preserveExistingDraft()
             existingDraftChecked = true
         }
-        val bytes = json.encodeToString(Project.serializer(), project).toByteArray(Charsets.UTF_8)
+        // Always stamp the current schema: a draft that now holds newer features must not claim an older version.
+        val current = if (project.schemaVersion == Project.SCHEMA_VERSION) project else project.copy(schemaVersion = Project.SCHEMA_VERSION)
+        val bytes = json.encodeToString(Project.serializer(), current).toByteArray(Charsets.UTF_8)
         try {
             AtomicFiles.writeDurably(tempFile, bytes)
             if (!tempFile.readBytes().contentEquals(bytes)) throw IOException("The draft did not verify after writing")
@@ -109,6 +150,47 @@ internal class JsonProjectStore(
         tempFile.delete()
         preserveExistingDraft(deleteValid = true)
         existingDraftChecked = true
+    }
+
+    private fun deleteDirectoryLocked(): Boolean {
+        val path = directory.toPath().toAbsolutePath().normalize()
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return true
+        val realParent = try {
+            path.parent?.toRealPath() ?: return false
+        } catch (_: IOException) {
+            return false
+        }
+        deleteEntry(path, realParent)
+        return !Files.exists(path, LinkOption.NOFOLLOW_LINKS)
+    }
+
+    /**
+     * Deletes [entry], whose containing folder really is [realParent]. A folder is only descended into when its real
+     * location is exactly that child, so symbolic links and junctions are removed themselves, never their targets.
+     * Failures are tolerated here; the caller checks what is left.
+     */
+    private fun deleteEntry(entry: Path, realParent: Path) {
+        if (Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS)) {
+            val real = try {
+                entry.toRealPath()
+            } catch (_: IOException) {
+                null
+            }
+            val name = entry.fileName?.toString()
+            if (real != null && name != null && real == realParent.resolve(name)) {
+                val children = try {
+                    Files.newDirectoryStream(entry).use { it.toList() }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                children.forEach { deleteEntry(it, real) }
+            }
+        }
+        try {
+            Files.deleteIfExists(entry)
+        } catch (_: IOException) {
+            // reported through the final existence check
+        }
     }
 
     /** Makes sure nothing unrecognised is overwritten: such files are moved aside, unreadable ones block the write. */
@@ -191,6 +273,7 @@ internal class JsonProjectStore(
 
     companion object {
         const val DRAFT_NAME = "draft.json"
+        const val QUARANTINE_DIR = "quarantine"
         private const val MAX_DRAFT_BYTES = 32L * 1024 * 1024
         private const val MAX_QUARANTINED = 3
         private const val MAX_REASON = 160

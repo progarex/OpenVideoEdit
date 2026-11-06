@@ -664,7 +664,11 @@ class MainActivity : ComponentActivity() {
             })
         }.apply { id = R.id.create_project })
         content.addView(button("Open Corto Studio") {
-            startActivity(Intent(this, org.libreframe.app.studio.StudioActivity::class.java))
+            // Back to the Studio projects home (normally right below this screen) instead of stacking another one.
+            startActivity(
+                Intent(this, org.libreframe.app.studio.StudioHomeActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
         })
         try {
             val listing = projects.list()

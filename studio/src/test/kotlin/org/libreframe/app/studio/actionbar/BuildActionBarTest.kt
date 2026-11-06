@@ -8,6 +8,7 @@ import org.junit.Test
 import org.libreframe.app.studio.domain.model.Clip
 import org.libreframe.app.studio.domain.model.ClipEffects
 import org.libreframe.app.studio.domain.model.ColorAdjustments
+import org.libreframe.app.studio.domain.model.CortoStickers
 import org.libreframe.app.studio.domain.model.CropRect
 import org.libreframe.app.studio.domain.model.FilterSelection
 import org.libreframe.app.studio.domain.model.MediaInfo
@@ -114,6 +115,7 @@ class BuildActionBarTest {
     private val clipDependent = SubAction.entries - setOf(
         SubAction.MEDIA_APPEND, SubAction.MEDIA_INSERT, SubAction.SPLIT_ALL, SubAction.OVERLAY_ADD, SubAction.TEXT_ADD,
         SubAction.AUDIO_ADD_MUSIC, SubAction.AUDIO_RECORD, SubAction.ADJUST_CANVAS,
+        SubAction.STICKER_LIBRARY, SubAction.STICKER_IMPORT, SubAction.STICKER_PICTURE,
     )
 
     @Test
@@ -132,6 +134,7 @@ class BuildActionBarTest {
         bar.assertEnabled(
             SubAction.MEDIA_APPEND, SubAction.MEDIA_INSERT, SubAction.OVERLAY_ADD, SubAction.TEXT_ADD,
             SubAction.AUDIO_ADD_MUSIC, SubAction.AUDIO_RECORD, SubAction.ADJUST_CANVAS,
+            SubAction.STICKER_LIBRARY, SubAction.STICKER_IMPORT, SubAction.STICKER_PICTURE,
         )
         assertTrue(bar.values.none { it.checked })
     }
@@ -305,11 +308,14 @@ class BuildActionBarTest {
 
     @Test
     fun adjust_needsAVisualClip_andFlipsReflectTheTransform() {
-        val visual = arrayOf(SubAction.ADJUST_COLOR, SubAction.ADJUST_ROTATE, SubAction.ADJUST_FLIP_H, SubAction.ADJUST_FLIP_V, SubAction.ADJUST_CROP)
-        actions(stateOf(clipId = "a")).assertEnabled(*visual)
-        actions(stateOf(clipId = "o1")).assertEnabled(*visual)
+        val visual = arrayOf(SubAction.ADJUST_COLOR, SubAction.ADJUST_CROP)
+        val placed = arrayOf(SubAction.ADJUST_ROTATE, SubAction.ADJUST_FLIP_H, SubAction.ADJUST_FLIP_V)
+        actions(stateOf(clipId = "a")).assertEnabled(*visual, *placed)
+        actions(stateOf(clipId = "o1")).assertEnabled(*visual, *placed)
         actions(stateOf(clipId = "t1")).assertDisabled(ActionReasons.SELECT_VISUAL, *visual)
+        actions(stateOf(clipId = "t1")).assertDisabled(ActionReasons.SELECT_PLACED, *placed)
         actions(stateOf(clipId = "m1")).assertDisabled(ActionReasons.SELECT_VISUAL, *visual, SubAction.ADJUST_RESET)
+        actions(stateOf(clipId = "m1")).assertDisabled(ActionReasons.SELECT_PLACED, *placed)
 
         val flipped = sampleProject().replaceClip("a") { it.copy(transform = Transform(flipHorizontal = true)) }
         val bar = actions(stateOf(flipped, "a"))
@@ -374,4 +380,82 @@ class BuildActionBarTest {
         val state = stateOf().copy(selection = Selection("main", "gone"))
         actions(state).assertDisabled(ActionReasons.SELECT_CLIP, SubAction.SPLIT_AT_PLAYHEAD, SubAction.DELETE)
     }
+
+    // ---- stickers and pictures ---------------------------------------------------------------------------------
+
+    @Test
+    fun stickerChips_addAnytime_whileOpacityAndAnimationNeedASticker() {
+        val project = withSticker()
+        val adds = arrayOf(SubAction.STICKER_LIBRARY, SubAction.STICKER_IMPORT, SubAction.STICKER_PICTURE)
+        val styling = arrayOf(SubAction.STICKER_OPACITY, SubAction.STICKER_ANIMATION)
+        actions(stateOf(project)).assertEnabled(*adds)
+        actions(stateOf(project)).assertDisabled(ActionReasons.SELECT_CLIP, *styling)
+        actions(stateOf(project, "s1")).assertEnabled(*adds, *styling)
+        actions(stateOf(project, "a")).assertDisabled(ActionReasons.SELECT_GRAPHIC, *styling)
+        actions(stateOf(project, "t1")).assertDisabled(ActionReasons.SELECT_GRAPHIC, *styling)
+    }
+
+    @Test
+    fun aSticker_rotatesFlipsSplitsAndDeletes_butHasNoSpeedSoundColorOrCrop() {
+        val bar = actions(stateOf(withSticker(), "s1"), 4.0)
+        bar.assertEnabled(
+            SubAction.ADJUST_ROTATE, SubAction.ADJUST_FLIP_H, SubAction.ADJUST_FLIP_V,
+            SubAction.SPLIT_AT_PLAYHEAD, SubAction.DUPLICATE, SubAction.DELETE,
+            SubAction.TRIM_START_TO_PLAYHEAD, SubAction.TRIM_END_TO_PLAYHEAD,
+        )
+        bar.assertDisabled(
+            ActionReasons.SELECT_TIMED_CLIP,
+            SubAction.SPEED_HALF, SubAction.SPEED_NORMAL, SubAction.SPEED_DOUBLE, SubAction.SPEED_CUSTOM,
+        )
+        bar.assertDisabled(ActionReasons.SELECT_VISUAL, SubAction.ADJUST_COLOR, SubAction.ADJUST_CROP, SubAction.EFFECT_FILTERS)
+        bar.assertDisabled(ActionReasons.SELECT_VISUAL, SubAction.OVERLAY_OPACITY, SubAction.OVERLAY_BLEND)
+        bar.assertDisabled(ActionReasons.SELECT_AUDIO_CLIP, SubAction.AUDIO_VOLUME, SubAction.AUDIO_FADE, SubAction.AUDIO_MUTE)
+        bar.assertDisabled(ActionReasons.SELECT_VIDEO, SubAction.AUDIO_EXTRACT)
+
+        val flipped = withSticker().replaceClip("s1") { it.copy(transform = it.transform.copy(flipHorizontal = true)) }
+        assertTrue(actions(stateOf(flipped, "s1")).getValue(SubAction.ADJUST_FLIP_H).checked)
+    }
+
+    @Test
+    fun stickerAdds_needAFreeVisibleUnlockedLaneBeforeTheCap() {
+        fun withLanes(busy: Int, hiddenFree: Boolean = false): Project {
+            val lanes = (1..busy).map { i ->
+                Track("gx$i", TrackType.GRAPHIC, StudioLimits.GRAPHIC_Z_BASE + i, "Stickers $i", clips = listOf(stickerClip("g$i", 0, 20)))
+            }
+            val base = mainOnly(videoClip("a", 0, 30))
+            val all = if (hiddenFree) {
+                lanes.dropLast(1) + Track("gh", TrackType.GRAPHIC, StudioLimits.GRAPHIC_Z_BASE + 9, "Hidden", hidden = true)
+            } else {
+                lanes
+            }
+            return base.copy(tracks = base.tracks + all)
+        }
+        val adds = arrayOf(SubAction.STICKER_LIBRARY, SubAction.STICKER_IMPORT, SubAction.STICKER_PICTURE)
+        val max = StudioLimits.MAX_GRAPHIC_TRACKS
+
+        actions(stateOf(withLanes(busy = max)), 5.0).assertDisabled(ActionReasons.stickerLayersBusy(max), *adds)
+        actions(stateOf(withLanes(busy = max - 1)), 5.0).assertEnabled(*adds)
+        actions(stateOf(withLanes(busy = max)), 25.0).assertEnabled(*adds)
+        // A hidden lane is never filled with a new sticker (it would be invisible), so it does not count as free.
+        actions(stateOf(withLanes(busy = max, hiddenFree = true)), 5.0).assertDisabled(ActionReasons.stickerLayersBusy(max), *adds)
+
+        val atCap = stateOf(mainOnly(videoClip("big", 0, 3_600)))
+        actions(atCap, 3_600.0).assertDisabled(ActionReasons.PLAYHEAD_AT_CAP, *adds)
+    }
+}
+
+private fun stickerClip(id: String, startS: Long, seconds: Long) = Clip(
+    id = id,
+    startInTimelineUs = startS * S,
+    sourceInUs = 0L,
+    sourceOutUs = seconds * S,
+    transform = Transform(scale = StudioLimits.DEFAULT_STICKER_SCALE),
+    graphic = CortoStickers.content("hello"),
+)
+
+/** [sampleProject] plus a sticker s1 [2,7) on its own lane. */
+private fun withSticker(): Project {
+    val base = sampleProject()
+    val lane = Track("gr1", TrackType.GRAPHIC, StudioLimits.GRAPHIC_Z_BASE, "Stickers 1", clips = listOf(stickerClip("s1", 2, 5)))
+    return base.copy(tracks = base.tracks + lane)
 }

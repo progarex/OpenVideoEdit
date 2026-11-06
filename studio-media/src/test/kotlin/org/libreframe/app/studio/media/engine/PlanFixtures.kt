@@ -3,6 +3,7 @@ package org.libreframe.app.studio.media.engine
 import org.libreframe.app.studio.domain.model.AspectRatio
 import org.libreframe.app.studio.domain.model.BlendMode
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CortoStickers
 import org.libreframe.app.studio.domain.model.MediaInfo
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.TextContent
@@ -96,6 +97,19 @@ internal fun audioTrack(
 
 internal fun textTrack(id: String, zIndex: Int, vararg clips: Clip) =
     Track(id, TrackType.TEXT, zIndex, id, clips = clips.toList())
+
+internal fun graphicClip(id: String, startUs: Long, durationUs: Long, stickerId: String = "hello") = Clip(
+    id = id,
+    media = null,
+    startInTimelineUs = startUs,
+    sourceInUs = 0L,
+    sourceOutUs = durationUs,
+    graphic = CortoStickers.content(stickerId),
+    label = id,
+)
+
+internal fun graphicTrack(id: String, zIndex: Int, vararg clips: Clip, hidden: Boolean = false) =
+    Track(id, TrackType.GRAPHIC, zIndex, id, hidden = hidden, clips = clips.toList())
 
 internal fun projectOf(vararg tracks: Track, aspect: AspectRatio = AspectRatio.R16_9) =
     Project(id = "p", aspectRatio = aspect, tracks = tracks.toList())

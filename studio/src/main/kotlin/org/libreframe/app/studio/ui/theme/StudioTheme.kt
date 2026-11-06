@@ -75,6 +75,7 @@ object StudioPalette {
     val mainClip = Color(0xFF5B4FA0)
     val overlayClip = Color(0xFF2F7F86)
     val textClip = Color(0xFFB07A1B)
+    val stickerClip = Color(0xFFA8467A)
     val audioClip = Color(0xFF2F8F5B)
     val onClip = CortoCream
 

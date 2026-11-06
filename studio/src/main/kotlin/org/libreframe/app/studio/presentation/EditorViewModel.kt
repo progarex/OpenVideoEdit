@@ -24,10 +24,14 @@ import kotlin.coroutines.cancellation.CancellationException
  * Single owner of the editor session: the document and its history, the preview engine, autosave, imports, voice
  * recording and export. The UI only sends [EditorIntent]s and renders [state]; one-shot results arrive as [effects].
  * Everything here runs on the main thread; blocking work goes through the injected IO dispatcher.
+ *
+ * [projectId] is the library project being opened from the projects home (its store is `deps.projectStore`); a new
+ * project gets that id. Without it the session restores whatever draft the store holds and announces the restore.
  */
 class EditorViewModel(
     private val deps: StudioDependencies,
     actionBar: (EditorUiState, Long) -> List<ToolState> = ::buildActionBar,
+    private val projectId: String? = null,
 ) : ViewModel() {
     private val core = EditorCore(deps, viewModelScope, deps.previewEngineFactory(), newProject())
     private val draft = DraftSync(core, core.editor.project)
@@ -84,7 +88,7 @@ class EditorViewModel(
 
     private fun newProject(): Project {
         val now = deps.clock()
-        return Project(id = deps.ids.newId(), createdAtMs = now, updatedAtMs = now)
+        return Project(id = projectId ?: deps.ids.newId(), createdAtMs = now, updatedAtMs = now)
     }
 
     private suspend fun restoreDraft() {
@@ -101,7 +105,8 @@ class EditorViewModel(
             ProjectLoadResult.Empty -> Unit
             is ProjectLoadResult.Loaded -> {
                 draft.adopt(loaded.project)
-                core.restore(loaded.project, restoredFromDraft = !loaded.project.isEmpty)
+                // Opening a saved project from the home screen is not a crash recovery, so it is not announced.
+                core.restore(loaded.project, restoredFromDraft = projectId == null && !loaded.project.isEmpty)
                 referenced = loaded.project.referencedSources()
             }
             is ProjectLoadResult.Unreadable -> {
@@ -183,6 +188,7 @@ class EditorViewModel(
             is EditorIntent.LiveUpdate -> liveUpdate(intent)
             is EditorIntent.TrimDrag -> trimDrag(intent)
             is EditorIntent.AddTrack -> addTrack(intent)
+            is EditorIntent.AddSticker -> subActions.addSticker(intent.stickerId)
 
             is EditorIntent.MediaPicked -> importer.import(intent.kind, intent.uris)
             is EditorIntent.RecordPermissionResult -> voice.permissionResult(intent.granted)
@@ -204,7 +210,8 @@ class EditorViewModel(
         val state = core.current
         if (intent is EditorIntent.LiveUpdate) return state.export is ExportUiState.Running
         val mutates = when (intent) {
-            is EditorIntent.Edit, is EditorIntent.RunSubAction, is EditorIntent.AddTrack, is EditorIntent.MediaPicked,
+            is EditorIntent.Edit, is EditorIntent.RunSubAction, is EditorIntent.AddTrack, is EditorIntent.AddSticker,
+            is EditorIntent.MediaPicked,
             is EditorIntent.Rename, EditorIntent.Undo, EditorIntent.Redo -> true
             is EditorIntent.TrimDrag -> intent.phase == DragPhase.END
             else -> false
@@ -308,11 +315,11 @@ class EditorViewModel(
         }
     }
 
-    class Factory(private val deps: StudioDependencies) : ViewModelProvider.Factory {
+    class Factory(private val deps: StudioDependencies, private val projectId: String? = null) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(EditorViewModel::class.java)) { "Unknown ViewModel class: ${modelClass.name}" }
-            return EditorViewModel(deps) as T
+            return EditorViewModel(deps, projectId = projectId) as T
         }
     }
 }

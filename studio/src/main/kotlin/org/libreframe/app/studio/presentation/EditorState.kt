@@ -29,6 +29,7 @@ enum class PrimaryTool(val label: String) {
     TRIM("Trim"),
     OVERLAY("Overlay"),
     TEXT("Text"),
+    STICKER("Stickers"),
     AUDIO("Audio"),
     ADJUST("Adjust"),
     SPEED("Speed"),
@@ -58,6 +59,12 @@ enum class SubAction(val tool: PrimaryTool, val label: String) {
     TEXT_ADD(PrimaryTool.TEXT, "Add text"),
     TEXT_EDIT(PrimaryTool.TEXT, "Edit"),
     TEXT_ANIMATION(PrimaryTool.TEXT, "Animation"),
+
+    STICKER_LIBRARY(PrimaryTool.STICKER, "Corto"),
+    STICKER_IMPORT(PrimaryTool.STICKER, "Import"),
+    STICKER_PICTURE(PrimaryTool.STICKER, "Picture"),
+    STICKER_OPACITY(PrimaryTool.STICKER, "Opacity"),
+    STICKER_ANIMATION(PrimaryTool.STICKER, "Animation"),
 
     AUDIO_EXTRACT(PrimaryTool.AUDIO, "Extract"),
     AUDIO_ADD_MUSIC(PrimaryTool.AUDIO, "Add music"),
@@ -102,6 +109,11 @@ enum class EditorPanel {
     BLEND,
     CROP,
     CANVAS,
+
+    /** The bundled Corto sticker grid; needs no selection. */
+    STICKER_LIBRARY,
+    GRAPHIC_OPACITY,
+    GRAPHIC_ANIMATION,
 }
 
 /** Frame shown over the player while a trim handle is being dragged (decoded by ThumbnailProvider, exact=true). */

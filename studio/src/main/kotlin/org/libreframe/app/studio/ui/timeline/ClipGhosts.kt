@@ -74,7 +74,7 @@ internal object ClipGhosts {
                 locked = track.locked,
                 clip = clip,
                 selected = clip.id == selectedClipId,
-                sourceMissing = clip.media?.uri?.let { it in missingSources } == true,
+                sourceMissing = (clip.sourceUri ?: clip.graphicUri)?.let { it in missingSources } == true,
                 canMoveEarlier = ClipActions.moveCommand(project, track, clip, earlier = true) != null,
                 canMoveLater = ClipActions.moveCommand(project, track, clip, earlier = false) != null,
             )

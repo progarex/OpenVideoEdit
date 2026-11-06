@@ -78,6 +78,9 @@ internal data class AudioLane(val trackId: String, val items: List<LaneItem>)
 
 internal data class TextEntry(val clip: Clip, val trackId: String, val zIndex: Int)
 
+/** A sticker or picture drawn as a composition-level overlay (below every title, above every video layer). */
+internal data class GraphicEntry(val clip: Clip, val trackId: String, val zIndex: Int)
+
 internal enum class IssueKind { MISSING_MEDIA, NO_VIDEO_STREAM, INVALID_TIMING, OVERLAPPING_CLIP, UNSUPPORTED_BLEND }
 
 internal data class PlanIssue(val kind: IssueKind, val clipId: String, val label: String, val detail: String = "")
@@ -93,6 +96,7 @@ internal data class LayerPlan(
     val textEntries: List<TextEntry>,
     val issues: List<PlanIssue>,
     val notices: Set<PlanNotice>,
+    val graphicEntries: List<GraphicEntry> = emptyList(),
 ) {
     val isEmpty: Boolean get() = durationUs <= 0L
 
@@ -155,15 +159,27 @@ internal object LayerPlanner {
             }
             .sortedWith(compareBy<TextEntry> { it.zIndex }.thenBy { it.clip.startInTimelineUs })
 
+        val graphicEntries = project.tracks
+            .filter { it.type == TrackType.GRAPHIC && !it.hidden }
+            .flatMap { track ->
+                track.clips
+                    .filter { it.isGraphic && it.graphic?.isValid == true && it.durationUs > 0L && it.startInTimelineUs >= 0L }
+                    .map { GraphicEntry(it, track.id, track.zIndex) }
+            }
+            .sortedWith(compareBy<GraphicEntry> { it.zIndex }.thenBy { it.clip.startInTimelineUs })
+
         val durationUs = maxOf(
             chosen.maxOfOrNull { it.items.last().endUs } ?: 0L,
             audioLanes.maxOfOrNull { it.items.last().endUs } ?: 0L,
-            textEntries.maxOfOrNull { it.clip.endInTimelineUs } ?: 0L,
+            maxOf(
+                textEntries.maxOfOrNull { it.clip.endInTimelineUs } ?: 0L,
+                graphicEntries.maxOfOrNull { it.clip.endInTimelineUs } ?: 0L,
+            ),
         )
 
         val videoLanes: List<VideoLane> = when {
             durationUs <= 0L -> emptyList()
-            // Text-only or audio-only projects still need a picture: a black base lane.
+            // Text-, sticker- or audio-only projects still need a picture: a black base lane.
             chosen.isEmpty() -> listOf(VideoLane(BASE_GAP_TRACK_ID, 0, LaneRole.BASE, listOf(GapItem(0L, durationUs))))
             else -> chosen.mapIndexed { index, drawn ->
                 VideoLane(
@@ -187,7 +203,7 @@ internal object LayerPlanner {
             }
         }
 
-        return LayerPlan(canvas, purpose, durationUs, videoLanes, audioLanes, textEntries, issues, notices)
+        return LayerPlan(canvas, purpose, durationUs, videoLanes, audioLanes, textEntries, issues, notices, graphicEntries)
     }
 
     /** Duration Media3 gives an item clipped to [sourceInUs, sourceOutUs] at a constant [Clip.speed]. */

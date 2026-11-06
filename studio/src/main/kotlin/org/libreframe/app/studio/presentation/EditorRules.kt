@@ -21,13 +21,18 @@ internal object PanelRules {
         EditorPanel.SPEED -> PrimaryTool.SPEED
         EditorPanel.VOLUME, EditorPanel.FADE -> PrimaryTool.AUDIO
         EditorPanel.OPACITY, EditorPanel.BLEND -> PrimaryTool.OVERLAY
+        EditorPanel.STICKER_LIBRARY, EditorPanel.GRAPHIC_OPACITY, EditorPanel.GRAPHIC_ANIMATION -> PrimaryTool.STICKER
     }
 
-    /** Canvas settings need no clip; text panels need a text clip; every other panel needs a non-text clip. */
+    /**
+     * Canvas settings and the sticker library need no clip; text panels need a text clip; sticker panels a sticker or
+     * picture; every other panel needs a clip with media.
+     */
     fun isValidFor(panel: EditorPanel, selected: Clip?): Boolean = when (panel) {
-        EditorPanel.CANVAS -> true
+        EditorPanel.CANVAS, EditorPanel.STICKER_LIBRARY -> true
         EditorPanel.TEXT_EDITOR, EditorPanel.TEXT_ANIMATION -> selected?.isText == true
-        else -> selected != null && !selected.isText
+        EditorPanel.GRAPHIC_OPACITY, EditorPanel.GRAPHIC_ANIMATION -> selected?.isGraphic == true
+        else -> selected != null && !selected.isVirtual
     }
 
     /** [panel] if it still makes sense for the current selection, otherwise null (the panel closes). */
@@ -74,6 +79,7 @@ internal object FitFill {
 
     /** Displayed aspect of the visible part of the clip (rotation of the source and the crop included). */
     fun contentAspect(clip: Clip): Float? {
+        clip.graphic?.let { return it.aspect }
         val media = clip.media ?: return null
         val crop = clip.transform.crop
         val base = media.displayAspect

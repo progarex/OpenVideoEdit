@@ -63,6 +63,8 @@ data class Project(
 
     companion object {
         const val MAIN_TRACK_ID = "main"
-        const val SCHEMA_VERSION = 1
+
+        /** 2 added GRAPHIC tracks and Clip.graphic. Older apps keep version-2 drafts untouched instead of misreading them. */
+        const val SCHEMA_VERSION = 2
     }
 }

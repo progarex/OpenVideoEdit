@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNoException
 import org.junit.Rule
 import org.junit.Test
 import org.libreframe.app.studio.domain.model.Track
@@ -21,6 +22,7 @@ import org.libreframe.app.studio.domain.port.ProjectLoadResult
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.file.Files
 import kotlin.coroutines.CoroutineContext
 
 /** Parks dispatched work until the test runs it, so a caller can be cancelled while its work is still pending. */
@@ -284,5 +286,98 @@ class JsonProjectStoreTest {
         val loaded = s.load() as ProjectLoadResult.Loaded
         assertTrue(loaded.project.name, loaded.project.name.matches(Regex("v\\d+")))
         assertFalse(File(dir, "draft.json.tmp").exists())
+    }
+
+    @Test
+    fun updateSavesTheTransformedProjectAndReturnsIt() = runBlocking<Unit> {
+        val s = store()
+        s.save(sampleProject(name = "before"))
+
+        val result = s.update { it.copy(name = "after") }
+
+        assertEquals(ProjectLoadResult.Loaded(sampleProject(name = "after")), result)
+        assertEquals(ProjectLoadResult.Loaded(sampleProject(name = "after")), store().load())
+    }
+
+    @Test
+    fun updateWritesNothingWhenThereIsNoDraftOrItIsNotOurs() = runBlocking<Unit> {
+        var calls = 0
+        val empty = draftDir("empty")
+        assertEquals(ProjectLoadResult.Empty, store(empty).update { calls++; it })
+        assertFalse(empty.exists())
+
+        val dir = draftDir("newer-one")
+        dir.mkdirs()
+        val newer = """{"schemaVersion":7}"""
+        draftOf(dir).writeText(newer)
+        assertEquals(ProjectLoadResult.NewerSchema(7), store(dir).update { calls++; it })
+        assertEquals(newer, draftOf(dir).readText())
+        assertFalse(File(dir, "newer").exists())
+
+        val broken = draftDir("broken")
+        broken.mkdirs()
+        draftOf(broken).writeText("{ nope")
+        assertTrue(store(broken).update { calls++; it } is ProjectLoadResult.Unreadable)
+        assertEquals("{ nope", File(broken, "quarantine").listFiles()!!.single().readText())
+
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun aFailedUpdateLeavesThePreviousDraftByteIdentical() = runBlocking<Unit> {
+        val dir = draftDir()
+        val s = store(dir)
+        s.save(sampleProject(name = "good"))
+        val before = draftOf(dir).readBytes()
+
+        // The load half of update discards temporaries, so the transform blocks the write with a folder in its place.
+        val failure = runCatching {
+            s.update {
+                File(dir, "draft.json.tmp").mkdirs()
+                it.copy(name = "lost")
+            }
+        }.exceptionOrNull()
+
+        assertTrue("expected an IOException but was $failure", failure is IOException)
+        assertArrayEquals(before, draftOf(dir).readBytes())
+    }
+
+    @Test
+    fun deleteDirectoryRemovesTheWholeFolderAndALaterSaveStartsOver() = runBlocking<Unit> {
+        val dir = draftDir()
+        val s = store(dir)
+        s.save(sampleProject(name = "gone"))
+        File(dir, "quarantine").mkdirs()
+        File(dir, "quarantine/draft-0000000000001.json").writeText("bad")
+        File(dir, "newer").mkdirs()
+        File(dir, "newer/draft-0000000000002-v9.json").writeText("""{"schemaVersion":9}""")
+        File(dir, "draft.json.tmp").writeText("{\"half")
+
+        assertTrue(s.deleteDirectory())
+        assertFalse(dir.exists())
+        assertTrue("deleting a missing folder is harmless", s.deleteDirectory())
+
+        s.save(sampleProject(name = "again"))
+        assertEquals("again", (store(dir).load() as ProjectLoadResult.Loaded).project.name)
+    }
+
+    @Test
+    fun deleteDirectoryRemovesLinksWithoutFollowingThem() = runBlocking<Unit> {
+        val outside = File(scratch.root, "outside")
+        outside.mkdirs()
+        val kept = File(outside, "source.mp4")
+        kept.writeText("source media")
+        val dir = draftDir()
+        store(dir).save(sampleProject())
+        try {
+            Files.createSymbolicLink(File(dir, "link").toPath(), outside.toPath())
+        } catch (e: Exception) {
+            assumeNoException("symbolic links cannot be created on this machine", e)
+        }
+
+        assertTrue(store(dir).deleteDirectory())
+
+        assertFalse(dir.exists())
+        assertEquals("source media", kept.readText())
     }
 }

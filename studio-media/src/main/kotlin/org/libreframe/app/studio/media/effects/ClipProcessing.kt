@@ -40,6 +40,20 @@ object ClipProcessing {
         TitleOverlay(clip, canvasWidthPx, canvasHeightPx, live)
 
     /**
+     * A sticker or picture as a texture overlay, placed and animated exactly like [textOverlay] (contain-fitted in the
+     * canvas at scale 1). The image comes from [loader] off the GL thread; [strict] (export) fails the frame when it can't
+     * be decoded instead of drawing nothing.
+     */
+    internal fun graphicOverlay(
+        clip: Clip,
+        canvasWidthPx: Int,
+        canvasHeightPx: Int,
+        live: LiveParams,
+        loader: GraphicBitmapLoader,
+        strict: Boolean,
+    ): TextureOverlay = GraphicOverlay(clip, canvasWidthPx, canvasHeightPx, live, loader, strict)
+
+    /**
      * Audio processors for one clip's audio, to be applied AFTER any speed change so times are in timeline time:
      * gain = clip volume (or live override) x 0 when the clip is muted, with linear fade-in / fade-out ramps over
      * `clip.fadeInUs` / `clip.fadeOutUs` measured from the clip's start and end on the timeline.

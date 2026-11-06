@@ -239,7 +239,7 @@ internal class TimelineDrawer(
         val bottom = lane.bottom - inset
         val radius = CLIP_RADIUS_DP * d
         val media = clip.media
-        val missing = media != null && media.uri in f.env.missingSources
+        val missing = (clip.sourceUri ?: clip.graphicUri)?.let { it in f.env.missingSources } == true
         var alpha = when {
             track.isVisual && track.hidden -> DIMMED_ALPHA
             track.type == TrackType.AUDIO && !f.env.project.isAudible(track) -> DIMMED_ALPHA
@@ -316,6 +316,7 @@ internal class TimelineDrawer(
         TrackType.VIDEO -> StudioPalette.mainClip
         TrackType.OVERLAY_VIDEO -> StudioPalette.overlayClip
         TrackType.TEXT -> StudioPalette.textClip
+        TrackType.GRAPHIC -> StudioPalette.stickerClip
         TrackType.AUDIO -> StudioPalette.audioClip
     }
 

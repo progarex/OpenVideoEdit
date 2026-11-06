@@ -15,6 +15,9 @@ import org.libreframe.app.studio.domain.edit.overlapWith
 import org.libreframe.app.studio.domain.edit.textLabel
 import org.libreframe.app.studio.domain.model.AspectRatio
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CortoStickers
+import org.libreframe.app.studio.domain.model.GraphicContent
+import org.libreframe.app.studio.domain.model.GraphicKind
 import org.libreframe.app.studio.domain.model.MediaInfo
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.StudioLimits
@@ -219,6 +222,54 @@ class MediaPlanner(
         return EditPlan(command, listOf(clipId), rejection = fit.capRejection, firstStartUs = fit.startUs)
     }
 
+    /**
+     * Adds a sticker or picture clip ([StudioLimits.DEFAULT_GRAPHIC_DURATION_US] long, clamped to the cap) on a sticker
+     * track at [playheadUs], centred and contain-fitted at the default scale for its [GraphicContent.kind]. Uses the
+     * top-most editable visible sticker lane that is free there, otherwise creates one (LayerLimit when all are busy).
+     */
+    fun addGraphic(project: Project, graphic: GraphicContent, playheadUs: Long, label: String? = null): EditPlan {
+        if (!graphic.isValid) {
+            return EditPlan(command = null, rejection = Rejection.InvalidArgument("That sticker or picture can't be used."))
+        }
+        val fit = fitInCap(project, playheadUs, StudioLimits.DEFAULT_GRAPHIC_DURATION_US)
+        if (fit.durationUs <= 0L) return EditPlan(command = null, rejection = fit.capRejection)
+
+        val endUs = fit.startUs + fit.durationUs
+        val free = project.tracks
+            .filter { it.type == TrackType.GRAPHIC }
+            .sortedByDescending { it.zIndex }
+            .firstOrNull { !it.locked && !it.hidden && it.overlapWith(fit.startUs, endUs) == null }
+        val lane = laneOrNew(project, TrackType.GRAPHIC, free)
+            ?: return EditPlan(
+                command = null,
+                rejection = Rejection.LayerLimit(TrackType.GRAPHIC, StudioLimits.MAX_GRAPHIC_TRACKS),
+            )
+        val scale = when (graphic.kind) {
+            GraphicKind.STICKER -> StudioLimits.DEFAULT_STICKER_SCALE
+            GraphicKind.PICTURE -> StudioLimits.DEFAULT_PICTURE_SCALE
+        }
+        val clipId = ids.newId()
+        val clip = Clip(
+            id = clipId,
+            startInTimelineUs = fit.startUs,
+            sourceInUs = 0L,
+            sourceOutUs = fit.durationUs,
+            transform = Transform(scale = scale),
+            graphic = graphic,
+            label = graphicLabel(graphic, label),
+        )
+        val title = if (graphic.kind == GraphicKind.PICTURE) "Add picture" else "Add sticker"
+        val command = CompositeCommand(title, lane.setup + AddClip(lane.trackId, clip))
+        return EditPlan(command, listOf(clipId), rejection = fit.capRejection, firstStartUs = fit.startUs)
+    }
+
+    private fun graphicLabel(graphic: GraphicContent, label: String?): String {
+        val given = label?.trim().orEmpty().take(MAX_GRAPHIC_LABEL_CHARS).trimEnd()
+        if (given.isNotEmpty()) return given
+        graphic.stickerId?.let { id -> CortoStickers.byId(id)?.let { return it.label } }
+        return graphic.kind.label
+    }
+
     /** ExtractAudio into the first free audio lane (creating a track if needed) as one atomic command. */
     fun extractAudio(project: Project, clipId: String): EditPlan {
         val track = project.trackOf(clipId)
@@ -307,6 +358,7 @@ class MediaPlanner(
     private companion object {
         const val PIP_SCALE = 0.4f
         const val PIP_MARGIN = 0.04f
+        const val MAX_GRAPHIC_LABEL_CHARS = 60
         const val UNREADABLE_REASON = "Couldn't read this file."
         const val NOT_A_VIDEO_REASON = "It isn't a video, so it can't be added here."
         const val NO_SOUND_REASON = "It has no sound to add."

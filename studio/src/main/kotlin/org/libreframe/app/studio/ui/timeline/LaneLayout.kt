@@ -54,7 +54,7 @@ internal class LaneLayout(val lanes: List<LaneBox>, val totalHeight: Float) {
         fun laneHeightDp(type: TrackType): Float = when (type) {
             TrackType.VIDEO -> TimelineDims.MAIN_LANE
             TrackType.OVERLAY_VIDEO -> TimelineDims.OVERLAY_LANE
-            TrackType.TEXT -> TimelineDims.TEXT_LANE
+            TrackType.TEXT, TrackType.GRAPHIC -> TimelineDims.TEXT_LANE
             TrackType.AUDIO -> TimelineDims.AUDIO_LANE
         }
 

@@ -38,6 +38,7 @@ import org.libreframe.app.studio.domain.edit.EditCommand
 import org.libreframe.app.studio.domain.edit.EditOutcome
 import org.libreframe.app.studio.domain.edit.Rejection
 import org.libreframe.app.studio.domain.model.Clip
+import org.libreframe.app.studio.domain.model.CortoStickers
 import org.libreframe.app.studio.domain.model.ExportSettings
 import org.libreframe.app.studio.domain.model.LiveClipParams
 import org.libreframe.app.studio.domain.model.MediaInfo
@@ -46,8 +47,11 @@ import org.libreframe.app.studio.domain.model.StudioLimits
 import org.libreframe.app.studio.domain.model.TextContent
 import org.libreframe.app.studio.domain.model.Track
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.domain.model.Transform
 import org.libreframe.app.studio.domain.port.ExportEngine
 import org.libreframe.app.studio.domain.port.ExportProgress
+import org.libreframe.app.studio.domain.port.GraphicProbe
+import org.libreframe.app.studio.domain.port.GraphicProbeResult
 import org.libreframe.app.studio.domain.port.IdGenerator
 import org.libreframe.app.studio.domain.port.MediaProbe
 import org.libreframe.app.studio.domain.port.ProbeResult
@@ -128,6 +132,21 @@ fun tclip(id: String, startUs: Long, lenUs: Long): Clip = Clip(
 
 fun overlayTrack(id: String, z: Int, vararg clips: Clip, locked: Boolean = false): Track =
     Track(id, TrackType.OVERLAY_VIDEO, z, "Overlay $z", locked = locked, clips = clips.toList())
+
+/** A built-in Corto sticker clip (no source file). */
+fun gclip(id: String, startUs: Long, lenUs: Long, stickerId: String = "hello"): Clip = Clip(
+    id = id,
+    media = null,
+    startInTimelineUs = startUs,
+    sourceInUs = 0L,
+    sourceOutUs = lenUs,
+    transform = Transform(scale = StudioLimits.DEFAULT_STICKER_SCALE),
+    graphic = CortoStickers.content(stickerId),
+    label = id,
+)
+
+fun graphicTrack(id: String, n: Int, vararg clips: Clip, hidden: Boolean = false): Track =
+    Track(id, TrackType.GRAPHIC, StudioLimits.GRAPHIC_Z_BASE + n - 1, "Stickers $n", hidden = hidden, clips = clips.toList())
 
 fun audioTrack(id: String, z: Int, vararg clips: Clip, locked: Boolean = false): Track =
     Track(id, TrackType.AUDIO, z, "Audio ${z + 1}", locked = locked, clips = clips.toList())
@@ -212,6 +231,22 @@ class FakeMediaProbe : MediaProbe {
 
     fun audio(uri: String, durationUs: Long): MediaInfo =
         mediaInfo(uri, durationUs, hasVideo = false).also { results[uri] = ProbeResult.Ok(it) }
+}
+
+class FakeGraphicProbe : GraphicProbe {
+    val results = mutableMapOf<String, GraphicProbeResult>()
+    val probed = mutableListOf<String>()
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun probe(uri: String): GraphicProbeResult {
+        probed += uri
+        gate?.await()
+        return results[uri] ?: GraphicProbeResult.Failed("")
+    }
+
+    fun image(uri: String, width: Int, height: Int, name: String = uri.substringAfterLast('/')) {
+        results[uri] = GraphicProbeResult.Ok(width, height, sizeBytes = 1_000L, displayName = name)
+    }
 }
 
 class FakeThumbnails : ThumbnailProvider {
@@ -401,6 +436,7 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
     val ids = SequentialIds()
     val store = FakeProjectStore()
     val probe = FakeMediaProbe()
+    val graphics = FakeGraphicProbe()
     val thumbnails = FakeThumbnails()
     val waveforms = FakeWaveforms()
     val publisher = FakeOutputPublisher()
@@ -420,6 +456,9 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
     var previewsCreated = 0
         private set
     var debounceMs = 3_000L
+
+    /** Library project the editor opens (as from the projects home); null is the plain draft restore. */
+    var projectId: String? = null
     private val scratch = mutableListOf<File>()
 
     fun clock(): Long = CLOCK_BASE + scheduler.currentTime
@@ -428,6 +467,7 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
         StudioDependencies(
             projectStore = store,
             mediaProbe = probe,
+            graphicProbe = graphics,
             thumbnails = thumbnails,
             waveforms = waveforms,
             outputPublisher = publisher,
@@ -460,7 +500,7 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                (if (actionBar == null) EditorViewModel(deps) else EditorViewModel(deps, actionBar)) as T
+                EditorViewModel(deps, actionBar ?: ::buildActionBar, projectId) as T
         }
         return ViewModelProvider(modelStore, factory)[EditorViewModel::class.java]
     }

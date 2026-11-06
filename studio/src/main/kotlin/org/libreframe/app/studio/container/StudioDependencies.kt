@@ -7,6 +7,8 @@ import org.libreframe.app.studio.data.OutputPublisher
 import org.libreframe.app.studio.data.ThumbnailProvider
 import org.libreframe.app.studio.data.VoiceRecorder
 import org.libreframe.app.studio.domain.port.ExportEngine
+import org.libreframe.app.studio.domain.port.GraphicProbe
+import org.libreframe.app.studio.domain.port.GraphicProbeResult
 import org.libreframe.app.studio.domain.port.IdGenerator
 import org.libreframe.app.studio.domain.port.MediaProbe
 import org.libreframe.app.studio.domain.port.ProjectStore
@@ -38,7 +40,29 @@ class StudioDependencies(
     /** Suspends until the next display frame; the playhead loop samples the preview position once per frame. */
     val awaitFrame: suspend () -> Unit = { delay(FALLBACK_FRAME_MS) },
     val autosaveDebounceMs: Long = DEFAULT_AUTOSAVE_DEBOUNCE_MS,
+    /** Reads the size of a picked sticker/picture without decoding it; the default refuses every file. */
+    val graphicProbe: GraphicProbe = GraphicProbe { GraphicProbeResult.Failed("") },
 ) {
+    /** The same services bound to another project's draft (each editor session edits exactly one library project). */
+    fun withProjectStore(store: ProjectStore): StudioDependencies = StudioDependencies(
+        projectStore = store,
+        mediaProbe = mediaProbe,
+        thumbnails = thumbnails,
+        waveforms = waveforms,
+        outputPublisher = outputPublisher,
+        voiceRecorder = voiceRecorder,
+        exportEngine = exportEngine,
+        previewEngineFactory = previewEngineFactory,
+        ids = ids,
+        clock = clock,
+        persistReadGrant = persistReadGrant,
+        pruneRecordings = pruneRecordings,
+        ioDispatcher = ioDispatcher,
+        awaitFrame = awaitFrame,
+        autosaveDebounceMs = autosaveDebounceMs,
+        graphicProbe = graphicProbe,
+    )
+
     companion object {
         const val DEFAULT_AUTOSAVE_DEBOUNCE_MS = 3_000L
         private const val FALLBACK_FRAME_MS = 16L
