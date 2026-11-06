@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="caption_import_srt" />
+    <item type="id" name="caption_import_vtt" />
+    <item type="id" name="caption_export_srt" />
+    <item type="id" name="caption_export_vtt" />
+    <item type="id" name="caption_import_receipt" />
+    <item type="id" name="caption_import_review" />
+    <item type="id" name="caption_import_retry" />
+    <item type="id" name="caption_import_discard" />
+    <item type="id" name="caption_sidecar_review" />
+    <item type="id" name="caption_sidecar_cancel" />
+    <string name="caption_import_srt">Import SRT</string>
+    <string name="caption_import_vtt">Import WebVTT</string>
+    <string name="caption_export_srt">Export SRT</string>
+    <string name="caption_export_vtt">Export WebVTT</string>
+    <string name="caption_exchange_help">Subtitle exchange uses UTF-8 plain text, up to 256 KiB. Imports replace the whole caption ledger only after review and Apply. Separate subtitle files contain text and times only; video burn-in remains a separate rendered export.</string>
+    <string name="caption_import_replace_review">Review replacement captions</string>
+    <string name="caption_import_replace_question">Replace all saved captions with this document’s complete cue ledger after native frame review and Apply? Existing shared caption styling is retained (or the default style is used). The subtitle document and current saved captions remain unchanged until Apply.</string>
+    <string name="caption_import_retry">Read subtitle document again</string>
+    <string name="caption_import_discard">Discard subtitle import</string>
+    <string name="caption_import_picker_pending">Subtitle picker is pending. Return to the picker or discard this request. Saved captions are unchanged.</string>
+    <string name="caption_import_reading">Reading subtitle document</string>
+    <string name="caption_import_discard_question">Discard this entire imported caption proposal and retain the saved captions?</string>
+    <string name="caption_sidecar_review">Review separate subtitle file</string>
+    <string name="caption_sidecar_choose">Choose separate subtitle file</string>
+    <string name="caption_sidecar_notice">Text and times only, in a separate file — not burned into video. Shared font, color, position and other caption styling are not included. Millisecond rounding changes only this output, never the saved project.</string>
+    <string name="caption_sidecar_rounding">%1$d cues rounded to the nearest millisecond (ties up); maximum change %2$d µs.</string>
+    <string name="caption_sidecar_cancel">Cancel subtitle export review</string>
+</resources>

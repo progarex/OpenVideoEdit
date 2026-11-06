@@ -57,7 +57,7 @@ class SegmentSplitJournalTest {
         assertArrayEquals(old, file.readBytes())
         val pending = proposal()
         journal.save(EditorSession(projectId = pending.projectId, pendingSegmentSplit = pending))
-        assertEquals(6L, JSONObject(file.readText()).longValue("schemaVersion"))
+        assertEquals(7L, JSONObject(file.readText()).longValue("schemaVersion"))
         assertArrayEquals(old, File(root, "editor-session.json.v5").readBytes())
         journal.save(EditorSession())
         assertArrayEquals(old, File(root, "editor-session.json.v5").readBytes())

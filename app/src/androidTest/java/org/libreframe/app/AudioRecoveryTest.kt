@@ -44,7 +44,7 @@ class AudioRecoveryTest {
         val saved = store.commit(project.id, 0, id(), EditAction.SetAudio(change))
         assertArrayEquals(original, File(file().parentFile, "${file().name}.v6").readBytes())
         assertEquals(ProjectEditStateJson.VERSION, JSONObject(file().readText()).getInt("schemaVersion"))
-        assertEquals(6, JSONObject(file().readText()).getJSONObject("project").getInt("schemaVersion"))
+        assertEquals(7, JSONObject(file().readText()).getJSONObject("project").getInt("schemaVersion"))
         assertEquals(saved, ProjectStore(context).readEditState(project.id))
         val undone = store.commit(project.id, 1, id(), EditAction.Undo)
         assertEquals(project, undone.project)
@@ -62,11 +62,18 @@ class AudioRecoveryTest {
         val initial = ProjectEditState(project)
         val audio = EditCommands.apply(initial, 0, "old-audio", EditAction.SetAudio(change))
         val old = JSONObject(ProjectEditStateJson.encode(audio)).put("schemaVersion", 7)
+            .put("project", AudioProjectJson.encodeObject(audio.project)).also { json ->
+                audio.history.forEachIndexed { index, entry ->
+                    json.getJSONArray("history").getJSONObject(index)
+                        .put("before", AudioProjectJson.encodeObject(entry.before))
+                        .put("after", AudioProjectJson.encodeObject(entry.after))
+                }
+            }
         val original = (" \n" + old.toString(2) + "\n").toByteArray(Charsets.UTF_8)
         file().parentFile!!.mkdirs(); file().writeBytes(original)
         val saved = store.selectClip(project.id, 1, "navigate-audio", audio.selectedClipId!!)
-        assertEquals(8, JSONObject(file().readText()).getInt("schemaVersion"))
-        assertEquals(6, JSONObject(file().readText()).getJSONObject("project").getInt("schemaVersion"))
+        assertEquals(9, JSONObject(file().readText()).getInt("schemaVersion"))
+        assertEquals(7, JSONObject(file().readText()).getJSONObject("project").getInt("schemaVersion"))
         assertArrayEquals(original, File(file().parentFile, "${file().name}.v7").readBytes())
         assertEquals(audio.project, saved.project)
         assertEquals(audio.history, saved.history)

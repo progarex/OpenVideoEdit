@@ -1,0 +1,35 @@
+<resources>
+    <item name="delivery_gallery_save" type="id" />
+    <item name="delivery_gallery_status" type="id" />
+    <item name="delivery_gallery_cancel" type="id" />
+    <item name="delivery_gallery_retry" type="id" />
+    <string name="delivery_gallery_heading">Gallery copy</string>
+    <string name="delivery_gallery_policy">Copy to gallery; original unchanged. Saving again checks the same existing copy, without creating a duplicate.</string>
+    <string name="delivery_gallery_save">Save to gallery</string>
+    <string name="delivery_gallery_recheck">Recheck saved copy</string>
+    <string name="delivery_gallery_cancel">Cancel gallery copy</string>
+    <string name="delivery_gallery_retry">Clean up and retry gallery copy</string>
+    <string name="delivery_gallery_retry_reading">Retry reading gallery status</string>
+    <string name="delivery_gallery_complete">Not saved to gallery</string>
+    <string name="delivery_gallery_checking">Checking completed video</string>
+    <string name="delivery_gallery_saving">Gallery saving — not published</string>
+    <string name="delivery_gallery_cancelling">Cancelling gallery copy — waiting for cleanup</string>
+    <string name="delivery_gallery_saved">Gallery saved</string>
+    <string name="delivery_gallery_interrupted">Gallery copy interrupted</string>
+    <string name="delivery_gallery_cleanup">Gallery cleanup required</string>
+    <string name="delivery_gallery_unavailable">Gallery copy unavailable</string>
+    <string name="delivery_gallery_cancelled">Gallery copy cancelled</string>
+    <string name="delivery_gallery_failed">Gallery copy failed</string>
+    <string name="delivery_gallery_ready">Only a verified completed MP4 can be copied. The completed export and its Share action stay unchanged.</string>
+    <string name="delivery_gallery_missing_receipt">Re-export to a fresh destination before saving a verified MP4 to gallery.</string>
+    <string name="delivery_gallery_reading">Reading saved gallery status. No copy starts automatically.</string>
+    <string name="delivery_gallery_saved_detail">%1$s\nVerified gallery copy. Recheck saved copy checks this same entry; it does not save another copy.</string>
+    <string name="delivery_gallery_missing">If the saved copy was deleted or changed, it will not be silently duplicated or replaced. Keep the original export; export a new job if another copy is needed.</string>
+    <string name="delivery_gallery_error">%1$s\nThe completed export and original media are unchanged. Share still uses the original completed video.</string>
+    <string name="delivery_gallery_read_error">Gallery status could not be read: %1$s. Saved metadata and existing files have not been replaced.</string>
+    <string name="delivery_gallery_stopped">The pending gallery request stopped before queuing. Tap Save to gallery to check again. The export is unchanged.</string>
+    <string name="delivery_gallery_surviving">Unremoved gallery entry: %1$s</string>
+    <string name="gallery_service_title">Copying video to gallery</string>
+    <string name="gallery_service_status">Verifying the copy before publishing. Original unchanged.</string>
+    <string name="gallery_service_cancel">Cancel gallery copy</string>
+</resources>

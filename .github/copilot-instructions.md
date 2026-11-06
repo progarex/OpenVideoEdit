@@ -1,5 +1,10 @@
 # Corto engineering workflow
 
+- **Early-development default (user direction, 2026-11-03): feature-first debug delivery.** Do not turn each feature phase into another release qualification, broad regression or hardening package. Advance the user-facing editing queue unless a concrete data-safety or current-feature correctness blocker requires repair.
+- Use the smallest relevant tests plus a debug build. Add one focused native/UI/render check when necessary to verify the changed behavior; do not automatically run both APIs, full device suites, repeated stress/recovery cycles or complete visual matrices.
+- Batch validation after coherent implementation. After a focused fix, rerun the affected selector, not every previous suite. Broad regression, performance, long-media, exhaustive compatibility and release hardening are deferred unless explicitly requested.
+- Keep known issues and unrun checks visible as open/deferred, never as passed. Unrelated or unreproduced hardening findings are backlog items, not automatic development blockers. Do not weaken assertions, hide failures or compromise protected originals, durable saves or export safety to save time.
+- Before expanding a focused task into a multi-hour testing campaign, stop and obtain approval. Prefer spending the phase on working features rather than more diagnostic infrastructure, evidence-pack machinery or duplicated QA agents.
 - Plan Corto phases as a small engineering team with explicit owners and handoffs. Use parallel agents for independent, substantial workstreams; keep trivial lookups and single continuous traces with one owner.
 - The coordinator forms the team. Delegated engineers stay within their assigned scope and do not spawn another team without coordinator authorization.
 - Before acting, explicitly invoke the relevant project `corto-fXX` skills. Each delegated engineer must invoke the skills for their own scope; do not load all 75 skills indiscriminately.

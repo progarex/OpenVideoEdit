@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_transition" type="id" />
+    <item name="transition_editor" type="id" />
+    <item name="transition_image" type="id" />
+    <item name="transition_summary" type="id" />
+    <item name="transition_status" type="id" />
+    <item name="transition_frame" type="id" />
+    <item name="transition_review" type="id" />
+    <item name="transition_apply" type="id" />
+    <item name="transition_remove" type="id" />
+    <item name="transition_back" type="id" />
+</resources>

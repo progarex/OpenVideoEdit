@@ -9,6 +9,7 @@ import kotlin.math.abs
 internal object SequenceAudioClock {
     const val RATE = 48_000
     const val BLOCK_FRAMES = 4096
+    const val SOURCE_PCM_FRAMES = 488_192
     const val AGGREGATE_SOURCE_BYTES = 28L * 1024 * 1024
     fun frameAtOrAfter(us: Long): Long {
         require(us >= 0 && us / 1_000_000 <= Long.MAX_VALUE / RATE - 1)
@@ -83,7 +84,7 @@ internal data class DecodedSequencePcm(
 ) : Closeable {
     private var closed = false
     init {
-        require(channels in 1..2 && samples.size % channels == 0 && samples.size / channels <= 488_192)
+        require(channels in 1..2 && samples.size % channels == 0 && samples.size / channels <= SequenceAudioClock.SOURCE_PCM_FRAMES)
     }
     val frameCount: Int get() = samples.size / channels
     @Synchronized
@@ -102,9 +103,10 @@ internal data class SequenceMixedPcm(
 
 internal object SequencePcmMix {
     fun outputChannels(project: EditProject, sources: List<SequenceSourceSnapshot>): Int {
-        if (project.sequence.musicTrack != null) return 2
-        if (project.sequence.clips.all { it.audio.muted }) return 0
-        return sources.first().audioChannels
+        if (project.sequence.musicTrack != null || project.sequence.secondMusicTrack != null) return 2
+        val audible = project.sequence.clips.filterNot { it.audio.muted }.map { it.sourceId } +
+            listOfNotNull(project.sequence.videoOverlay?.takeUnless { it.audio.muted }?.sourceId)
+        return sources.filter { it.sourceId in audible }.maxOfOrNull { it.audioChannels } ?: 0
     }
 
     fun mix(
@@ -136,19 +138,17 @@ internal object SequencePcmMix {
         val pcmHash = MessageDigest.getInstance("SHA-256")
         val raw = ByteBuffer.allocate(SequenceAudioClock.BLOCK_FRAMES * channels * 8).order(ByteOrder.LITTLE_ENDIAN)
         val pcm = ByteBuffer.allocate(SequenceAudioClock.BLOCK_FRAMES * channels * 2).order(ByteOrder.LITTLE_ENDIAN)
-        val bufferBytes = raw.capacity().toLong() + pcm.capacity()
+        val bufferBytes = raw.capacity().toLong() + pcm.capacity() + if (project.hasRetime) 17L * 8 else 0
         trace?.pcmAcquired(bufferBytes)
         try {
         val clips = project.sequence.clips
-        val music = project.sequence.musicTrack
-        val musicStart = music?.let { SequenceAudioClock.frameAtOrAfter(it.projectStartUs) } ?: 0
-        val musicEnd = music?.let { musicStart + SequenceAudioClock.sourceFrameCount(it.sourceStartUs, it.sourceEndUs) } ?: 0
-        require(music == null || musicEnd <= count) {
+        val inputs = supplementalPcmInputs(project)
+        require(inputs.all { it.endFrame <= count }) {
             "The source-effective music sample count exceeds the project by one quantized endpoint sample. Review placement/trim; no source sample was discarded."
         }
         val sourceChannels = sources.associate { it.sourceId to it.audioChannels }
-        val sourceGains = clips.associate { it.id to StrictMath.pow(10.0, it.audio.gainMilliDb / 20_000.0) }
-        val authoredMusicGain = music?.let { StrictMath.pow(10.0, it.gainMilliDb / 20_000.0) } ?: 0.0
+        val baseInputs = clips.associate { it.id to SequencePcmInput("BASE", it.sourceId,
+            it.sourceStartUs, it.sourceEndUs, it.projectStartUs, it.audio.gainMilliDb) }
         var clipIndex = 0
         var frame = 0L
         var clipped = false
@@ -161,13 +161,9 @@ internal object SequencePcmMix {
                 while (clipIndex < clips.lastIndex &&
                     frame >= SequenceAudioClock.frameAtOrAfter(clips[clipIndex].projectEndUs)) clipIndex++
                 val clip = clips[clipIndex]
-                val sourceGain = sourceGains.getValue(clip.id)
-                val sourceFrame = SequenceAudioClock.frameAtOrAfter(clip.sourceStartUs) +
-                    frame - SequenceAudioClock.frameAtOrAfter(clip.projectStartUs)
-                val musicFrame = music?.let { SequenceAudioClock.frameAtOrAfter(it.sourceStartUs) + frame - musicStart } ?: 0
-                val musicGain = if (music != null && frame in musicStart until musicEnd)
-                    authoredMusicGain *
-                        SequenceAudioClock.fade(music, frame - musicStart, musicEnd - musicStart) else 0.0
+                val baseInput = baseInputs.getValue(clip.id)
+                val sourceGain = baseInput.gainLinear
+                val sourceFrame = baseInput.sourceFrame(frame)
                 for (channel in 0 until channels) {
                     fun sample(sourceId: String, sampleFrame: Long): Double {
                         val source = requireNotNull(decoded[sourceId]) { "Required source PCM is missing: $sourceId; it was not omitted." }
@@ -181,9 +177,15 @@ internal object SequencePcmMix {
                     // A sub-sample endpoint can leave one uncovered global frame. This is the
                     // declared interval quantization, never permission to pad incomplete decoding.
                     val withinSource = sourceFrame < SequenceAudioClock.frameAtOrAfter(clip.sourceEndUs)
-                    var value = if (!clip.audio.muted && sourceChannels.getValue(clip.sourceId) > 0 && withinSource)
-                        sample(clip.sourceId, sourceFrame) * sourceGain else 0.0
-                    if (music != null && frame in musicStart until musicEnd) value += sample(music.sourceId, musicFrame) * musicGain
+                    var value = if (!clip.audio.muted && sourceChannels.getValue(clip.sourceId) > 0) {
+                        if (clip.speed != ClipSpeed.NORMAL) SequenceSpeedPcm.sample(clip, frame, channel,
+                            requireNotNull(decoded[clip.sourceId]) { "Required retimed source PCM is missing." }) * sourceGain
+                        else if (withinSource) sample(clip.sourceId, sourceFrame) * sourceGain else 0.0
+                    } else 0.0
+                    inputs.forEach { input ->
+                        if (frame in input.startFrame until input.endFrame)
+                            value += sample(input.sourceId, input.sourceFrame(frame)) * input.gainAt(frame)
+                    }
                     require(value.isFinite()) { "Non-finite mix arithmetic." }
                     raw.putDouble(value)
                     if (abs(value) > peaks[channel]) { peaks[channel] = abs(value); peakFrames[channel] = frame }

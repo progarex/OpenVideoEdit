@@ -1,0 +1,28 @@
+<resources>
+    <item name="segment_merge_next" type="id" />
+    <item name="selected_merge_editor" type="id" />
+    <item name="selected_merge_image" type="id" />
+    <item name="selected_merge_summary" type="id" />
+    <item name="selected_merge_status" type="id" />
+    <item name="selected_merge_frame" type="id" />
+    <item name="selected_merge_review" type="id" />
+    <item name="selected_merge_apply" type="id" />
+    <item name="selected_merge_back" type="id" />
+    <string name="selected_merge_heading">Merge with next (1× only)</string>
+    <string name="selected_merge_policy">Only adjacent segments from the same original source with contiguous source ranges, both at 1× speed, and identical picture and sound settings can merge. Retimed segments are excluded because audio processing at trim edges may differ. The left segment keeps its identity; the next segment is removed. All other starts, total duration, sources, title, music and PNG timing stay unchanged. This edits the project, not compressed media files.</string>
+    <string name="selected_merge_review">Review merged project</string>
+    <string name="selected_merge_retry">Check this exact merge again</string>
+    <string name="selected_merge_apply">Apply reviewed merge</string>
+    <string name="selected_merge_back">Back to segments</string>
+    <string name="selected_merge_no_frame">Apply needs a native frame from the complete candidate project, showing the merged left segment.</string>
+    <string name="selected_merge_frame">Native candidate frame %1$d · project %2$d us · original source %3$d us</string>
+    <string name="selected_merge_draft">Not saved. Review the complete merged project before applying.</string>
+    <string name="selected_merge_saved">Merge saved locally. Left segment selected. Undo restores both segments and their exact settings.</string>
+    <string name="selected_merge_working">Checking the complete merged project…</string>
+    <string name="selected_merge_stale">The saved project or selection changed. This retained merge was not applied.</string>
+    <string name="selected_merge_failure">Merge not acknowledged: %1$s. Keep or check this exact proposal again; original media is unchanged.</string>
+    <string name="selected_merge_restore_failed">Recovery blocked: %1$s. No replacement merge was staged.</string>
+    <string name="selected_merge_leave_question">Return to the last saved project? A submitted merge may already be saved; returning does not undo an accepted merge.</string>
+    <string name="selected_merge_keep">Keep review</string>
+    <string name="selected_merge_discard">Return to saved project</string>
+</resources>

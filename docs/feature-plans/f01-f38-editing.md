@@ -36,6 +36,8 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
   No silent flattening, frame duplication sold as flow, downscaling or use of preview proxies for export.
 - Originals are never overwritten/deleted. Provider access loss supports retry/relink without losing edits.
   No broad-storage, microphone, network or notification permission is added merely to enable an editor panel.
+  Exception (2026-11-06, user-requested, reversible): the additive Compose Corto Studio declares `RECORD_AUDIO`
+  for its explicit Record voice action only; see F36 and the [Studio README](../../studio/README.md).
 - Fixed palette: Coral #FF5B3A, Sun #FFC93C, Ink #1F1A33, Cream #FFF4E6,
   Coral Deep #C2391B, muted #5A5470/#B7B1CC. Ink, never white, on coral/sun.
   Nunito headings; Nunito Sans body, controls and timecodes; 12/20/28dp shapes.
@@ -107,8 +109,26 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
 
 ## F02 - Multiple visual/audio layers with overlay/PiP and visibility, mute, lock controls
 
+The subsequent [approved combined reference](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+now permits independently timed PiP over NORMAL sequential video and one fixed
+dissolve with3video decoder roles/one encoder. It retains four audio lanes and
+all PNG/caption/title clocks; RemoveTransition leaves multiclip PiP intact.
+This supersedes only the earlier first-profile simultaneous-dissolve exclusion,
+not the remaining arbitrary-track/lock/physical/full-feature gates.
+
+**Approved PiP-first continuation (2026-11-04; bounded delivery verified):** one
+NORMAL base clip and one independently timed silent upright720p30 video
+overlay, keeping the two-decoder bound and existing picture/base sound/music/
+PNG/text. Simultaneous dissolve and overlay sound are not silently omitted:
+they are outside this first profile.
+[Actual native UI/service evidence](../architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+verifies all51 frames/81,600 samples on the frozen final debug pair.
+
 ### Baseline and phase
-- Matrix: Planned; no layer graph, compositor or layer controls.
+- Matrix: Partial; three static PNG layers already support timing, geometry,
+  opacity, visibility and ordering. One-base/one-silent-video PiP now has a
+  separate verified slice; persistent locks and full two-visual/four-audio
+  qualification remain separate.
 - M4 schedules bounded two-visual/four-audio composition, not arbitrary track counts.
 - More tracks and advanced compositing are post-M5 unscheduled proposals.
 ### Outcome and interaction
@@ -340,8 +360,24 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
 
 ## F08 - Editable transitions with source handles and short-clip behavior
 
+The [combined reference](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+now verifies the fixed source-handle transition together with independent PiP,
+four-audio and global layers under the explicitly approved3-role budget.
+Duration/audio policies below remain fixed; broader transitions are not added.
+
+**Approved bounded development contract (2026-11-04):** the user selected one
+fixed0.2s/six-frame visual dissolve centered on adjacent NORMAL-speed clips,
+using three extra source-handle frames on each side. Project duration and
+global overlay clocks do not change; source audio keeps its hard cut, without
+an implicit fade. Insufficient handles reject without shortening the duration.
+This intentionally narrows the generic editable-duration/loop proposal below.
+The [production fixed-transition slice](../architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08)
+now verifies durable command/UI/service integration on that restricted profile,
+with complete existing picture/audio/global overlays and real mixed pixels.
+This does not qualify editable duration, retimed graphs or the full M4 profile.
+
 ### Baseline and phase
-- Matrix: Planned; no transition or overlapping-handle model.
+- Matrix: Partial; stable fixed-six-frame source-handle node and reviewed native workflow.
 - M4 schedules one editable cross-dissolve only.
 - Wipes, graphic transitions and transition packs are post-M5 unscheduled.
 ### Outcome and interaction
@@ -385,6 +421,17 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
   follow-up after durable segment selection and Split. No speed implementation,
   ratio/audio/ripple/overlay-anchor policy or broader profile is implied.
 - Pitch preservation requires a separately proven conventional DSP path, never a model.
+- The user-approved 2026-11-03 bounded implementation policy is constant
+  0.5x/1x/2x on the selected segment, gap-free downstream movement after a
+  duration change, and source audio with natural pitch shift. Title/music
+  keep their project-clock times; edits leaving them outside the project
+  reject without silent trimming. Existing profile/resource limits remain.
+  The bounded implementation now has source-qualified native speed/audio,
+  actual UI/service, undo/recovery and capture evidence; see
+  [architecture](../architecture.md#selected-segment-constant-speed-2026-11-03-bounded-debug-subset).
+  Record9/content7 and journal7 preserve prior originals. Existing broader
+  normal-renderer stereo/rotation failures remain open; no curved/arbitrary
+  rates, pitch preservation or whole-feature qualification is claimed.
 ### Outcome and interaction
 - Change pacing while understanding duration, audio pitch and frame-sampling consequences.
 - Select clip -> Speed -> constant ratio or explicit curve -> compare source/output clocks.
@@ -1039,6 +1086,15 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
 
 ## F27 - Rights-cleared stickers/emoji/graphics with transforms and keyframes
 
+**Focused implementation (2026-11-03):** the approved first slice now imports
+three static local PNGs with rights confirmation, project-clock timing and
+position/size/opacity/quarter-turn/order/visibility controls. Video remains
+below graphics and the existing title remains above them. Record10/content8/
+journal8/approval6 retain full graph/source identity. See
+[focused evidence](../architecture.md#local-png-graphic-overlays-2026-11-03-focused-debug-delivery);
+do not inherit earlier APK passes or claim the interrupted final device repeat.
+Packs, emoji, animations, locks and general track composition remain separate.
+
 ### Baseline and phase
 - Matrix: Planned; Corto mascot assets currently decorate app states only.
 - Previously post-M5 unscheduled; on 2026-11-03 the user reprioritized authorized
@@ -1307,6 +1363,13 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
 
 ## F35 - Multitrack audio edit/mix, gain, fades, envelopes, ducking, normalization, clipping protection
 
+**Approved four-lane subset (2026-11-04):** base sound, optional PiP sound and
+two independent imported slots now share PCM/Listen/service rendering.
+PiP remains muted by default. The [short actual reference proof](../architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+verifies all four carriers, exact PCM and video timing on separate retained
+workflow/fixture-supplement generations. No ten-minute, physical, advanced DSP
+or combined dissolve/PiP qualification follows.
+
 ### Baseline and phase
 - Matrix: Partial; the bounded M3 source mute/gain and one local music track
   implementation has separate artifact-linked host/API29/API36 evidence. Earlier
@@ -1357,8 +1420,12 @@ checkpoint is recorded in architecture; it does not waive release gates or quali
 ## F36 - Voiceover with permissions, latency/monitoring, interruption recovery
 
 ### Baseline and phase
-- Matrix: Planned; no recorder, voiceover session or microphone permission.
-- Post-M5 unscheduled; do not request microphone access in current M1-M5 workflows.
+- Matrix: Partial in Corto Studio only (2026-11-06); the legacy editor has no recorder or voiceover session.
+- Studio's bounded subset: the explicit Record voice action requests `RECORD_AUDIO` after an in-app rationale,
+  writes an app-private take and keeps an interrupted take with a Discard action, never resuming automatically. It
+  has no route/latency/monitoring review, countdown or Listen/Retake step, no physical-device evidence and is
+  unit-tested only so far.
+- Post-M5 unscheduled for the legacy editor; do not request microphone access in current M1-M5 workflows.
 - Conventional recording only; synthesis, cloning and automatic transcription remain excluded.
 ### Outcome and interaction
 - Record a voluntary local take aligned to a reviewed timeline position.

@@ -21,6 +21,13 @@ import com.google.android.material.radiobutton.MaterialRadioButton
 
 enum class VisualInspectorSection { PICTURE, CANVAS, ADJUST }
 
+data class VisualInspectorConfiguration(
+    val showCanvasPage: Boolean = true,
+    val showCompare: Boolean = true,
+    val showActions: Boolean = true,
+    val helpText: String? = null,
+)
+
 enum class VisualNumericField {
     CROP_LEFT, CROP_TOP, CROP_RIGHT, CROP_BOTTOM, SCALE, POSITION_X, POSITION_Y, EXPOSURE, CONTRAST, SATURATION,
 }
@@ -56,12 +63,14 @@ data class VisualInspectorUiState(
     val recoverRawInput: Boolean = false,
     val compareOriginal: Boolean = false,
     val explicitCanvas: Boolean = true,
+    val canChangeValues: Boolean = true,
 )
 
 /** Edits a local typed draft. Only the caller may acknowledge an atomic Apply as saved. */
 class VisualInspectorView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
+    private val configuration: VisualInspectorConfiguration = VisualInspectorConfiguration(),
 ) : LinearLayout(context, attrs) {
     private val tabs = EditorActionGrid(context, maximumColumns = 3, minimumCellDp = 88)
     private val panels = VisualInspectorSection.values().associateWith { LinearLayout(context).apply { orientation = VERTICAL } }
@@ -133,13 +142,14 @@ class VisualInspectorView @JvmOverloads constructor(
 
     val currentCandidate: VisualInspectorCandidate? get() = candidate
     val currentSection: VisualInspectorSection get() = section
+    val hasValidCandidate: Boolean get() = candidate != null && errors.isEmpty()
     fun captureRawValues(): Map<VisualNumericField, String> = rawDraft.toMap()
 
     init {
         id = R.id.editor_visual_inspector
         editorSurface()
         addView(context.editorText(context.getString(R.string.editor_ui_visual_title), heading = true))
-        addView(context.editorText(context.getString(R.string.editor_ui_visual_help)))
+        addView(context.editorText(configuration.helpText ?: context.getString(R.string.editor_ui_visual_help)))
         addView(geometryNotice)
         geometryNotice.editorVisible(false)
         for ((page, label, viewId) in listOf(
@@ -147,6 +157,7 @@ class VisualInspectorView @JvmOverloads constructor(
             Triple(VisualInspectorSection.CANVAS, R.string.editor_ui_canvas, R.id.editor_visual_canvas),
             Triple(VisualInspectorSection.ADJUST, R.string.editor_ui_adjust, R.id.editor_visual_adjust),
         )) {
+            if (page == VisualInspectorSection.CANVAS && !configuration.showCanvasPage) continue
             val button = context.editorButton(context.getString(label)).apply {
                 id = viewId
                 isCheckable = true
@@ -200,6 +211,7 @@ class VisualInspectorView @JvmOverloads constructor(
     }
 
     fun selectSection(value: VisualInspectorSection) {
+        if (value == VisualInspectorSection.CANVAS && !configuration.showCanvasPage) return
         section = value
         for ((page, panel) in panels) panel.editorVisible(page == value && state?.canEditVisuals == true &&
             state?.token?.selectedClipId != null)
@@ -354,6 +366,8 @@ class VisualInspectorView @JvmOverloads constructor(
         }
         panel.addView(compare)
         panel.addView(compareDescription)
+        compare.editorVisible(configuration.showCompare)
+        compareDescription.editorVisible(configuration.showCompare)
         adjustExact.id = R.id.editor_visual_exact_adjust
         adjustExact.setOnClickListener { setExactValuesExpanded(VisualInspectorSection.ADJUST, !adjustExpanded) }
         panel.addView(adjustExact)
@@ -596,7 +610,7 @@ class VisualInspectorView @JvmOverloads constructor(
 
     private fun canInteract(): Boolean {
         val current = state ?: return false
-        return current.canEditVisuals && current.token.selectedClipId != null && !commitInFlight &&
+        return current.canEditVisuals && current.canChangeValues && current.token.selectedClipId != null && !commitInFlight &&
             current.saveState != EditorWidgetSaveState.STALE
     }
 
@@ -628,7 +642,7 @@ class VisualInspectorView @JvmOverloads constructor(
             originalCanvas.editorVisible(!proposed.explicitCanvas)
             val defaultVisualCanvas = !proposed.explicitCanvas && proposed.clip != ClipVisual()
             originalCanvas.setText(if (defaultVisualCanvas) R.string.editor_ui_default_visual_canvas else R.string.editor_ui_original_canvas)
-            geometryNotice.editorVisible(defaultVisualCanvas)
+            geometryNotice.editorVisible(defaultVisualCanvas && configuration.showCanvasPage)
             ratios.forEach { (aspect, button) -> button.isChecked = proposed.explicitCanvas && proposed.canvas.aspect == aspect }
             val solidIndex = solidChoices.indexOfFirst { it.first == proposed.canvas.rgb }
             backgroundChoice.bindText(when {
@@ -671,11 +685,11 @@ class VisualInspectorView @JvmOverloads constructor(
         val enabled = canInteract()
         val eligible = current.canEditVisuals && current.token.selectedClipId != null
         for (panel in panels.values) setEnabledRecursively(panel, enabled)
-        apply.editorVisible(eligible)
-        cancel.editorVisible(eligible)
+        apply.editorVisible(eligible && configuration.showActions)
+        cancel.editorVisible(eligible && configuration.showActions)
         apply.isEnabled = enabled && errors.isEmpty() && candidateDirty()
         cancel.isEnabled = !commitInFlight && eligible && (candidateDirty() || errors.isNotEmpty())
-        retry.editorVisible(eligible && current.saveState == EditorWidgetSaveState.FAILED && candidateDirty())
+        retry.editorVisible(eligible && configuration.showActions && current.saveState == EditorWidgetSaveState.FAILED && candidateDirty())
         retry.isEnabled = enabled && errors.isEmpty()
     }
 

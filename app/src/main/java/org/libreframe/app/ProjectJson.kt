@@ -64,6 +64,12 @@ internal object ProjectJson {
     fun encode(project: EditProject): String = encodeObject(project).toString()
 
     fun encodeObject(project: EditProject): JSONObject {
+        project.requireLegacyAudioContent()
+        require(!project.hasVideoOverlay) { "Video overlays require content schema 11; frozen content cannot discard them." }
+        require(!project.hasTransition) { "Transitions require content schema 10; frozen content cannot discard them." }
+        require(!project.hasCaptions) { "Manual captions require content schema 9; frozen content cannot discard them." }
+        require(!project.hasGraphics) { "Graphics require content schema 8; frozen content cannot discard them." }
+        require(!project.hasRetime) { "Speed edits require content schema 7; frozen content cannot discard them." }
         require(!project.hasVisualEdits && project.sequence.staticTitle == null && !project.hasAudioEdits) {
             "Visual/title/audio edits require their content codec; frozen content cannot discard them."
         }

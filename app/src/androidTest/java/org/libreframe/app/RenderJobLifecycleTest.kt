@@ -347,7 +347,7 @@ class RenderJobLifecycleTest {
             assertArrayEquals(legacy, file.readBytes())
             store.save(loaded)
             assertArrayEquals(legacy, File(root, "export-job.json.v$version").readBytes())
-            assertEquals(3L, JSONObject(file.readText()).longValue("schemaVersion"))
+            assertEquals(5L, JSONObject(file.readText()).longValue("schemaVersion"))
             assertEquals(loaded.usedDestinations, store.load().usedDestinations)
         }
     }
@@ -355,11 +355,12 @@ class RenderJobLifecycleTest {
     @Test
     fun editorLegacyMigrationAndRenderReviewPreserveSeparateModesAndBytes() {
         val journal = EditorJournal(isolated)
-        for (version in 1..5) {
+        for (version in 1..6) {
             journal.save(EditorSession(projectId = approval.project.id))
             val file = File(root, "editor-session.json")
             val legacy = JSONObject(file.readText()).put("schemaVersion", version).apply {
-                remove("pendingSegmentSplit")
+                remove("pendingSegmentSpeed")
+                if (version < 6) remove("pendingSegmentSplit")
                 if (version < 5) remove("musicPicker")
                 if (version < 5) remove("pendingMusic")
                 if (version < 4) remove("renderApproval")
@@ -371,7 +372,7 @@ class RenderJobLifecycleTest {
             assertArrayEquals(legacy, file.readBytes())
             journal.save(loaded)
             assertArrayEquals(legacy, File(root, "editor-session.json.v$version").readBytes())
-            assertEquals(6L, JSONObject(file.readText()).longValue("schemaVersion"))
+            assertEquals(7L, JSONObject(file.readText()).longValue("schemaVersion"))
         }
         journal.save(EditorSession(projectId = approval.project.id, renderApproval = approval))
         val restored = journal.load()

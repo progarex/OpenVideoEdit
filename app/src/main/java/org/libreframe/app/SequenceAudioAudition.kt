@@ -54,7 +54,7 @@ internal class SequenceAudioAudition(context: Context) {
         val cancelled = { requested() || !isForeground() }
         checkExportCancellation(cancelled)
         requireCurrentReview(context, review)
-        val workspace = RenderWorkspace(UUID.randomUUID().toString(), review.candidate.sources.map { it.id })
+        val workspace = renderWorkspace(UUID.randomUUID().toString(), review.candidate)
         val files = RenderWorkspaceFiles(context, workspace, ROOT, resourceTrace)
         val pinStore = ExportJobStore(context)
         val pinId = "audition-${UUID.randomUUID()}"
@@ -64,7 +64,7 @@ internal class SequenceAudioAudition(context: Context) {
         val lease = SequenceRenderSession.acquire(resourceTrace)
         return lease.withOwner {
         try {
-            pinStore.pinSourceUris(pinId, review.candidate.sources.map { it.uri }.toSet())
+            pinStore.pinSourceUris(pinId, review.candidate.renderSourceUris)
             pin = Closeable { pinStore.unpinSources(pinId) }
             SequenceRenderSession.pin(workspace.jobId)
             reconcileOrphans(context)

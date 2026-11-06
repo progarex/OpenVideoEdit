@@ -22,12 +22,15 @@ internal data class SelectedSegmentUiState(
     val externallyBusy: Boolean = false,
     val message: String? = null,
     val mediaError: String? = null,
+    val pendingSpeed: PendingSegmentSpeed? = null,
+    val speedReview: SequenceSpeedReview? = null,
 ) {
     val selectedClip: SequenceClip? get() = edit.project.sequence.clips.firstOrNull { it.id == edit.selectedClipId }
     val canNavigate: Boolean get() = !busy && !staging && !externallyBusy
-    val canEditRaw: Boolean get() = !busy && !externallyBusy && review?.alreadyAccepted != true &&
+    val canEditRaw: Boolean get() = !busy && !externallyBusy && pendingSpeed == null && review?.alreadyAccepted != true &&
         (pending == null || pending.expectedRevision == edit.revision && pending.selectedClipId == edit.selectedClipId)
-    val canStep: Boolean get() = canNavigate && pending == null && plan != null
+    val canStep: Boolean get() = canNavigate && pending == null && pendingSpeed == null && plan != null
+    val canChooseSpeed: Boolean get() = canNavigate && pending == null && pendingSpeed == null && selectedClip != null
     val canSplitShownFrame: Boolean get() {
         val clip = selectedClip ?: return false
         val frame = presented ?: return false
@@ -40,8 +43,13 @@ internal data class SelectedSegmentUiState(
                     it.sourceTimeUs == frame.sourceTimeUs
             }
     }
-    val canApply: Boolean get() = canNavigate && pending != null &&
-        review?.let { it.canApply && (it.alreadyAccepted || reviewedFrameShown) } == true
-    val canExport: Boolean get() = canNavigate && pending == null && plan != null &&
+    val canApply: Boolean get() = canNavigate && (
+        pending != null && review?.let { it.canApply && (it.alreadyAccepted || reviewedFrameShown) } == true ||
+        pendingSpeed != null && speedReview?.let { it.canApply && (it.alreadyAccepted || reviewedFrameShown) } == true)
+    val hasPendingEdit: Boolean get() = pending != null || pendingSpeed != null
+    val canOpenTransition: Boolean get() = canNavigate && !hasPendingEdit && edit.hasTransitionEntry()
+    val canOpenVideoOverlay: Boolean get() = canNavigate && !hasPendingEdit &&
+        (edit.project.sequence.videoOverlay != null || edit.project.sequence.videoOverlayUiProfileError() == null)
+    val canExport: Boolean get() = canNavigate && !hasPendingEdit && plan != null &&
         plan.audioMixProof?.analysis?.hasClipping != true
 }

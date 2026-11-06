@@ -29,6 +29,10 @@ public class ServiceExportProvider extends DocumentsProvider {
         return new MatrixCursor(projection != null ? projection : new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID});
     }
 
+    @Override public boolean isChildDocument(String parent, String id) {
+        return "root".equals(parent) && output(id).isFile();
+    }
+
     @Override public Cursor queryDocument(String id, String[] projection) throws FileNotFoundException {
         File file = output(id);
         String[] columns = projection != null ? projection : new String[]{
@@ -41,7 +45,9 @@ public class ServiceExportProvider extends DocumentsProvider {
         for (int i = 0; i < columns.length; i++) {
             if (DocumentsContract.Document.COLUMN_DOCUMENT_ID.equals(columns[i])) values[i] = id;
             if (DocumentsContract.Document.COLUMN_DISPLAY_NAME.equals(columns[i])) values[i] = id;
-            if (DocumentsContract.Document.COLUMN_MIME_TYPE.equals(columns[i])) values[i] = "video/mp4";
+            if (DocumentsContract.Document.COLUMN_MIME_TYPE.equals(columns[i])) {
+                values[i] = id.endsWith(".srt") ? "application/x-subrip" : id.endsWith(".vtt") ? "text/vtt" : "video/mp4";
+            }
             if (DocumentsContract.Document.COLUMN_SIZE.equals(columns[i])) values[i] = file.length();
             if (DocumentsContract.Document.COLUMN_FLAGS.equals(columns[i])) {
                 values[i] = DocumentsContract.Document.FLAG_SUPPORTS_WRITE | DocumentsContract.Document.FLAG_SUPPORTS_DELETE;
@@ -109,7 +115,7 @@ public class ServiceExportProvider extends DocumentsProvider {
     }
 
     private File output(String id) {
-        if (id == null || !id.matches("(slow-|held-)?(refuse-)?[0-9a-f-]{36}\\.mp4")) {
+        if (id == null || !id.matches("(slow-|held-)?(refuse-)?[0-9a-f-]{36}\\.(mp4|srt|vtt)")) {
             throw new IllegalArgumentException("Invalid output fixture identity.");
         }
         File directory = new File(getContext().getFilesDir(), "service-export-fixtures");

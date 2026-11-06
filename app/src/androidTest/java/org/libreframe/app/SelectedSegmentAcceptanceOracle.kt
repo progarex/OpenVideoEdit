@@ -208,7 +208,7 @@ internal object SelectedSegmentAcceptanceOracle {
             if (!widget.numericExpanded) numericToggle.performClick()
             val rows = widget.findViewById<ViewGroup>(R.id.segment_clip_list)
             for (index in 0 until rows.childCount) controls += rows.getChildAt(index)
-            listOf(R.id.segment_previous, R.id.segment_next, R.id.segment_split_shown, R.id.segment_numeric,
+            listOf(R.id.segment_previous, R.id.segment_next, R.id.segment_split_shown, R.id.segment_speed, R.id.segment_numeric,
                 R.id.segment_time_input, R.id.segment_review_numeric, R.id.segment_undo, R.id.segment_redo,
                 R.id.segment_export, R.id.segment_retry_media, R.id.segment_return_editor, R.id.segment_back)
                 .mapTo(controls) { widget.findViewById<View>(it) }
@@ -349,7 +349,7 @@ internal object SelectedSegmentAcceptanceOracle {
             scrollTo(control)
             instrumentation.runOnMainSync { controlRows.getJSONObject(index).put("fullyVisibleAfterScroll", true)
                 .put("visibleBoundsAfterScroll", rect(bounds(control))) }
-            if (control.id in setOf(R.id.segment_split_shown, R.id.segment_time_input, R.id.segment_back)) {
+            if (control.id in setOf(R.id.segment_split_shown, R.id.segment_speed, R.id.segment_time_input, R.id.segment_back)) {
                 SystemClock.sleep(200)
                 checkedCapture("${environment.label}-${name(control)}")
             }

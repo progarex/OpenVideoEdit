@@ -67,7 +67,27 @@ class MainActivity : ComponentActivity() {
     private val projects get() = editor.projects
     private var currentProject: EditProject? = null
     private var currentEditRevision: Long? = null
+    private var segmentContextProjectId: String? = null
     private var segmentController: SelectedSegmentEditorController? = null
+    private var graphicsController: GraphicsEditorController? = null
+    private var pictureController: SelectedPictureEditorController? = null
+    private var soundController: SelectedSoundEditorController? = null
+    private var deleteController: SelectedDeleteEditorController? = null
+    private var moveController: SelectedMoveEditorController? = null
+    private var duplicateController: SelectedDuplicateEditorController? = null
+    private var mergeController: SelectedMergeEditorController? = null
+    private var transitionController: TransitionEditorController? = null
+    private var videoOverlayController: VideoOverlayEditorController? = null
+    private val videoOverlayLaunchers = mutableMapOf<String, ActivityResultLauncher<Intent>>()
+    private var trimClipController: SelectedTrimEditorController? = null
+    private var appendController: SelectedAppendEditorController? = null
+    private val videoAppendLaunchers = mutableMapOf<String, ActivityResultLauncher<Intent>>()
+    private val subtitleImportLaunchers = mutableMapOf<String, ActivityResultLauncher<Intent>>()
+    private val subtitleExportLaunchers = mutableMapOf<String, ActivityResultLauncher<Intent>>()
+    private var sequenceTitleController: SequenceTitleEditorController? = null
+    private var manualCaptionController: ManualCaptionEditorController? = null
+    private var sequenceMusicController: SequenceMusicEditorController? = null
+    private val graphicLaunchers = mutableMapOf<String, ActivityResultLauncher<Intent>>()
     private var pendingTrim: PendingTrim? = null
 
     private data class PendingTrim(
@@ -109,6 +129,7 @@ class MainActivity : ComponentActivity() {
     private var audioSaveState = EditorWidgetSaveState.SAVED
     private var audioSaveMessage: String? = null
     private var audioSelectionRequestId: String? = null
+    private var audioMusicSlot = 0
     private var audioAuditionPlaying = false
     private var audioAuditionMessage: String? = null
     private var audioListenGeneration = 0L
@@ -161,6 +182,7 @@ class MainActivity : ComponentActivity() {
     private var endInput: EditText? = null
     private var draftStatus: TextView? = null
     private var exportStatus: TextView? = null
+    private var deliveryTray: OutputDeliveryTrayView? = null
     private var preview: VideoView? = null
     private var rangePreviewStatus: TextView? = null
     private var sourceStatus: TextView? = null
@@ -187,7 +209,9 @@ class MainActivity : ComponentActivity() {
 
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val pending = editor.session
-        if (pending.picker == Picker.MUSIC) {
+        if (pending.picker == Picker.MUSIC || pending.picker == Picker.GRAPHIC || pending.picker == Picker.APPEND_VIDEO ||
+            pending.picker == Picker.VIDEO_OVERLAY ||
+            pending.picker == Picker.SUBTITLE_IMPORT || pending.picker == Picker.SUBTITLE_EXPORT) {
             showMessage("Music results require their original request identity. The pending selection is kept.")
         } else if (result.resultCode != Activity.RESULT_OK || result.data?.data == null) {
             attempt("Could not clear the cancelled picker") {
@@ -232,6 +256,11 @@ class MainActivity : ComponentActivity() {
                         showMessage("Original project copied. The private file was not changed.")
                     }
                     Picker.MUSIC -> error("Music results require the dedicated request-bound launcher.")
+                    Picker.GRAPHIC -> error("Graphic results require the dedicated request-bound launcher.")
+                    Picker.APPEND_VIDEO -> error("Append video results require the dedicated request-bound launcher.")
+                    Picker.VIDEO_OVERLAY -> error("Video overlay results require the dedicated request-bound launcher.")
+                    Picker.SUBTITLE_IMPORT, Picker.SUBTITLE_EXPORT ->
+                        error("Subtitle results require their dedicated request-bound launcher.")
                     null -> error("No pending document operation was recovered. No export was started.")
                 }
             }
@@ -242,10 +271,32 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        segmentContextProjectId = savedInstanceState?.getString("segmentContextProjectId")
+        editor.outputDelivery.restore(savedInstanceState?.getBundle("outputDeliveryUi"))
+        editor.galleryDelivery.restore(savedInstanceState?.getBundle("galleryDeliveryUi"))
         editor.session.musicPicker?.let { registerMusicPicker(it.requestId) }
+        editor.session.graphicPicker?.let { registerGraphicPicker(it.operationId) }
+        editor.session.videoAppendPicker?.let { registerVideoAppendPicker(it.requestId) }
+        editor.session.videoOverlayPicker?.let { registerVideoOverlayPicker(it.requestId) }
+        editor.session.subtitlePicker?.let { registerSubtitleImportPicker(it.requestId) }
+        editor.session.subtitleExportRequestId?.let { registerSubtitleExportPicker(it) }
         restoreScreen(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
-            if (segmentController != null) segmentController?.leave()
+            if (videoOverlayController != null) videoOverlayController?.leave()
+            else if (appendController != null) appendController?.leave()
+            else if (transitionController != null) transitionController?.leave()
+            else if (mergeController != null) mergeController?.leave()
+            else if (sequenceMusicController != null) sequenceMusicController?.leave()
+            else if (sequenceTitleController != null) sequenceTitleController?.leave()
+            else if (manualCaptionController != null) manualCaptionController?.leave()
+            else if (deleteController != null) deleteController?.leave()
+            else if (moveController != null) moveController?.leave()
+            else if (duplicateController != null) duplicateController?.leave()
+            else if (trimClipController != null) trimClipController?.leave()
+            else if (soundController != null) soundController?.leave()
+            else if (pictureController != null) pictureController?.leave()
+            else if (graphicsController != null) graphicsController?.leave()
+            else if (segmentController != null) segmentController?.leave()
             else if (editor.isMediaBusy || mutationBusy) showMessage("Wait for the current save or media operation to finish.")
             else if (showingAbout) showProjects()
             else if (currentProject != null) leaveEditor() else finish()
@@ -256,6 +307,18 @@ class MainActivity : ComponentActivity() {
                     editor.status.collect {
                         exportStatus?.text = it.ifBlank { getString(R.string.export_idle) }
                         updateExportMascot()
+                        updateEditorEnabled()
+                    }
+                }
+                launch {
+                    editor.outputDelivery.state.collect { bindOutputDelivery() }
+                }
+                launch {
+                    editor.galleryDelivery.state.collect { state ->
+                        if (state.working) {
+                            cancelNativePreview()
+                            preview?.pause()
+                        }
                         updateEditorEnabled()
                     }
                 }
@@ -275,7 +338,8 @@ class MainActivity : ComponentActivity() {
                         audioAuditionMessage = "${state.phase.name.lowercase().replaceFirstChar { it.uppercase() }} · " +
                             EditorTimeDisplay.tenths(state.projectPositionUs.coerceAtLeast(0)).toPlainString() + " s" +
                             state.message?.let { "\n$it" }.orEmpty()
-                        if (wasActive != audioAuditionPlaying) updateEditorEnabled() else bindAudioEditor()
+                        if (sequenceMusicController != null) sequenceMusicController?.updateEnabled()
+                        else if (wasActive != audioAuditionPlaying) updateEditorEnabled() else bindAudioEditor()
                     }
                 }
                 launch {
@@ -295,15 +359,24 @@ class MainActivity : ComponentActivity() {
                                 editor.consumeMediaOutcome()
                                 showMessage(operation.message)
                                 val label = lastMediaLabel.orEmpty()
+                                if (operation.failed && label == "Planning graphic-layer export") {
+                                    android.util.Log.e("CortoGraphics", "Export planning failed: ${operation.message}")
+                                }
                                 val preserve = operation.failed || label.startsWith("Planning") || label.startsWith("Checking") ||
                                     label.contains("music", true) || label.startsWith("Preparing audio") || audioDraft != null
                                 if (!operation.failed && label == "Discarding music selection") {
-                                    audioEditor = null
-                                    audioDraft = null
-                                    pendingAudio = null
-                                    audioReview = null
-                                    audioSelectionRequestId = null
-                                    restoreScreen()
+                                    val sequenceMusic = sequenceMusicController
+                                    if (sequenceMusic != null) {
+                                        sequenceMusic.selectionDiscarded()
+                                        restoreScreen(sequenceMusic.capture())
+                                    } else {
+                                        audioEditor = null
+                                        audioDraft = null
+                                        pendingAudio = null
+                                        audioReview = null
+                                        audioSelectionRequestId = null
+                                        restoreScreen()
+                                    }
                                 } else if (label.startsWith("Preparing audio")) {
                                     if (operation.failed) audioAuditionMessage = operation.message
                                     bindAudioEditor()
@@ -335,6 +408,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        videoOverlayController?.pause()
+        transitionController?.pause()
+        mergeController?.pause()
+        appendController?.pause()
+        trimClipController?.pause()
+        duplicateController?.pause()
+        moveController?.pause()
+        deleteController?.pause()
+        sequenceMusicController?.pause()
+        sequenceTitleController?.pause()
+        manualCaptionController?.pause()
+        soundController?.pause()
+        pictureController?.pause()
+        graphicsController?.pause()
         segmentController?.pause()
         stopAudio()
         TitleImeTrace.record("activity#${System.identityHashCode(this)} pause.beforeSuper", titleEditor?.textInput?.snapshot())
@@ -345,7 +432,21 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (!editor.isMediaBusy && !mutationBusy) {
-            if (segmentController != null) segmentController?.resume() else currentProject?.let(::refreshSource)
+            if (videoOverlayController != null) videoOverlayController?.resume()
+            else if (appendController != null) appendController?.resume()
+            else if (transitionController != null) transitionController?.resume()
+            else if (mergeController != null) mergeController?.resume()
+            else if (sequenceMusicController != null) sequenceMusicController?.resume()
+            else if (sequenceTitleController != null) sequenceTitleController?.resume()
+            else if (manualCaptionController != null) manualCaptionController?.resume()
+            else if (deleteController != null) deleteController?.resume()
+            else if (moveController != null) moveController?.resume()
+            else if (duplicateController != null) duplicateController?.resume()
+            else if (trimClipController != null) trimClipController?.resume()
+            else if (soundController != null) soundController?.resume()
+            else if (pictureController != null) pictureController?.resume()
+            else if (graphicsController != null) graphicsController?.resume()
+            else if (segmentController != null) segmentController?.resume() else currentProject?.let(::refreshSource)
             if (editor.session.relink != null) reviewPendingRelink()
             if ((editor.session.exportApproval != null || editor.session.renderApproval != null) &&
                 editor.session.picker == null) reviewPendingExport()
@@ -358,6 +459,21 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        editor.outputDelivery.cancelPreparation()
+        videoOverlayController?.pause()
+        transitionController?.pause()
+        mergeController?.pause()
+        appendController?.pause()
+        trimClipController?.pause()
+        duplicateController?.pause()
+        moveController?.pause()
+        deleteController?.pause()
+        sequenceMusicController?.pause()
+        sequenceTitleController?.pause()
+        manualCaptionController?.pause()
+        soundController?.pause()
+        pictureController?.pause()
+        graphicsController?.pause()
         segmentController?.pause()
         TitleImeTrace.record("activity#${System.identityHashCode(this)} stop.beforeCapture", titleEditor?.textInput?.snapshot())
         titleDraft = titleEditor?.captureRawDraft() ?: titleDraft
@@ -378,6 +494,40 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        videoOverlayController?.close()
+        videoOverlayController = null
+        transitionController?.close()
+        transitionController = null
+        appendController?.close()
+        appendController = null
+        mergeController?.close()
+        mergeController = null
+        videoAppendLaunchers.values.forEach { it.unregister() }
+        videoAppendLaunchers.clear()
+        subtitleImportLaunchers.values.forEach { it.unregister() }
+        subtitleImportLaunchers.clear()
+        subtitleExportLaunchers.values.forEach { it.unregister() }
+        subtitleExportLaunchers.clear()
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
         segmentController?.close()
         segmentController = null
         titleCanvasDialog?.dismiss()
@@ -439,6 +589,32 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showProjects() {
+        transitionController?.close()
+        transitionController = null
+        appendController?.close()
+        appendController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
         segmentController?.close()
         segmentController = null
         clearEditorPreview()
@@ -487,6 +663,9 @@ class MainActivity : ComponentActivity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             })
         }.apply { id = R.id.create_project })
+        content.addView(button("Open Corto Studio") {
+            startActivity(Intent(this, org.libreframe.app.studio.StudioActivity::class.java))
+        })
         try {
             val listing = projects.list()
             if (listing.projects.isEmpty() && listing.failures.isEmpty()) {
@@ -529,6 +708,13 @@ class MainActivity : ComponentActivity() {
         if (editor.session.picker != null) {
             content.addView(text("A document selection is pending. Return to the picker or cancel its saved state to start again.", 16f))
             content.addView(button("Cancel pending document selection") {
+                if (editor.session.picker == Picker.GRAPHIC) {
+                    editor.runMediaOperation("Discarding graphic selection") { owner ->
+                        owner.discardGraphicWork()
+                        "Graphic selection discarded; saved layers are kept."
+                    }
+                    return@button
+                }
                 if (editor.session.picker == Picker.MUSIC) {
                     discardMusicSelection()
                     return@button
@@ -552,6 +738,9 @@ class MainActivity : ComponentActivity() {
             check(!editor.isMediaBusy) { "Wait for the media operation to finish." }
             check(editor.session.relink == null) { "Confirm or cancel the pending source replacement first." }
             check(editor.session.picker == null) { "A document picker is already pending. Cancel it before opening another." }
+            check(!editor.session.hasSubtitleWork && editor.session.subtitleApproval == null) {
+                "Finish or discard the subtitle import or separate subtitle export review first."
+            }
             val previous = editor.session
             editor.updateSession(previous.copy(picker = kind, pendingProjectId = projectId, recoveryFile = recoveryFile))
             try {
@@ -578,8 +767,97 @@ class MainActivity : ComponentActivity() {
         recovered: Bundle? = null,
     ) {
         lastEditorUiFailure = null
-        if (!project.supportsSingleClipWorkflow ||
+        if (editor.session.hasVideoOverlayWork || recovered?.getBoolean("videoOverlayEditorOpen") == true) {
+            showVideoOverlayEditor(project, recovered)
+            return
+        }
+        if (editor.session.hasSubtitleWork || editor.session.subtitleApproval != null) {
+            showManualCaptionEditor(project, recovered)
+            return
+        }
+        if (editor.session.hasVideoAppendWork || recovered?.getBoolean("selectedAppendEditorOpen") == true) {
+            showSelectedAppendEditor(project, recovered)
+            return
+        }
+        appendController?.close()
+        appendController = null
+        if (recovered?.getBoolean("selectedTrimEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedTrimEditor(project, restored = recovered)
+            return
+        }
+        if (recovered?.getBoolean("transitionEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showTransitionEditor(project, restored = recovered)
+            return
+        }
+        transitionController?.close()
+        transitionController = null
+        if (recovered?.getBoolean("selectedMergeEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedMergeEditor(project, restored = recovered)
+            return
+        }
+        mergeController?.close()
+        mergeController = null
+        if (recovered?.getBoolean("selectedDuplicateEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedDuplicateEditor(project, restored = recovered)
+            return
+        }
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        if (recovered?.getBoolean("selectedMoveEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedMoveEditor(project, restored = recovered)
+            return
+        }
+        moveController?.close()
+        moveController = null
+        if (recovered?.getBoolean("selectedDeleteEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedDeleteEditor(project, recovered)
+            return
+        }
+        deleteController?.close()
+        deleteController = null
+        if (!editor.session.hasGraphicWork && (recovered?.getBoolean("sequenceMusicEditorOpen") == true ||
+                !project.supportsSingleClipWorkflow &&
+                (editor.session.musicPicker?.projectId == project.id || editor.session.pendingMusic?.context?.projectId == project.id))) {
+            showSequenceMusicEditor(project, recovered)
+            return
+        }
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        if (recovered?.getBoolean("manualCaptionEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showManualCaptionEditor(project, recovered)
+            return
+        }
+        manualCaptionController?.close()
+        manualCaptionController = null
+        if (recovered?.getBoolean("sequenceTitleEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSequenceTitleEditor(project, recovered)
+            return
+        }
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        if (recovered?.getBoolean("selectedSoundEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedSoundEditor(project, recovered)
+            return
+        }
+        soundController?.close()
+        soundController = null
+        if (recovered?.getBoolean("selectedPictureEditorOpen") == true && !editor.session.hasGraphicWork) {
+            showSelectedPictureEditor(project, recovered)
+            return
+        }
+        pictureController?.close()
+        pictureController = null
+        if (editor.session.hasGraphicWork || recovered?.getBoolean("graphicsEditorOpen") == true) {
+            showGraphicsEditor(project, recovered)
+            return
+        }
+        graphicsController?.close()
+        graphicsController = null
+        if (project.keepsSegmentEditorContext(segmentContextProjectId) ||
             editor.session.pendingSegmentSplit?.projectId == project.id ||
+            editor.session.pendingSegmentSpeed?.projectId == project.id ||
             recovered?.getBoolean("segmentEditorOpen") == true) {
             showSegmentEditor(project, recovered)
             return
@@ -687,6 +965,24 @@ class MainActivity : ComponentActivity() {
             id = R.id.segment_entry
             setOnClickListener { openSegmentEditor() }
         })
+        content.addView(editorButton(getString(R.string.graphics_entry)).apply {
+            id = R.id.graphics_entry
+            setOnClickListener {
+                val saved = requireSavedEditor() ?: return@setOnClickListener
+                showGraphicsEditor(saved)
+            }
+        })
+        content.addView(editorButton(getString(R.string.video_overlay_heading)).apply {
+            id = R.id.sequence_video_overlay
+            setOnClickListener {
+                val saved = requireSavedEditor() ?: return@setOnClickListener
+                lifecycleScope.launch {
+                    cancelNativePreview()
+                    nativePreviewJob?.cancelAndJoin()
+                    showVideoOverlayEditor(saved)
+                }
+            }
+        })
         trimControls = TrimRangeView(this).also { controls ->
             startInput = controls.startInput
             endInput = controls.endInput
@@ -763,6 +1059,7 @@ class MainActivity : ComponentActivity() {
         audioEditor = AudioEditorView(this).also { widget ->
             widget.onDraftChanged = { audioDraftChanged(it) }
             widget.onPickerRequested = { beginMusicPicker(it) }
+            widget.onLaneRequested = ::selectAudioLane
             widget.onRetryAccessRequested = {
                 editor.runMediaOperation("Checking music access") { owner ->
                     owner.refreshMusicSelection()
@@ -834,7 +1131,8 @@ class MainActivity : ComponentActivity() {
 
     private fun openSegmentEditor() {
         if (editor.session.picker != null || editor.session.relink != null || editor.session.pendingMusic != null ||
-            editor.session.exportApproval != null || editor.session.renderApproval != null) {
+            editor.session.exportApproval != null || editor.session.renderApproval != null ||
+            editor.session.hasSubtitleWork || editor.session.subtitleApproval != null) {
             showMessage(getString(R.string.segment_finish_other))
             return
         }
@@ -843,6 +1141,33 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showSegmentEditor(project: EditProject, recovered: Bundle? = null) {
+        segmentContextProjectId = project.id
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
         segmentController?.close()
         segmentController = null
         clearEditorPreview()
@@ -880,6 +1205,7 @@ class MainActivity : ComponentActivity() {
             onReturnEditor = {
                 segmentController?.close()
                 segmentController = null
+                segmentContextProjectId = null
                 showEditor(it.project)
             },
             onBack = {
@@ -889,6 +1215,34 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onExport = ::beginSegmentExportReview,
+            onGraphics = { showGraphicsEditor(it.project) },
+            onPicture = { showSelectedPictureEditor(it.project) },
+            onSound = { showSelectedSoundEditor(it.project) },
+            onTitle = { showSequenceTitleEditor(it.project) },
+            onManualCaptions = { showManualCaptionEditor(it.project) },
+            onMusic = { showSequenceMusicEditor(it.project) },
+            onDelete = { showSelectedDeleteEditor(it.project) },
+            onMove = { state, targetIndex -> showSelectedMoveEditor(state.project, targetIndex) },
+            onDuplicate = { showSelectedDuplicateEditor(it.project) },
+            onTrim = { showSelectedTrimEditor(it.project) },
+            onAppendVideo = { showSelectedAppendEditor(it.project) },
+            onMergeNext = { showSelectedMergeEditor(it.project) },
+            onTransition = { state ->
+                val owner = segmentController
+                lifecycleScope.launch {
+                    owner?.awaitPreviewStopped()
+                    if (owner != null && segmentController === owner && currentProject?.id == state.project.id)
+                        showTransitionEditor(state.project)
+                }
+            },
+            onVideoOverlay = { state ->
+                val owner = segmentController
+                lifecycleScope.launch {
+                    owner?.awaitPreviewStopped()
+                    if (owner != null && segmentController === owner && currentProject?.id == state.project.id)
+                        showVideoOverlayEditor(state.project)
+                }
+            },
             restored = recovered,
         )
         segmentController = controller
@@ -896,9 +1250,1056 @@ class MainActivity : ComponentActivity() {
         controller.start()
     }
 
+    private fun showSelectedAppendEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedAppendEditorView(this).apply { configureEditorScroll(this) }
+        appendController = SelectedAppendEditorController(this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            onPick = { request ->
+                registerVideoAppendPicker(request.requestId).launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "video/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+            },
+            restored = restored)
+        setContentView(widget)
+        appendController?.start()
+    }
+
+    private fun registerVideoAppendPicker(requestId: String): ActivityResultLauncher<Intent> =
+        videoAppendLaunchers.getOrPut(requestId) {
+            activityResultRegistry.register("append-video-$requestId", ActivityResultContracts.StartActivityForResult()) { result ->
+                val uri = result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }
+                val flags = result.data?.flags ?: 0
+                videoAppendLaunchers.remove(requestId)?.unregister()
+                val request = editor.session.videoAppendPicker
+                if (request?.requestId != requestId) {
+                    showMessage("APPEND_OLD_RESULT: This video belongs to an older picker request. No read access acquired.")
+                } else {
+                    attempt("Video append selection could not resume") {
+                        if (appendController == null) showSelectedAppendEditor(editor.loadSegmentState(request.projectId).project)
+                        appendController?.completePicker(requestId, uri, flags)
+                    }
+                }
+            }
+        }
+
+    private fun showSelectedTrimEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedTrimEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedTrimEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        trimClipController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showVideoOverlayEditor(project: EditProject, restored: Bundle? = null) {
+        segmentContextProjectId = project.id
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = VideoOverlayEditorView(this).apply { configureEditorScroll(this) }
+        val controller = VideoOverlayEditorController(this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            onPick = { request ->
+                registerVideoOverlayPicker(request.requestId).launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "video/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+            }, restored = restored)
+        videoOverlayController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun registerVideoOverlayPicker(requestId: String): ActivityResultLauncher<Intent> =
+        videoOverlayLaunchers.getOrPut(requestId) {
+            activityResultRegistry.register("video-overlay-$requestId", ActivityResultContracts.StartActivityForResult()) { result ->
+                val uri = result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }
+                val flags = result.data?.flags ?: 0
+                videoOverlayLaunchers.remove(requestId)?.unregister()
+                val request = editor.session.videoOverlayPicker
+                if (request?.requestId != requestId || editor.session.picker != Picker.VIDEO_OVERLAY) {
+                    showMessage("This video belongs to an older overlay request. No read access acquired.")
+                } else attempt("Video overlay selection could not resume") {
+                    if (videoOverlayController == null) showVideoOverlayEditor(editor.loadSegmentState(request.projectId).project)
+                    videoOverlayController?.completePicker(requestId, uri, flags)
+                }
+            }
+        }
+
+    private fun showTransitionEditor(project: EditProject, restored: Bundle? = null) {
+        segmentContextProjectId = project.id
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = TransitionEditorView(this).apply { configureEditorScroll(this) }
+        val controller = TransitionEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        transitionController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedMergeEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedMergeEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedMergeEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        mergeController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedDuplicateEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        trimClipController?.close()
+        trimClipController = null
+        duplicateController?.close()
+        duplicateController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedDuplicateEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedDuplicateEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        duplicateController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedMoveEditor(project: EditProject, targetIndex: Int = -1, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedMoveEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedMoveEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            targetIndex = targetIndex,
+            restored = restored,
+        )
+        moveController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedDeleteEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedDeleteEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedDeleteEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        deleteController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedPictureEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedPictureEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedPictureEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        pictureController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSelectedSoundEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SelectedSoundEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SelectedSoundEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        soundController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showManualCaptionEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        appendController?.close()
+        appendController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = ManualCaptionEditorView(this).apply { configureEditorScroll(this) }
+        val controller = ManualCaptionEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            onPickSubtitle = { request ->
+                registerSubtitleImportPicker(request.requestId).launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = subtitleMime(request.format)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+            },
+            onPickSubtitleDestination = { approval ->
+                val requestId = checkNotNull(editor.session.subtitleExportRequestId)
+                registerSubtitleExportPicker(requestId).launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = subtitleMime(approval.format)
+                    putExtra(Intent.EXTRA_TITLE, "${approval.project.name}.${if (approval.format == SubtitleFormat.SRT) "srt" else "vtt"}")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+            },
+            restored = restored,
+        )
+        manualCaptionController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun subtitleMime(format: SubtitleFormat): String =
+        if (format == SubtitleFormat.SRT) "application/x-subrip" else "text/vtt"
+
+    private fun registerSubtitleImportPicker(requestId: String): ActivityResultLauncher<Intent> =
+        subtitleImportLaunchers.getOrPut(requestId) {
+            activityResultRegistry.register("subtitle-import-$requestId", ActivityResultContracts.StartActivityForResult()) { result ->
+                subtitleImportLaunchers.remove(requestId)?.unregister()
+                val request = editor.session.subtitlePicker
+                if (request?.requestId != requestId || editor.session.picker != Picker.SUBTITLE_IMPORT) {
+                    showMessage("An older subtitle picker result was ignored. No read access acquired; pending work is retained.")
+                } else {
+                    attempt("Subtitle import could not resume") {
+                        if (manualCaptionController == null) showManualCaptionEditor(editor.loadSegmentState(request.projectId).project)
+                        manualCaptionController?.completeSubtitlePicker(requestId,
+                            result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }, result.data?.flags ?: 0)
+                    }
+                }
+            }
+        }
+
+    private fun registerSubtitleExportPicker(requestId: String): ActivityResultLauncher<Intent> =
+        subtitleExportLaunchers.getOrPut(requestId) {
+            activityResultRegistry.register("subtitle-export-$requestId", ActivityResultContracts.StartActivityForResult()) { result ->
+                subtitleExportLaunchers.remove(requestId)?.unregister()
+                if (editor.session.subtitleExportRequestId != requestId || editor.session.picker != Picker.SUBTITLE_EXPORT) {
+                    showMessage("An older subtitle destination was ignored. No export was queued; pending approval is retained.")
+                } else {
+                    attempt("Subtitle export could not resume") {
+                        val approval = checkNotNull(editor.session.subtitleApproval)
+                        if (manualCaptionController == null) showManualCaptionEditor(approval.project)
+                        manualCaptionController?.completeSubtitleDestination(requestId,
+                            result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }, result.data?.flags ?: 0)
+                    }
+                }
+            }
+        }
+
+    private fun showSequenceTitleEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SequenceTitleEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SequenceTitleEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            restored = restored,
+        )
+        sequenceTitleController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showSequenceMusicEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        visualInspector = null
+        trimControls = null
+        titleEditor = null
+        audioEditor = null
+        startInput = null
+        endInput = null
+        exportButton = null
+        renderedExportButton = null
+        undoButton = null
+        redoButton = null
+        earlierFrameButton = null
+        laterFrameButton = null
+        sourceStatus = null
+        draftStatus = null
+        rangePreviewStatus = null
+        showingAbout = false
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val widget = SequenceMusicEditorView(this).apply { configureEditorScroll(this) }
+        val controller = SequenceMusicEditorController(
+            this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onBack = { showSegmentEditor(it.project) },
+            onPicker = ::beginSequenceMusicPicker,
+            onRetryAccess = {
+                if (editor.session.musicPicker != null) launchPreparedMusicPicker()
+                else {
+                    editor.runMediaOperation("Checking music access") { owner ->
+                        owner.refreshMusicSelection()
+                        "Music access checked. Review the complete graph before saving."
+                    }
+                }
+            },
+            onDiscardSelection = ::discardMusicSelection,
+            restored = restored,
+        )
+        sequenceMusicController = controller
+        setContentView(widget)
+        controller.start()
+    }
+
+    private fun showGraphicsEditor(project: EditProject, restored: Bundle? = null) {
+        transitionController?.close()
+        transitionController = null
+        mergeController?.close()
+        mergeController = null
+        duplicateController?.close()
+        duplicateController = null
+        trimClipController?.close()
+        trimClipController = null
+        moveController?.close()
+        moveController = null
+        deleteController?.close()
+        deleteController = null
+        sequenceMusicController?.close()
+        sequenceMusicController = null
+        sequenceTitleController?.close()
+        sequenceTitleController = null
+        manualCaptionController?.close()
+        manualCaptionController = null
+        soundController?.close()
+        soundController = null
+        pictureController?.close()
+        pictureController = null
+        graphicsController?.close()
+        graphicsController = null
+        segmentController?.close()
+        segmentController = null
+        clearEditorPreview()
+        audioEditor = null
+        audioDraft = null
+        titleEditor = null
+        titleDraft = null
+        visualInspector = null
+        trimControls = null
+        val state = editor.loadSegmentState(project.id)
+        currentProject = state.project
+        currentEditRevision = state.revision
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val widget = GraphicsEditorView(this)
+        content.addView(widget)
+        addExportStatus(content)
+        val controller = GraphicsEditorController(this, editor, widget, state, editorNativePreviewMutex,
+            onState = {
+                currentProject = it.project
+                currentEditRevision = it.revision
+                historyCursor = it.cursor
+                historySize = it.history.size
+            },
+            onPick = { request ->
+                registerGraphicPicker(request.operationId).launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/png"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+            },
+            onBack = {
+                graphicsController?.close()
+                graphicsController = null
+                showEditor(it.project)
+            },
+            onExport = { accepted ->
+                lifecycleScope.launch {
+                    graphicsController?.awaitPreviewStopped()
+                    editor.runMediaOperation("Planning graphic-layer export") { owner ->
+                        check(owner.loadSegmentState(accepted.project.id) == accepted) { "The saved layers changed. Review again." }
+                        owner.prepareRenderExport(accepted.project, visualRenderProfile(accepted.project))
+                        getString(R.string.editor_ui_render_review_ready)
+                    }
+                }
+            },
+            restored = restored,
+        )
+        graphicsController = controller
+        setContentView(scroll(content))
+        controller.start()
+    }
+
+    private fun registerGraphicPicker(requestId: String): ActivityResultLauncher<Intent> =
+        graphicLaunchers.getOrPut(requestId) {
+            activityResultRegistry.register("graphic-$requestId", ActivityResultContracts.StartActivityForResult()) { result ->
+                val uri = result.data?.data.takeIf { result.resultCode == Activity.RESULT_OK }
+                val flags = result.data?.flags ?: 0
+                graphicLaunchers.remove(requestId)?.unregister()
+                val projectId = editor.session.graphicPicker?.projectId
+                if (projectId == null) {
+                    showMessage("The graphic request is no longer pending. No source was changed.")
+                } else {
+                    attempt("Graphic selection could not resume") {
+                        if (graphicsController == null) showGraphicsEditor(editor.loadSegmentState(projectId).project)
+                        graphicsController?.completePicker(requestId, uri, flags)
+                    }
+                }
+            }
+        }
+
     private fun beginSegmentExportReview(state: ProjectEditState) {
         val controller = segmentController ?: return
-        if (controller.isBusy || editor.session.pendingSegmentSplit != null) {
+        if (controller.isBusy || editor.session.pendingSegmentSplit != null || editor.session.pendingSegmentSpeed != null) {
             showMessage(getString(R.string.segment_finish_other))
             return
         }
@@ -916,6 +2317,62 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshSource(project: EditProject) {
+        if (videoOverlayController != null) {
+            videoOverlayController?.resume()
+            return
+        }
+        if (transitionController != null) {
+            transitionController?.resume()
+            return
+        }
+        if (mergeController != null) {
+            mergeController?.resume()
+            return
+        }
+        if (appendController != null) {
+            appendController?.resume()
+            return
+        }
+        if (trimClipController != null) {
+            trimClipController?.resume()
+            return
+        }
+        if (duplicateController != null) {
+            duplicateController?.resume()
+            return
+        }
+        if (moveController != null) {
+            moveController?.resume()
+            return
+        }
+        if (deleteController != null) {
+            deleteController?.resume()
+            return
+        }
+        if (sequenceMusicController != null) {
+            sequenceMusicController?.resume()
+            return
+        }
+        if (sequenceTitleController != null) {
+            sequenceTitleController?.resume()
+            return
+        }
+        if (manualCaptionController != null) {
+            manualCaptionController?.resume()
+            return
+        }
+        if (soundController != null) {
+            soundController?.resume()
+            return
+        }
+        if (pictureController != null) {
+            pictureController?.resume()
+            return
+        }
+        if (graphicsController != null) {
+            graphicsController?.resume()
+            return
+        }
         if (segmentController != null) {
             segmentController?.resume()
             return
@@ -1028,7 +2485,11 @@ class MainActivity : ComponentActivity() {
         titleDraft?.hasChangesFrom(currentProject?.sequence?.staticTitle) == true
 
     private fun bindTitleEditor() {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         val project = currentProject ?: return
         titleEditor?.bind(TitleEditorUiState(
             editorToken(), project.sequence.staticTitle, project.sequence.durationUs, titleDraft,
@@ -1346,6 +2807,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private fun beginSequenceMusicPicker(purpose: MusicPickerPurpose, slot: Int) {
+        val project = currentProject ?: return
+        val controller = sequenceMusicController ?: return
+        if (controller.isBusy || mutationBusy || editor.isMediaBusy || editor.isExporting ||
+            editor.session.renderApproval != null || editor.session.exportApproval != null ||
+            editor.session.hasSubtitleWork || editor.session.subtitleApproval != null) return
+        editor.runMediaOperation("Opening music picker") { owner ->
+            owner.beginSequenceMusicSelection(project.id, purpose, slot)
+            "Music picker prepared."
+        }
+    }
+
     private fun beginMusicPicker(purpose: MusicPickerPurpose) {
         val project = currentProject ?: return
         if (mutationBusy || editor.isMediaBusy || editor.isExporting || !trimSaved ||
@@ -1355,8 +2828,9 @@ class MainActivity : ComponentActivity() {
         }
         stopAudio()
         audioDraft = audioEditor?.captureRawDraft() ?: audioDraft
+        val slot = audioDraft?.musicSlot ?: audioMusicSlot
         editor.runMediaOperation("Opening music picker") { owner ->
-            owner.beginMusicSelection(project.id, purpose)
+            owner.beginMusicSelection(project.id, purpose, slot)
             "Music picker prepared."
         }
     }
@@ -1384,7 +2858,12 @@ class MainActivity : ComponentActivity() {
         val project = currentProject ?: return
         if (selected.context.projectId != project.id || audioSelectionRequestId == selected.context.requestId) return
         val source = selected.source ?: return
-        val raw = audioDraft ?: EditorAudioDraft.from(editorToken(), project)
+        if (audioDraft != null && audioDraft?.musicSlot != selected.context.slot) {
+            audioSaveMessage = "The pending audio belongs to another lane. The raw proposal was retained without retargeting it."
+            return
+        }
+        audioMusicSlot = selected.context.slot
+        val raw = audioDraft ?: EditorAudioDraft.from(editorToken(), project, audioMusicSlot)
         audioDraft = raw.withMusic(ProjectSource(selected.sourceId, source.uri, source.displayName, source.durationUs),
             selected.trackId, project.sequence.durationUs)
         audioSelectionRequestId = selected.context.requestId
@@ -1415,11 +2894,37 @@ class MainActivity : ComponentActivity() {
         val project = requireNotNull(currentProject)
         return AudioChange(full.clips.filter { (id, value) ->
             project.sequence.clips.single { it.id == id }.audio != value
-        }, full.music)
+        }, full.music, full.overlayAudio, full.secondMusic)
+    }
+
+    private fun selectAudioLane(slot: Int) {
+        if (slot !in 0..1 || slot == audioMusicSlot || mutationBusy || editor.isMediaBusy || editor.isExporting ||
+            editor.session.pendingMusic != null || editor.session.musicPicker != null) return
+        fun switchLane() {
+            stopAudio()
+            cancelAudioReview()
+            audioDraft = null
+            pendingAudio = null
+            audioReview = null
+            audioSaveState = EditorWidgetSaveState.SAVED
+            audioSaveMessage = null
+            audioSelectionRequestId = null
+            audioMusicSlot = slot
+            bindAudioEditor()
+            updateEditorEnabled()
+        }
+        if (!hasAudioDraft()) switchLane()
+        else MaterialAlertDialogBuilder(this).setMessage(R.string.editor_audio_lane_discard)
+            .setNegativeButton(R.string.editor_ui_keep_editing, null)
+            .setPositiveButton(R.string.editor_audio_cancel) { _, _ -> switchLane() }.show()
     }
 
     private fun bindAudioEditor() {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         val project = currentProject ?: return
         val pending = editor.session.pendingMusic?.takeIf { it.context.projectId == project.id }
         val picker = editor.session.musicPicker?.takeIf { it.projectId == project.id }
@@ -1435,8 +2940,10 @@ class MainActivity : ComponentActivity() {
                 !hasVisualDraft() && !hasTitleDraft() && editor.session.relink == null &&
                 (editor.session.picker == null || editor.session.picker == Picker.MUSIC),
             message = audioSaveMessage, receipt = detailedReceipt.takeIf { it.isNotBlank() },
-            analysisSummary = if (audioReview?.change?.music == MusicEdit.Remove)
-                "Music removal only. Saved source sound, canvas and title stay unchanged; decoding is not required."
+            analysisSummary = if (audioReview?.change?.let {
+                    it.music == MusicEdit.Remove || it.secondMusic == MusicEdit.Remove
+                } == true)
+                "Selected imported audio lane removal only. The other sound lanes, canvas and text stay unchanged."
                 else analysis?.let {
                 (if (it.hasClipping) "Clipping detected. Saving is allowed; Listen and Export are blocked.\n" else "") +
                     (peakText?.takeIf { text -> text.isNotBlank() } ?: "No active audio · the mix is silent.")
@@ -1450,6 +2957,7 @@ class MainActivity : ComponentActivity() {
                 picker != null && pending == null -> "A music document selection is pending. Return to it or discard the selection."
                 else -> null
             },
+            musicSlot = audioMusicSlot,
             sourceDescription = project.sourceDisplayName + when {
                 !sourceAvailable -> "\nSource access/format is checking or unavailable. Saved settings are kept."
                 currentRenderPlan?.sources?.firstOrNull { it.sourceId == project.sequence.clips.single().sourceId }?.audioChannels == 0 ->
@@ -1697,14 +3205,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun restoreAudioDraft(saved: Bundle?, accepted: ProjectEditState) {
+        audioMusicSlot = saved?.getInt("audioMusicSlot", 0)
+            ?: editor.session.pendingMusic?.context?.slot ?: editor.session.musicPicker?.slot ?: 0
         audioSaveMessage = saved?.getString("audioMessage")
         saved?.getBundle("audioRaw")?.let { raw ->
             currentEditRevision = accepted.revision
             runCatching {
                 audioDraft = EditorAudioDraft.restore(raw, editorToken())
+                require(audioDraft?.musicSlot == audioMusicSlot) { "Recovered raw audio belongs to another lane." }
                 audioSelectionRequestId = saved.getString("audioSelectionRequest")
                 saved.getString("audioOperation")?.let { operationId ->
-                    val change = AudioProjectJson.decodeChange(JSONObject(requireNotNull(saved.getString("audioChange"))))
+                    val json = JSONObject(requireNotNull(saved.getString("audioChange")))
+                    val change = if (json.has("base")) FourLaneAudioProjectJson.decodeChange(json)
+                        else AudioProjectJson.decodeChange(json)
                     val pending = PendingAudio(saved.getLong("audioExpectedRevision"), operationId, change)
                     if (accepted.lastOperation?.let {
                         it.operationId == pending.operationId && it.expectedRevision == pending.expectedRevision &&
@@ -1737,7 +3250,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun bindTrim(rawStart: String? = null, rawEnd: String? = null, recoverRaw: Boolean = false) {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         val project = currentProject ?: return
         val candidate = pendingTrimCandidate?.takeIf {
             it.startUs >= 0 && it.startUs < it.endUs && it.endUs <= project.sourceDurationUs
@@ -1755,7 +3272,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun bindVisualInspector(recoverRaw: Boolean = false) {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         val project = currentProject ?: return
         val base = acceptedVisualUi ?: VisualInspectorUiState(
             editorToken(), project.sequence.canvas ?: CanvasVisual(), project.sequence.clips.single().visual,
@@ -1774,7 +3295,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hasVisualDraft(): Boolean {
-        if (segmentController != null) return false
+        if (videoOverlayController != null) return false
+        if (transitionController != null) return false
+        if (mergeController != null) return false
+        if (sequenceMusicController != null) return false
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return false
         val draft = visualDraft
         val project = currentProject ?: return false
         return visualRaw.isNotEmpty() || pendingVisual != null ||
@@ -1784,6 +3309,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateEditorEnabled() {
+        bindOutputDelivery()
+        videoOverlayController?.let { it.updateEnabled(); return }
+        transitionController?.let { it.updateEnabled(); return }
+        mergeController?.let { it.updateEnabled(); return }
+        appendController?.let { it.updateEnabled(); return }
+        sequenceMusicController?.let { it.updateEnabled(); return }
+        sequenceTitleController?.let { it.updateEnabled(); return }
+        manualCaptionController?.let { it.updateEnabled(); return }
+        moveController?.let { it.updateEnabled(); return }
+        trimClipController?.let { it.updateEnabled(); return }
+        duplicateController?.let { it.updateEnabled(); return }
+        deleteController?.let { it.updateEnabled(); return }
+        soundController?.let { it.updateEnabled(); return }
+        pictureController?.let { it.updateEnabled(); return }
+        graphicsController?.let { it.updateEnabled(); return }
         segmentController?.let { it.updateEnabled(); return }
         val project = currentProject ?: return
         val available = sourceAvailable && trimSaved && !hasVisualDraft() && !hasTitleDraft() && !hasAudioDraft() && !mutationBusy &&
@@ -1911,7 +3451,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun previewAction() {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         if (hasAudioDraft() || currentProject?.hasAudioEdits == true) {
             audioDraft = audioEditor?.captureRawDraft() ?: audioDraft
             if (audioReviewMatches() && audioReview?.canAudition == true) listenReviewedAudio()
@@ -1941,7 +3485,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestComposedFrame(frameIndex: Int? = null, audioStillPlan: SequenceRenderPlan? = null) {
-        if (segmentController != null) return
+        if (videoOverlayController != null) return
+        if (transitionController != null) return
+        if (mergeController != null) return
+        if (sequenceMusicController != null) return
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return
         val project = currentProject ?: return
         val plan = audioStillPlan ?: currentRenderPlan ?: return
         if (audioStillPlan != null &&
@@ -2027,6 +3575,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun clearEditorPreview() {
+        videoOverlayController?.close()
+        videoOverlayController = null
         stopAudio()
         cancelAudioReview()
         cancelTitleReview()
@@ -2193,8 +3743,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun acceptEditedState(accepted: ProjectEditState, numericRawStart: String?, numericRawEnd: String?) {
-        if (!accepted.project.supportsSingleClipWorkflow ||
-            editor.session.pendingSegmentSplit?.projectId == accepted.project.id) {
+        if (accepted.project.keepsSegmentEditorContext(segmentContextProjectId) ||
+            editor.session.pendingSegmentSplit?.projectId == accepted.project.id ||
+            editor.session.pendingSegmentSpeed?.projectId == accepted.project.id) {
             exportReview?.dismiss()
             exportReview = null
             showSegmentEditor(accepted.project)
@@ -2252,7 +3803,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requireSavedEditor(allowAudioDraft: Boolean = false): EditProject? {
-        if (segmentController != null) return null
+        if (videoOverlayController != null || editor.session.hasVideoOverlayWork) return null
+        if (transitionController != null) return null
+        if (mergeController != null) return null
+        if (sequenceMusicController != null) return null
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return null
         if (mutationBusy || editor.isMediaBusy || editor.isExporting || hasVisualDraft() || hasTitleDraft() ||
             (!allowAudioDraft && hasAudioDraft())) {
             showMessage(getString(R.string.editor_title_finish_changes))
@@ -2297,7 +3852,27 @@ class MainActivity : ComponentActivity() {
             }.show()
     }
 
-    private fun captureEditorBundle(): Bundle {
+    private fun captureEditorBundle(): Bundle = captureEditorContentBundle().apply {
+        segmentContextProjectId?.let { putString("segmentContextProjectId", it) }
+        putBundle("outputDeliveryUi", editor.outputDelivery.capture())
+        putBundle("galleryDeliveryUi", editor.galleryDelivery.capture())
+    }
+
+    private fun captureEditorContentBundle(): Bundle {
+        videoOverlayController?.let { return it.capture() }
+        transitionController?.let { return it.capture() }
+        mergeController?.let { return it.capture() }
+        appendController?.let { return it.capture() }
+        moveController?.let { return it.capture() }
+        trimClipController?.let { return it.capture() }
+        duplicateController?.let { return it.capture() }
+        deleteController?.let { return it.capture() }
+        sequenceMusicController?.let { return it.capture() }
+        sequenceTitleController?.let { return it.capture() }
+        manualCaptionController?.let { return it.capture() }
+        soundController?.let { return it.capture() }
+        pictureController?.let { return it.capture() }
+        graphicsController?.let { return it.capture() }
         segmentController?.let { controller ->
             return controller.capture().apply {
                 putString("editorProjectId", currentProject?.id)
@@ -2334,7 +3909,7 @@ class MainActivity : ComponentActivity() {
         pendingTrim?.let {
             putLong("pendingTrimRevision", it.expectedRevision)
             putString("pendingTrimOperation", it.operationId)
-            putString("pendingTrimProject", AudioProjectJson.encodeObject(it.action.project).toString())
+            putString("pendingTrimProject", FourLaneAudioProjectJson.encodeObject(it.action.project).toString())
             putString("pendingTrimEndpoint", pendingTrimCandidate?.endpoint?.name ?: TrimEndpoint.START.name)
         }
         pendingVisual?.let {
@@ -2374,11 +3949,12 @@ class MainActivity : ComponentActivity() {
             putBundle("audioRaw", bundle)
         }
         putString("audioSelectionRequest", audioSelectionRequestId)
+        putInt("audioMusicSlot", audioMusicSlot)
         putString("audioMessage", audioSaveMessage)
         pendingAudio?.let {
             putLong("audioExpectedRevision", it.expectedRevision)
             putString("audioOperation", it.operationId)
-            putString("audioChange", AudioProjectJson.change(it.change).toString())
+            putString("audioChange", FourLaneAudioProjectJson.change(it.change).toString())
         }
         }
     }
@@ -2402,7 +3978,7 @@ class MainActivity : ComponentActivity() {
         }
         saved.getString("pendingTrimProject")?.let { json ->
             runCatching {
-                val replacement = AudioProjectJson.decode(JSONObject(json))
+                val replacement = FourLaneAudioProjectJson.decode(JSONObject(json))
                 val pending = PendingTrim(saved.getLong("pendingTrimRevision"),
                     requireNotNull(saved.getString("pendingTrimOperation")), EditAction.ReplaceProject(replacement, EditKind.TRIM))
                 val receipt = accepted.lastOperation
@@ -2454,6 +4030,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun reviewPendingExport() {
+        if (videoOverlayController != null || editor.session.hasVideoOverlayWork) return
+        if (transitionController != null) return
+        if (editor.session.subtitleApproval != null) {
+            if (manualCaptionController == null) showManualCaptionEditor(editor.session.subtitleApproval!!.project)
+            return
+        }
+        if (manualCaptionController != null) return
+        if (mergeController != null) return
+        if (appendController != null || editor.session.hasVideoAppendWork) return
         if (editor.session.renderApproval != null && editor.session.exportApproval == null) {
             reviewPendingRenderExport()
             return
@@ -2492,6 +4077,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun beginExportReview(render: Boolean) {
+        if (videoOverlayController != null || editor.session.hasVideoOverlayWork) {
+            showMessage(getString(R.string.segment_finish_other)); return
+        }
+        if (transitionController != null) { showMessage(getString(R.string.segment_finish_other)); return }
+        if (mergeController != null) { showMessage(getString(R.string.segment_finish_other)); return }
+        if (sequenceMusicController != null) { showMessage(getString(R.string.segment_finish_other)); return }
+        if (appendController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) { showMessage(getString(R.string.segment_finish_other)); return }
+        if (graphicsController != null) { showMessage(getString(R.string.segment_finish_other)); return }
         segmentController?.let {
             showMessage(getString(R.string.segment_finish_other))
             return
@@ -2524,6 +4117,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun reviewPendingRenderExport() {
+        if (videoOverlayController != null || editor.session.hasVideoOverlayWork) return
+        if (transitionController != null) return
+        if (manualCaptionController != null) return
+        if (mergeController != null) return
+        if (appendController != null || editor.session.hasVideoAppendWork) return
         val approval = editor.session.renderApproval ?: return
         if (exportReview?.isShowing == true || isFinishing || editor.isExporting || editor.session.picker != null ||
             editor.session.relink != null || currentProject?.id != approval.project.id) return
@@ -2539,9 +4137,15 @@ class MainActivity : ComponentActivity() {
             }
             .setPositiveButton("Confirm and choose destination") { _, _ ->
                 attempt("Could not confirm rendered export") {
-                    val saved = if (segmentController != null) {
-                        check(!segmentController!!.isBusy && editor.session.pendingSegmentSplit == null) {
-                            "Finish the pending split before confirming rendered export."
+                    val saved = if (graphicsController != null) {
+                        check(!graphicsController!!.isBusy && !editor.session.hasGraphicWork) {
+                            "Finish the graphic proposal before confirming export."
+                        }
+                        editor.loadSegmentState(approval.project.id).project
+                    } else if (segmentController != null) {
+                        check(!segmentController!!.isBusy && editor.session.pendingSegmentSplit == null &&
+                            editor.session.pendingSegmentSpeed == null) {
+                            "Finish the pending segment edit before confirming rendered export."
                         }
                         editor.loadSegmentState(approval.project.id).project
                     } else requireSavedEditor() ?: error("Correct unsaved changes before confirming export.")
@@ -2745,7 +4349,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveTrim(): EditProject? {
-        if (segmentController != null) return null
+        if (videoOverlayController != null || editor.session.hasVideoOverlayWork) return null
+        if (transitionController != null) return null
+        if (mergeController != null) return null
+        if (sequenceMusicController != null) return null
+        if (appendController != null || segmentController != null || graphicsController != null || trimClipController != null || duplicateController != null || moveController != null || deleteController != null || pictureController != null || soundController != null || sequenceTitleController != null || manualCaptionController != null) return null
         val project = currentProject ?: return null
         return try {
             check(!mutationBusy && !hasVisualDraft() && !hasTitleDraft()) { getString(R.string.editor_title_finish_changes) }
@@ -2797,6 +4405,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun leaveEditor() {
+        videoOverlayController?.let { it.leave(); return }
+        transitionController?.let { it.leave(); return }
+        mergeController?.let { it.leave(); return }
+        appendController?.let { it.leave(); return }
+        sequenceMusicController?.let { it.leave(); return }
+        sequenceTitleController?.let { it.leave(); return }
+        manualCaptionController?.let { it.leave(); return }
+        moveController?.let { it.leave(); return }
+        trimClipController?.let { it.leave(); return }
+        duplicateController?.let { it.leave(); return }
+        deleteController?.let { it.leave(); return }
+        soundController?.let { it.leave(); return }
+        pictureController?.let { it.leave(); return }
+        graphicsController?.let { it.leave(); return }
         segmentController?.let { it.leave(); return }
         stopAudio()
         if (mutationBusy || editor.isMediaBusy) {
@@ -2836,6 +4458,39 @@ class MainActivity : ComponentActivity() {
         updateExportMascot()
         exportStatus = text(editor.status.value.ifBlank { getString(R.string.export_idle) }, 14f)
             .also { it.id = R.id.export_status; statusContent.addView(it) }
+        val tray = OutputDeliveryTrayView(this).apply {
+            onShare = {
+                editor.outputDelivery.share(
+                    canLaunch = {
+                        canShareOutput() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                            isAttachedToWindow && !isDestroyed
+                    },
+                    launchChooser = { intent -> startActivity(intent) },
+                )
+            }
+            onCancel = { editor.outputDelivery.cancelPreparation() }
+            onRetry = { editor.outputDelivery.retryReading() }
+            onGallerySave = {
+                editor.galleryDelivery.save {
+                    canSaveGallery() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                        isAttachedToWindow && !isDestroyed
+                }
+            }
+            onGalleryCancel = { editor.galleryDelivery.cancel() }
+            onGalleryRetry = {
+                editor.galleryDelivery.retry {
+                    canSaveGallery() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                        isAttachedToWindow && !isDestroyed
+                }
+            }
+        }
+        deliveryTray = tray
+        statusContent.addView(tray)
+        tray.viewTreeObserver.addOnPreDrawListener {
+            if (tray.isAttachedToWindow) bindOutputDelivery()
+            true
+        }
+        bindOutputDelivery()
         statusContent.addView(button("Cancel export") {
             attempt("Could not request cancellation") {
                 if (!editor.cancelExport()) showMessage("No active export to cancel.")
@@ -2848,6 +4503,33 @@ class MainActivity : ComponentActivity() {
             })
         }
         content.addView(card(statusContent))
+    }
+
+    private fun canShareOutput(): Boolean {
+        return !editor.galleryDelivery.isBusy && canDeliverCompletedOutput()
+    }
+
+    private fun canSaveGallery(): Boolean {
+        return !editor.outputDelivery.state.value.working && canDeliverCompletedOutput()
+    }
+
+    private fun canDeliverCompletedOutput(): Boolean {
+        val session = editor.session
+        return !editor.exportJobs.isBusy && !editor.isMediaBusy && !mutationBusy &&
+            !editorNativePreviewMutex.isLocked && nativePreviewJob?.isActive != true &&
+            segmentController?.isBusy != true && !audioAuditionPlaying &&
+            session.picker == null && session.relink == null && session.musicPicker == null && session.pendingMusic == null &&
+            session.pendingSegmentSplit == null && session.pendingSegmentSpeed == null &&
+            !session.hasGraphicWork && !session.hasVideoAppendWork && !session.hasVideoOverlayWork &&
+            !session.hasSubtitleWork && session.exportApproval == null && session.renderApproval == null &&
+            session.subtitleApproval == null
+    }
+
+    private fun bindOutputDelivery() {
+        deliveryTray?.bind(
+            editor.outputDelivery.state.value, !canShareOutput(),
+            editor.galleryDelivery.state.value, !canSaveGallery(),
+        )
     }
 
     private fun updateExportMascot() {
@@ -2942,16 +4624,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scroll(content: LinearLayout) = ScrollView(this).apply {
-        isFillViewport = true
-        setBackgroundColor(getColor(R.color.corto_background))
-        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+        configureEditorScroll(this)
+        addView(content)
+    }
+
+    private fun configureEditorScroll(scroll: ScrollView) {
+        scroll.isFillViewport = true
+        scroll.setBackgroundColor(getColor(R.color.corto_background))
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
             val safe = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
             )
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
         }
-        addView(content)
     }
     private fun text(value: String, sizeSp: Float) = MaterialTextView(this).apply {
         text = value
@@ -2999,7 +4685,7 @@ class MainActivity : ComponentActivity() {
         false
     }
 
-    internal fun editorUiDiagnostics(): String = segmentController?.diagnostics() ?: listOfNotNull(
+    internal fun editorUiDiagnostics(): String = videoOverlayController?.diagnostics() ?: transitionController?.diagnostics() ?: manualCaptionController?.diagnostics() ?: mergeController?.diagnostics() ?: appendController?.diagnostics() ?: trimClipController?.diagnostics() ?: duplicateController?.diagnostics() ?: moveController?.diagnostics() ?: deleteController?.diagnostics() ?: sequenceMusicController?.diagnostics() ?: sequenceTitleController?.diagnostics() ?: soundController?.diagnostics() ?: pictureController?.diagnostics() ?: graphicsController?.diagnostics() ?: segmentController?.diagnostics() ?: listOfNotNull(
         lastEditorUiFailure,
         editor.recoveryError,
         sourceStatus?.text?.toString()?.takeIf { it.isNotBlank() },

@@ -22,6 +22,9 @@ import java.util.Arrays;
 public class FixtureMediaProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri uri) {
+        if (uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".srt")) return "application/x-subrip";
+        if (uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".vtt")) return "text/vtt";
+        if (uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".png")) return "image/png";
         return uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".m4a") ? "audio/mp4" : "video/mp4";
     }
     @Override public Uri canonicalize(Uri uri) {
@@ -132,8 +135,14 @@ public class FixtureMediaProvider extends ContentProvider {
 
     private static boolean isRenderFixture(String name) {
         return name != null && (name.matches("render-[ab](-r(90|180|270))?(-(mono|stereo))?(-unlabelled)?\\.mp4")
+                || name.matches("render-graphic-[123]\\.png")
                 || name.matches("render-music-(mono|stereo)\\.m4a")
                 || "render-f35-music-stereo.m4a".equals(name)
+                || "render-f35-second-stereo.m4a".equals(name)
+                || "render-speed-aligned-stereo.mp4".equals(name)
+                || "render-picture.mp4".equals(name)
+                || "caption-input.srt".equals(name)
+                || "caption-input.vtt".equals(name)
                 || "render-envelope-a.mp4".equals(name)
                 || "render-envelope-b.mp4".equals(name)
                 || "render-envelope-music.m4a".equals(name));

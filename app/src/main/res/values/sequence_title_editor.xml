@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="sequence_title_entry" type="id" />
+    <item name="sequence_title_editor" type="id" />
+    <item name="sequence_title_image" type="id" />
+    <item name="sequence_title_status" type="id" />
+    <item name="sequence_title_frame" type="id" />
+    <item name="sequence_title_back" type="id" />
+    <item name="sequence_title_undo" type="id" />
+    <item name="sequence_title_redo" type="id" />
+    <string name="sequence_title_entry">Project title</string>
+    <string name="sequence_title_heading">Project title</string>
+    <string name="sequence_title_help">One manual static title on the global project clock, not linked to the selected segment. All clips, speed, source sound, PNG layers and music stay unchanged. Review shows the complete native graph; export is back in Segments.</string>
+    <string name="sequence_title_still">Native whole-project still with project title</string>
+    <string name="sequence_title_frame">Native full-graph frame %1$d · project %2$s s · source %3$s s</string>
+    <string name="sequence_title_candidate_frame">Reviewed project-title candidate · frame %1$d · project %2$s s · source %3$s s</string>
+    <string name="sequence_title_back">Back to segments</string>
+    <string name="sequence_title_draft">Project-title proposal is not saved. Review a native still, then Apply.</string>
+    <string name="sequence_title_saved">Project title saved locally. All segment content and selection retained.</string>
+    <string name="sequence_title_working">Reviewing or saving the project title…</string>
+    <string name="sequence_title_pending">Apply acknowledgement is uncertain. Retry the exact project-title operation before changing it.</string>
+    <string name="sequence_title_failure">Project-title proposal retained, not acknowledged: %1$s</string>
+    <string name="sequence_title_stale">Project revision or selection changed. The raw title is retained; discard explicitly to reload.</string>
+    <string name="sequence_title_restore_failed">Project-title recovery needs explicit Discard: %1$s</string>
+    <string name="sequence_title_discard_question">Discard the unaccepted project-title proposal and reload the saved project? An already saved Apply is not undone.</string>
+    <string name="sequence_title_unavailable">Native full-graph still unavailable: %1$s. No content was omitted; Apply remains disabled.</string>
+    <string name="sequence_title_remove">Project-title removal proposed. Review the full graph without the title, then Apply. The canvas is retained.</string>
+</resources>

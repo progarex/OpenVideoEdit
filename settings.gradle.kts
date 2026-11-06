@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "OpenVideoEdit"
 include(":app")
+// Corto Studio: the single-screen Compose editor, layered as domain -> data/media -> studio (UI).
+include(":studio-domain", ":studio-data", ":studio-media", ":studio")

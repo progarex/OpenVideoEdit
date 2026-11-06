@@ -68,6 +68,7 @@ internal fun titleProject(before: EditProject, change: TitleChange): EditProject
     }
     return before.copy(sequence = EditSequence(
         sequence.id, sequence.sources, sequence.clips, canvas, change.title?.canonical(), sequence.musicTrack,
+        sequence.graphicAssets, sequence.graphicOverlays, sequence.captionTrack, sequence.crossDissolve, sequence.videoOverlay, sequence.secondMusicTrack,
     ))
 }
 

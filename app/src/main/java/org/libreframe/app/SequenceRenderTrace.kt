@@ -110,7 +110,7 @@ internal class SequenceRenderTrace(
         }
         val lengths = entries.associateWith { Files.size(it.toPath()) }
         val sourceBytes = entries.filter { it.name.endsWith(".partial") ||
-            it.name.endsWith(".mp4") && it.name != "encoded.mp4" }.sumOf { lengths.getValue(it) }
+            it.name.endsWith(".png") || it.name.endsWith(".mp4") && it.name != "encoded.mp4" }.sumOf { lengths.getValue(it) }
         val workspaceBytes = lengths.values.sum()
         val stageBytes = entries.singleOrNull { it.name == "encoded.mp4" }?.let(lengths::getValue) ?: 0L
         synchronized(lock) {
@@ -126,7 +126,8 @@ internal class SequenceRenderTrace(
 
     companion object {
         private val RESOURCE_KEYS = listOf("session", "originalDescriptor", "pcmDecoder", "pcmExtractor",
-            "engineOwner", "auditionTrack", "auditionInput", "workspaceFile", "destinationDescriptor")
+            "engineOwner", "auditionTrack", "auditionInput", "workspaceFile", "destinationDescriptor",
+            "titleBitmap", "captionBitmap", "titleTexture", "captionTexture")
         private val attachments = mutableMapOf<String, SequenceRenderTrace>()
 
         fun attach(jobId: String, trace: SequenceRenderTrace): Closeable {

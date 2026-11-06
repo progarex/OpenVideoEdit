@@ -1,0 +1,55 @@
+<resources>
+    <item name="sequence_video_overlay" type="id" />
+    <item name="video_overlay_editor" type="id" />
+    <item name="video_overlay_add" type="id" />
+    <item name="video_overlay_review" type="id" />
+    <item name="video_overlay_apply" type="id" />
+    <item name="video_overlay_remove" type="id" />
+    <item name="video_overlay_back" type="id" />
+    <item name="video_overlay_image" type="id" />
+    <item name="video_overlay_interval" type="id" />
+    <item name="video_overlay_source_controls" type="id" />
+    <item name="video_overlay_placement" type="id" />
+    <item name="video_overlay_x" type="id" />
+    <item name="video_overlay_y" type="id" />
+    <item name="video_overlay_size" type="id" />
+    <item name="video_overlay_opacity" type="id" />
+    <item name="video_overlay_visible" type="id" />
+    <item name="video_overlay_summary" type="id" />
+    <item name="video_overlay_layer" type="id" />
+    <item name="video_overlay_status" type="id" />
+    <item name="video_overlay_frame" type="id" />
+    <item name="video_overlay_audio_muted" type="id" />
+    <item name="video_overlay_audio_unmuted" type="id" />
+    <item name="video_overlay_audio_gain" type="id" />
+    <item name="video_overlay_audio_exact" type="id" />
+    <item name="video_overlay_audio_gain_exact" type="id" />
+    <item name="video_overlay_audio_status" type="id" />
+    <string name="video_overlay_heading">Video overlay · PiP</string>
+    <string name="video_overlay_policy">One to ten NORMAL base clips from up to two base originals + one independently timed NORMAL video overlay · upright 16:9 SDR 720p30. An optional fixed 0.2 s cross-dissolve is preserved; source sound keeps its hard cut, without audio overlap.\nPiP source sound starts muted. Base sound and both imported audio lanes keep their saved mix.\nProject duration unchanged. Keep the entire overlay box inside the canvas; no hidden crop or automatic trim.</string>
+    <string name="video_overlay_resource_profile">Multi-clip PiP, with or without a dissolve, uses up to three independent video decoder roles and one encoder at the current 720p30 profile. PiP keeps its own source clock even when reusing a base original. Four media originals plus three PNGs, with unchanged byte and duration limits; a third video original plus two music originals exceeds capacity. Native review checks the complete graph: no preview-only effect or silent fallback.</string>
+    <string name="video_overlay_audio_heading">PiP source sound</string>
+    <string name="video_overlay_audio_muted">PiP source sound: Muted</string>
+    <string name="video_overlay_audio_unmuted">Use source sound</string>
+    <string name="video_overlay_audio_gain">PiP source gain (dB)</string>
+    <string name="video_overlay_audio_checking">Checking source audio. PiP sound stays muted until compatible audio is confirmed.</string>
+    <string name="video_overlay_audio_unsupported">No supported PiP source audio. Use source sound is unavailable: this profile requires one AAC-LC track at 48 kHz, mono or stereo. No audio was invented or substituted.</string>
+    <string name="video_overlay_audio_policy">PiP audio follows its source trim and project placement. Review measures the whole mix; no automatic limiter or ducking.</string>
+    <string name="video_overlay_preview">Complete project native video overlay review, centered fit</string>
+    <string name="video_overlay_add">Add video overlay…</string>
+    <string name="video_overlay_review">Review native frame</string>
+    <string name="video_overlay_retry">Retry exact proposal</string>
+    <string name="video_overlay_apply">Apply reviewed overlay</string>
+    <string name="video_overlay_apply_removal">Apply reviewed removal</string>
+    <string name="video_overlay_remove">Remove video overlay</string>
+    <string name="video_overlay_back">Back to project</string>
+    <string name="video_overlay_placement">Project placement</string>
+    <string name="video_overlay_x">Horizontal center</string>
+    <string name="video_overlay_y">Vertical center</string>
+    <string name="video_overlay_size">Size · same width/height fraction</string>
+    <string name="video_overlay_opacity">Opacity</string>
+    <string name="video_overlay_position">Position · 3 × 3</string>
+    <string name="video_overlay_visible">Video overlay visible</string>
+    <string name="video_overlay_draft">Unaccepted proposal. Check the source passport, trim, placement and native frame before Apply.</string>
+    <string name="video_overlay_no_frame">No current native review. Nothing new accepted.</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <item name="sequence_music_entry" type="id" />
+    <item name="sequence_music_editor" type="id" />
+    <item name="sequence_music_image" type="id" />
+    <item name="sequence_music_status" type="id" />
+    <item name="sequence_music_frame" type="id" />
+    <item name="sequence_music_back" type="id" />
+    <item name="sequence_music_undo" type="id" />
+    <item name="sequence_music_redo" type="id" />
+    <item name="sequence_music_presentation" type="id" />
+    <item name="sequence_music_discard" type="id" />
+    <string name="sequence_music_entry">Project music</string>
+    <string name="sequence_music_help">Two independent imported audio lanes. Select Music 1 or Music 2; only that lane changes. Placement and fades use project time, not source time. Base and PiP source sound, pictures, graphics and text stay unchanged. Listen plays all four sound lanes over a still.</string>
+    <string name="sequence_music_still">Complete project native still. Listen plays the reviewed full-graph mix over this still; this is not moving video.</string>
+    <string name="sequence_music_back">Back to segments and export</string>
+    <string name="sequence_music_saved">Project music saved locally as one undoable edit.</string>
+    <string name="sequence_music_draft">Project music is not saved. Review the complete graph, then Apply.</string>
+    <string name="sequence_music_working">Reviewing project music and the complete native graph…</string>
+    <string name="sequence_music_stale">The revision or selection changed. The original music proposal is retained, not rebased.</string>
+    <string name="sequence_music_pending">Submitted music operation retained. Retry the exact operation to reconcile its saved receipt.</string>
+    <string name="sequence_music_failure">Project music proposal retained: %1$s</string>
+    <string name="sequence_music_restore_failed">Project music recovery needs attention: %1$s. The original recovery payload is retained until explicitly discarded.</string>
+    <string name="sequence_music_discard_question">Discard the unaccepted project-music inputs and pending selection? Saved edits and provider originals stay unchanged.</string>
+    <string name="sequence_music_frame">Native full-graph still · frame %1$d · project %2$s s · source %3$s s</string>
+    <string name="sequence_music_access">Music access needs checking. Retry access or discard the pending selection.</string>
+    <string name="sequence_music_picker_pending">Music document selection is pending. Finish or cancel the document picker before reviewing.</string>
+</resources>

@@ -141,7 +141,7 @@ class StaticTitleRecoveryTest {
         val accepted = store.commitTitle(store.reviewTitle(project.id, 1, "title", TitleChange(title(), CanvasVisual())))
         assertArrayEquals(original, File(file().parentFile, "${file().name}.v5").readBytes())
         assertEquals(ProjectEditStateJson.VERSION.toLong(), JSONObject(file().readText()).longValue("schemaVersion"))
-        assertEquals(6L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
+        assertEquals(7L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
         assertEquals(accepted, ProjectStore(context).readEditState(project.id))
         val undone = store.commit(project.id, accepted.revision, "undo-title", EditAction.Undo)
         assertNull(ProjectStore(context).readEditState(project.id)!!.project.sequence.staticTitle)
@@ -204,7 +204,11 @@ class StaticTitleRecoveryTest {
             json.getJSONObject("sequence").remove("staticTitle")
             json.getJSONObject("sequence").remove("musicTrack")
             val audioClips = json.getJSONObject("sequence").getJSONArray("clips")
-            repeat(audioClips.length()) { audioClips.getJSONObject(it).remove("audio") }
+            repeat(audioClips.length()) {
+                audioClips.getJSONObject(it).remove("audio")
+                audioClips.getJSONObject(it).remove("speedNumerator")
+                audioClips.getJSONObject(it).remove("speedDenominator")
+            }
             if (version == 4) {
                 json.getJSONObject("sequence").remove("canvas")
                 val clips = json.getJSONObject("sequence").getJSONArray("clips")

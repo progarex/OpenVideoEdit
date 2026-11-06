@@ -1,0 +1,26 @@
+<resources>
+    <item name="segment_timeline" type="id" />
+    <item name="segment_timeline_summary" type="id" />
+    <item name="segment_timeline_zoom_in" type="id" />
+    <item name="segment_timeline_zoom_out" type="id" />
+    <item name="segment_timeline_pan_earlier" type="id" />
+    <item name="segment_timeline_pan_later" type="id" />
+    <item name="segment_timeline_time_input" type="id" />
+    <item name="segment_timeline_go" type="id" />
+    <string name="timeline_heading">Project timeline</string>
+    <string name="timeline_zoom_in">Zoom in</string>
+    <string name="timeline_zoom_out">Zoom out</string>
+    <string name="timeline_pan_earlier">Scroll earlier</string>
+    <string name="timeline_pan_later">Scroll later</string>
+    <string name="timeline_help">Drag the ruler or clips, then release to show a frame. Zoom stays anchored to the playhead. Scrolling changes only the visible range. The segment list and numeric controls are alternatives.</string>
+    <string name="timeline_window">Visible: %1$s–%2$s s of %3$s s</string>
+    <string name="timeline_proposed">Requested: %1$s s · not yet shown</string>
+    <string name="timeline_shown">Shown: frame %1$d · %2$s s</string>
+    <string name="timeline_unavailable">Frame seeking is unavailable until the bounded project and original sources have been checked.</string>
+    <string name="timeline_accessibility">Project timeline. %1$s. %2$s. Swipe to adjust the requested project position, or choose a source-labelled segment.</string>
+    <string name="timeline_clip">Segment %1$d · %2$s · project %3$s–%4$s s</string>
+    <string name="timeline_clip_short">%1$d · %2$s</string>
+    <string name="timeline_go_label">Go to project time (microseconds)</string>
+    <string name="timeline_go">Go to project time</string>
+    <string name="timeline_go_help">Enter a time before the project end. Go requests the containing scheduled frame; exact shown time appears only after native presentation.</string>
+</resources>

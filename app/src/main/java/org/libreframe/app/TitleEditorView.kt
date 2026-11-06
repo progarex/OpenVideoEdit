@@ -263,12 +263,13 @@ internal class TitleTextInput(
     }
 }
 
-internal class TitleEditorView(context: Context) : LinearLayout(context) {
+internal class TitleEditorView(context: Context, private val projectClock: Boolean = false,
+                               private val manualCaptions: Boolean = false) : LinearLayout(context) {
     private val add = context.editorButton(context.getString(R.string.editor_title_add))
     private val body = LinearLayout(context).apply { orientation = VERTICAL }
-    val textInput = TitleTextInput(context)
+    val textInput = TitleTextInput(context, maximumUnits = if (manualCaptions) 4096 else TitleRawLimit.UTF16_UNITS)
     private val textField = TextInputLayout(context).apply {
-        hint = context.getString(R.string.editor_title_text)
+        hint = context.getString(if (manualCaptions) R.string.caption_text_label else R.string.editor_title_text)
         boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
         val radius = context.editorDp(12).toFloat()
         setBoxCornerRadii(radius, radius, radius, radius)
@@ -289,7 +290,8 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
     private val colors = listOf(0xffffff to R.string.editor_ui_white, 0x000000 to R.string.editor_ui_black,
         0x1f1a33 to R.string.editor_ui_ink, 0xfff4e6 to R.string.editor_ui_cream,
         0xff5b3a to R.string.editor_ui_coral, 0xffc93c to R.string.editor_ui_sun)
-    private val color = EditorChoiceField(context, R.id.editor_title_color, context.getString(R.string.editor_title_color),
+    private val color = EditorChoiceField(context, R.id.editor_title_color, context.getString(
+        if (manualCaptions) R.string.caption_color else R.string.editor_title_color),
         colors.map { (rgb, name) -> context.getString(R.string.editor_ui_swatch_label, context.getString(name), rgb) }) { index ->
         edit { it.copy(rgb = colors[index].first) }
     }
@@ -320,7 +322,9 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
     init {
         id = R.id.editor_title
         editorSurface()
-        addView(context.editorText(context.getString(R.string.editor_title_heading), heading = true))
+        addView(context.editorText(context.getString(if (manualCaptions) R.string.caption_selected
+            else if (projectClock) R.string.sequence_title_heading
+            else R.string.editor_title_heading), heading = true))
         add.id = R.id.editor_title_add
         add.setOnClickListener {
             val current = state ?: return@setOnClickListener
@@ -331,11 +335,11 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
         }
         addView(add)
         addView(body)
-        body.addView(context.editorText(context.getString(R.string.editor_title_help)))
+        body.addView(context.editorText(context.getString(if (manualCaptions) R.string.caption_text_help else R.string.editor_title_help)))
         body.addView(textField)
         body.addView(context.editorText(context.getString(R.string.editor_title_font)))
         textInput.onInsertionRejected = {
-            insertionError = context.getString(R.string.editor_title_raw_limit)
+            insertionError = context.getString(if (manualCaptions) R.string.caption_raw_limit else R.string.editor_title_raw_limit)
             textField.error = insertionError
             status.text = insertionError
         }
@@ -355,7 +359,7 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
         range.valueTo = 1f
         range.values = listOf(0f, 1f)
         range.minimumHeight = context.editorDp(49)
-        range.contentDescription = context.getString(R.string.editor_title_range)
+        range.contentDescription = context.getString(if (manualCaptions) R.string.caption_range else R.string.editor_title_range)
         range.setLabelFormatter { value ->
             val duration = state?.durationUs ?: 1L
             context.getString(R.string.editor_ui_time_us, EditorTimeDisplay.tenths(TrimRangeProjection.time(value, duration)).toPlainString())
@@ -378,6 +382,7 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
         }
         range.setOnTouchListener { _, event -> trackGesture(event); false }
         body.addView(range, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (manualCaptions) body.addView(context.editorText(context.getString(R.string.caption_shared_style), heading = true))
         body.addView(style)
         body.addView(color)
         val alignment = EditorActionGrid(context, maximumColumns = 3, minimumCellDp = 88).apply { singleSelection = true }
@@ -450,7 +455,7 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
             })
         }
         body.addView(numericPanel)
-        body.addView(context.editorText(context.getString(R.string.editor_title_safe_area)))
+        body.addView(context.editorText(context.getString(if (manualCaptions) R.string.caption_safe_area else R.string.editor_title_safe_area)))
         status.id = R.id.editor_title_status
         status.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         receiptSummary.id = R.id.editor_title_summary
@@ -514,7 +519,8 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
     }
 
     private fun edit(action: (EditorTitleDraft) -> EditorTitleDraft) {
-        if (binding || state?.enabled != true || state?.saveState == EditorWidgetSaveState.SAVING) return
+        if (binding || state?.enabled != true || state?.readOnly == true ||
+            state?.saveState == EditorWidgetSaveState.SAVING) return
         val old = draft ?: return
         val next = action(old)
         draft = next.copy(generation = if (old.sameContent(next)) old.generation else old.generation + 1)
@@ -550,7 +556,7 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
                 val value = raw.numbers.getValue(field).toDoubleOrNull()
                 if (value != null && value.isFinite()) slider.value = value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
                 readouts[field]?.text = context.getString(R.string.editor_title_value, context.getString(label(field)),
-                    value?.let { String.format(Locale.ROOT, "%.3f", it) } ?: raw.numbers.getValue(field))
+                    value?.let { String.format(Locale.ROOT, if (projectClock) "%.1f" else "%.3f", it) } ?: raw.numbers.getValue(field))
             }
             val start = raw.numbers.getValue(TitleNumber.START).toLongOrNull()
             val end = raw.numbers.getValue(TitleNumber.END).toLongOrNull()
@@ -560,15 +566,17 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
                     TrimRangeProjection.position(requireNotNull(end), current.durationUs))
                 times.text = context.getString(R.string.editor_title_times, EditorTimeDisplay.tenths(start).toPlainString(),
                     EditorTimeDisplay.tenths(end).toPlainString())
-            } else times.text = context.getString(R.string.editor_title_range)
+            } else times.text = context.getString(if (manualCaptions) R.string.caption_range else R.string.editor_title_range)
             numericPanel.editorVisible(raw.exactExpanded)
-            exact.setText(if (raw.exactExpanded) R.string.editor_title_hide_exact else R.string.editor_title_exact)
+            exact.setText(if (manualCaptions) {
+                if (raw.exactExpanded) R.string.caption_hide_exact else R.string.caption_exact
+            } else if (raw.exactExpanded) R.string.editor_title_hide_exact else R.string.editor_title_exact)
             style.bindText(style.optionLabels[if (raw.bold) 1 else 0])
             val colorIndex = colors.indexOfFirst { it.first == raw.rgb }
             color.bindText(if (colorIndex >= 0) color.optionLabels[colorIndex]
                 else context.getString(R.string.editor_ui_custom_solid, raw.rgb))
             alignmentButtons.forEach { (choice, button) -> button.isChecked = raw.alignment == choice }
-            val editing = current.enabled && current.saveState != EditorWidgetSaveState.SAVING
+            val editing = current.enabled && !current.readOnly && current.saveState != EditorWidgetSaveState.SAVING
             textInput.isEnabled = editing
             inputs.values.forEach { it.isEnabled = editing }
             sliders.forEach { (field, slider) ->
@@ -588,6 +596,13 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
     private fun refreshActions() {
         val current = state ?: return
         val raw = draft ?: return
+        if (manualCaptions) {
+            listOf(add, review, apply, cancel, delete, retry, status, receiptSummary, details, receipt, safeAreaWarning)
+                .forEach { it.editorVisible(false) }
+            textField.error = insertionError ?: if (raw.text.text.length > 256)
+                "This manual cue exceeds 256 UTF-16 units. Exact text is kept." else null
+            return
+        }
         val busy = current.saveState == EditorWidgetSaveState.SAVING
         val stale = raw.token.revision != current.token.revision || current.saveState == EditorWidgetSaveState.STALE
         val validated = runCatching { raw.title() }
@@ -597,7 +612,7 @@ internal class TitleEditorView(context: Context) : LinearLayout(context) {
         apply.isEnabled = canReview && current.canApplyReview
         cancel.isEnabled = !busy && current.enabled
         delete.editorVisible(current.title != null)
-        delete.isEnabled = current.title != null && current.enabled && !busy && !stale
+        delete.isEnabled = current.title != null && current.enabled && !current.readOnly && !busy && !stale
         retry.editorVisible(current.saveState == EditorWidgetSaveState.FAILED)
         retry.isEnabled = current.enabled && !busy && !stale && !raw.isComposing
         textField.error = insertionError ?: if (raw.text.text.length > StaticTitle.MAX_TEXT_UNITS)

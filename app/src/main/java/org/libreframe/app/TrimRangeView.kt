@@ -1,6 +1,7 @@
 package org.libreframe.app
 
 import android.content.Context
+import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -8,6 +9,8 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import android.widget.LinearLayout
 import androidx.appcompat.view.ContextThemeWrapper
 import com.google.android.material.slider.LabelFormatter
@@ -29,6 +32,7 @@ data class TrimRangeUiState(
     val recoverRawInput: Boolean = false,
     val hasUnacceptedRawInput: Boolean = false,
     val enabled: Boolean = true,
+    val gesturesEnabled: Boolean = true,
 )
 
 data class TrimRawInput(val token: EditorWidgetToken, val startText: String, val endText: String)
@@ -62,7 +66,12 @@ class TrimRangeView @JvmOverloads constructor(
     private var numericConflict = false
     private var commitInFlight = false
     private val stepButtons = mutableListOf<View>()
+    private val rangeHelp = context.editorText(context.getString(R.string.editor_ui_trim_help))
+    private var proposalOnly = false
+    private var secondsScale = false
 
+    var projectCandidate: ((TrimRangeCandidate) -> TrimRangeCandidate)? = null
+    var projectStepCandidate: ((TrimRangeCandidate, Long) -> TrimRangeCandidate)? = null
     var onGestureBegin: ((EditorWidgetToken) -> Unit)? = null
     var onCandidateChanged: ((TrimRangeCandidate) -> Unit)? = null
     var onCommitCandidate: ((TrimRangeCandidate) -> Unit)? = null
@@ -77,7 +86,7 @@ class TrimRangeView @JvmOverloads constructor(
         id = R.id.editor_trim_controls
         editorSurface()
         addView(context.editorText(context.getString(R.string.editor_ui_trim_title), heading = true))
-        addView(context.editorText(context.getString(R.string.editor_ui_trim_help)))
+        addView(rangeHelp)
         rangeSlider = slider
         slider.id = R.id.trim_range
         // Media time keeps its left-to-right direction independently of surrounding RTL text.
@@ -89,7 +98,7 @@ class TrimRangeView @JvmOverloads constructor(
         slider.values = listOf(0f, 1f)
         slider.labelBehavior = LabelFormatter.LABEL_GONE
         slider.setLabelFormatter { value ->
-            state?.let { formatTime(TrimRangeProjection.time(value, it.sourceDurationUs)) }.orEmpty()
+            state?.let { formatTime(sliderTime(value, it.sourceDurationUs)) }.orEmpty()
         }
         slider.layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         addView(slider)
@@ -139,25 +148,11 @@ class TrimRangeView @JvmOverloads constructor(
             }
         }
         slider.addOnChangeListener { _, value, fromUser ->
-            if (binding || !fromUser || cancelledDispatch || numericConflict) return@addOnChangeListener
-            val current = state ?: return@addOnChangeListener
-            val previous = shown ?: return@addOnChangeListener
+            if (!fromUser || slider.virtualActionInFlight) return@addOnChangeListener
             val index = slider.activeThumbIndex.takeIf { it >= 0 } ?: slider.focusedThumbIndex
-            if (index in 0..1) activeEndpoint = if (index == 0) TrimEndpoint.START else TrimEndpoint.END
-            val candidate = TrimRangeProjection.candidate(current.token, current.sourceDurationUs,
-                previous.startUs, previous.endUs, activeEndpoint, TrimRangeProjection.time(value, current.sourceDurationUs))
-            if (candidate.startUs == previous.startUs && candidate.endUs == previous.endUs) return@addOnChangeListener
-            shown = candidate
-            showValues(candidate)
-            onCandidateChanged?.invoke(candidate)
-            if (pointerGesture) {
-                val dragging = context.getString(R.string.editor_ui_trim_dragging)
-                if (receipt.text.toString() != dragging) receipt.text = dragging
-            } else {
-                // Keyboard and accessibility value actions have no touch-stop callback.
-                submit(candidate)
-            }
+            sliderValueChanged(value, index)
         }
+        slider.onVirtualValueChanged = ::sliderValueChanged
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -177,6 +172,25 @@ class TrimRangeView @JvmOverloads constructor(
         endInput.addTextChangedListener(watcher)
     }
 
+    private fun sliderValueChanged(value: Float, index: Int) {
+        if (binding || cancelledDispatch || numericConflict || index !in 0..1) return
+        val current = state ?: return
+        val previous = shown ?: return
+        activeEndpoint = if (index == 0) TrimEndpoint.START else TrimEndpoint.END
+        val projected = TrimRangeProjection.candidate(current.token, current.sourceDurationUs,
+            previous.startUs, previous.endUs, activeEndpoint, sliderTime(value, current.sourceDurationUs))
+        val candidate = projectCandidate?.invoke(projected) ?: projected
+        if (projectCandidate != null) updateSlider(candidate)
+        if (candidate.startUs == previous.startUs && candidate.endUs == previous.endUs) return
+        shown = candidate
+        showValues(candidate)
+        onCandidateChanged?.invoke(candidate)
+        if (pointerGesture) {
+            val dragging = context.getString(if (proposalOnly) R.string.selected_trim_dragging else R.string.editor_ui_trim_dragging)
+            if (receipt.text.toString() != dragging) receipt.text = dragging
+        } else submit(candidate)
+    }
+
     fun bind(input: TrimRangeUiState) {
         val value = if (input.saveState == EditorWidgetSaveState.SAVED &&
             (input.candidate != null || input.hasUnacceptedRawInput)) input.copy(saveState = EditorWidgetSaveState.DRAFT) else input
@@ -188,6 +202,7 @@ class TrimRangeView @JvmOverloads constructor(
             cancelPendingGesture()
             pending = null
         }
+
         state = value
         if (value.saveState == EditorWidgetSaveState.SAVED) pending = null
         else if (value.candidate != null) pending = value.candidate
@@ -209,10 +224,10 @@ class TrimRangeView @JvmOverloads constructor(
         numericConflict = value.hasUnacceptedRawInput
         val enabled = value.enabled && value.saveState != EditorWidgetSaveState.SAVING &&
             value.saveState != EditorWidgetSaveState.STALE
-        slider.isEnabled = enabled && !numericConflict
+        slider.isEnabled = enabled && value.gesturesEnabled && !numericConflict
         startInput.isEnabled = enabled
         endInput.isEnabled = enabled
-        stepButtons.forEach { it.isEnabled = enabled && !numericConflict }
+        stepButtons.forEach { it.isEnabled = enabled && value.gesturesEnabled && !numericConflict }
         showValues(requireNotNull(shown))
         receipt.text = value.message ?: context.editorSaveText(value.saveState)
         retry.editorVisible(value.saveState == EditorWidgetSaveState.FAILED &&
@@ -221,6 +236,21 @@ class TrimRangeView @JvmOverloads constructor(
         if (value.recoverRawInput || value.hasUnacceptedRawInput ||
             TrimRangeProjection.position(value.startUs, value.sourceDurationUs) ==
             TrimRangeProjection.position(value.endUs, value.sourceDurationUs)) setExactInputExpanded(true)
+    }
+
+    fun useProposalMode() {
+        proposalOnly = true
+        rangeHelp.setText(R.string.selected_trim_snap_help)
+        stepButtons.zip(listOf(R.string.selected_trim_start_earlier, R.string.selected_trim_start_later,
+            R.string.selected_trim_end_earlier, R.string.selected_trim_end_later)).forEach { (button, label) ->
+            (button as android.widget.TextView).setText(label)
+        }
+    }
+
+    fun useSourceSecondsScale() {
+        check(state == null) { "Choose the source slider scale before binding it." }
+        secondsScale = true
+        slider.isSaveEnabled = false
     }
 
     fun setExactInputExpanded(expanded: Boolean) {
@@ -248,8 +278,8 @@ class TrimRangeView @JvmOverloads constructor(
         gestureBaseline = current
         val values = slider.values
         val trackWidth = slider.width - slider.paddingLeft - slider.paddingRight
-        val startX = slider.paddingLeft + values[0] * trackWidth
-        val endX = slider.paddingLeft + values[1] * trackWidth
+        val startX = slider.paddingLeft + values[0] / slider.valueTo * trackWidth
+        val endX = slider.paddingLeft + values[1] / slider.valueTo * trackWidth
         activeEndpoint = if (abs(x - startX) <= abs(x - endX)) TrimEndpoint.START else TrimEndpoint.END
         onGestureBegin?.invoke(current.token)
     }
@@ -282,7 +312,7 @@ class TrimRangeView @JvmOverloads constructor(
         commitInFlight = true
         pending = candidate
         shown = candidate
-        receipt.setText(R.string.editor_ui_saving)
+        receipt.setText(if (proposalOnly) R.string.selected_trim_draft else R.string.editor_ui_saving)
         retry.editorVisible(false)
         slider.isEnabled = false
         startInput.isEnabled = false
@@ -298,8 +328,9 @@ class TrimRangeView @JvmOverloads constructor(
                 val current = state ?: return@setOnClickListener
                 val previous = shown ?: return@setOnClickListener
                 if (numericConflict || !current.enabled) return@setOnClickListener
-                val candidate = TrimRangeProjection.step(current.token, current.sourceDurationUs,
+                val projected = TrimRangeProjection.step(current.token, current.sourceDurationUs,
                     previous.startUs, previous.endUs, endpoint, deltaUs)
+                val candidate = projectStepCandidate?.invoke(projected, deltaUs) ?: projectCandidate?.invoke(projected) ?: projected
                 if (candidate.startUs != previous.startUs || candidate.endUs != previous.endUs) {
                     shown = candidate
                     updateSlider(candidate)
@@ -315,12 +346,20 @@ class TrimRangeView @JvmOverloads constructor(
         val wasBinding = binding
         binding = true
         try {
-            slider.values = listOf(TrimRangeProjection.position(candidate.startUs, current.sourceDurationUs),
+            if (secondsScale) {
+                slider.values = listOf(0f, 0f)
+                slider.valueTo = current.sourceDurationUs / 1_000_000f
+                slider.values = listOf(candidate.startUs / 1_000_000f, candidate.endUs / 1_000_000f)
+            } else slider.values = listOf(TrimRangeProjection.position(candidate.startUs, current.sourceDurationUs),
                 TrimRangeProjection.position(candidate.endUs, current.sourceDurationUs))
         } finally {
             binding = wasBinding
         }
     }
+
+    private fun sliderTime(value: Float, durationUs: Long): Long =
+        if (secondsScale) (value.toDouble() * 1_000_000).toLong().coerceIn(0, durationUs)
+        else TrimRangeProjection.time(value, durationUs)
 
     private fun showValues(candidate: TrimRangeCandidate) {
         startValue.text = context.getString(R.string.editor_ui_endpoint_time,
@@ -379,6 +418,46 @@ class TrimRangeView @JvmOverloads constructor(
     private class GestureSlider(context: Context) : RangeSlider(context) {
         var beforeTouch: ((MotionEvent) -> Unit)? = null
         var afterTouch: ((MotionEvent) -> Unit)? = null
+        var onVirtualValueChanged: ((Float, Int) -> Unit)? = null
+        var virtualActionInFlight = false
+            private set
+        private var delegateProvider: AccessibilityNodeProvider? = null
+        private var forwardingProvider: AccessibilityNodeProvider? = null
+
+        override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
+            val delegate = super.getAccessibilityNodeProvider() ?: return null
+            if (delegateProvider !== delegate) {
+                delegateProvider = delegate
+                forwardingProvider = object : AccessibilityNodeProvider() {
+                    override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? =
+                        delegate.createAccessibilityNodeInfo(virtualViewId)
+
+                    override fun findAccessibilityNodeInfosByText(text: String, virtualViewId: Int): MutableList<AccessibilityNodeInfo>? =
+                        delegate.findAccessibilityNodeInfosByText(text, virtualViewId)
+
+                    override fun findFocus(focus: Int): AccessibilityNodeInfo? = delegate.findFocus(focus)
+
+                    override fun addExtraDataToAccessibilityNodeInfo(
+                        virtualViewId: Int, info: AccessibilityNodeInfo, extraDataKey: String, arguments: Bundle?,
+                    ) = delegate.addExtraDataToAccessibilityNodeInfo(virtualViewId, info, extraDataKey, arguments)
+
+                    override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
+                        val valueAction = action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id ||
+                            action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                        if (!valueAction || virtualViewId !in 0..1) return delegate.performAction(virtualViewId, action, arguments)
+                        virtualActionInFlight = true
+                        try {
+                            val changed = delegate.performAction(virtualViewId, action, arguments)
+                            // Material resets virtual focus when projected values are rebound. Finish its action before projecting/committing.
+                            if (changed) onVirtualValueChanged?.invoke(values[virtualViewId], virtualViewId)
+                            return changed
+                        } finally { virtualActionInFlight = false }
+                    }
+                }
+            }
+            return forwardingProvider
+        }
+
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             beforeTouch?.invoke(event)
             val result = super.dispatchTouchEvent(event)

@@ -93,6 +93,7 @@ private class VisualShader(
             uniform vec3 uBackground;
             uniform vec3 uAdjust;
             varying vec2 vCanvas;
+            ${EditingGlSnippets.VISUAL_ADJUST}
             void main() {
                 vec2 source = (uInverse * vec3(vCanvas * uCanvasSize, 1.0)).xy;
                 vec3 rgb = uBackground;
@@ -100,9 +101,7 @@ private class VisualShader(
                     source = clamp(source, uCrop.xy + vec2(0.5), uCrop.zw - vec2(0.5));
                     vec2 uv = source / uSourceSize;
                     vec3 original = texture2D(uTexture, vec2(uv.x, 1.0 - uv.y)).rgb;
-                    vec3 adjusted = vec3(0.18) + uAdjust.y * (original * exp2(uAdjust.x) - vec3(0.18));
-                    float luma = dot(adjusted, vec3(0.2126, 0.7152, 0.0722));
-                    rgb = clamp(vec3(luma) + uAdjust.z * (adjusted - vec3(luma)), 0.0, 1.0);
+                    rgb = adjustVisual(original, uAdjust);
                 }
                 gl_FragColor = vec4(rgb, 1.0);
             }

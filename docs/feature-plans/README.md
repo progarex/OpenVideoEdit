@@ -29,6 +29,40 @@ Planning review: **2026-10-30**. This package covers every historical F01-F75 ta
 - **Decision-only** cloud/publishing plans require a separately approved product/privacy/security/operations scope. Keep current editing independent of accounts and networking.
 - All current phases are non-AI, local-first and free. No learned models, automatic speech recognition/alignment, inference downloads, generative media, speech synthesis/cloning, compulsory watermark, paywall or upload is introduced.
 - Read current progress and evidence before using older review tables. Some matrix descriptions and historical roadmap paragraphs retain earlier gaps; reconcile dates rather than copying stale claims into new release evidence.
+- The [approved gallery-copy continuation](../architecture.md#m5-idempotent-gallery-copy-delivery-2026-11-05-bounded-f73)
+  implements service-owned exact pending rows, descriptor/SHA verification,
+  explicit cleanup/publication recovery and same-export repeat-save reuse.
+  Host8/debug assembly, distinct API36 transport/widgets30/31 plus MIME1/1
+  and collision1/1 are recorded. Final actual UI-to-gallery native1/1 passes
+  API36 with six frames/9,600 PCM frames, exact hashes, real recreation/repeat
+  reuse and released ownership. Process-death/API29/physical/provider and
+  full M5 remain unverified.
+- The [M5 sharing slice](../architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+  adds job5/exact `.v4`, completed-output receipts, delivery1 and explicit
+  read-only MP4 chooser sharing. Host12/device34 pass on one frozen pair.
+  Gallery policy, actual receiver OS grants and full M5 remain separate;
+  chooser opened never means uploaded/delivered.
+- The [combined three-role slice](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+  delivers fixed dissolve plus independent PiP/four-audio, record21/content13/
+  approval11 and exact native/service evidence at current720p30 limits.
+  Transition removal preserves valid multiclip PiP. Final affected2/2 and
+  earlier host/device cohorts remain separate; full-feature/physical gates do
+  not block independent M5 debug work or become newly passed.
+- The [four-audio slice](../architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+  delivers base/optional-PiP/two imported lanes, shared full-mix Listen/export,
+  record20/content12/journal12/approval10 and a short actual reference proof.
+  Original27/28 and corrected fixture1/1 retain distinct test/source generations.
+  Combined dissolve/PiP, ten-minute/physical and full M4 gates remain open.
+- The [approved PiP-first slice](../architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+  delivers one silent independently timed720p30 video overlay on one NORMAL base,
+  record19/content11/journal11/approval9 and real native UI/service1/1. Existing
+  base sound/music/PNG/text remain. Two-decoders and no simultaneous dissolve
+  are deliberate limits; this is not full M4/four-audio or new N5 qualification.
+- The [production fixed-dissolve slice](../architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08)
+  adds record18/content10 and complete native approval8/service/UI on the approved
+  upright720p30/NORMAL profile. Final actual UI/service1/1 and earlier focused
+  metadata/host generations are separate. Fixed0.2s/source handles, unchanged
+  duration and hard-cut audio are deliberate limits, not full F08/M4 completion.
 - The authorized 2026-10-30 sequence data-foundation checkpoint implements only schema-3 storage/mapping/recovery and guarded one-clip integration. See [current architecture/evidence](../architecture.md#sequence-foundation-verification-2026-10-30). This does not expose a sequence editor, select a renderer or waive M1 distribution gates; frozen N5 APK results remain separate.
 - The subsequent approved schema-4 command subset adds internal split/undo/redo and reversible one-clip mutations, with atomic revision/history/selection and explicit 100-entry/8 MiB rejection/reset. It is not a timeline UI, generalized ripple/gap editor or renderer; current verification remains separate from previous APK checkpoints.
 - The subsequent [M2 renderer-feasibility checkpoint](../architecture.md#m2-renderer-feasibility-2026-11-01-partial-not-full-qualification) adds an internal Media3 adapter and durable typed jobs, not a whole-feature implementation. API-36 selected checks pass; API-29 paused preview and AAC timing remain unqualified, with normal AAC execution gated. Release/signing/CI do not block continuing those technical work packages.
@@ -47,6 +81,12 @@ Planning review: **2026-10-30**. This package covers every historical F01-F75 ta
   reviewed segment-speed slice and then local graphics/layers;
   no retiming/pitch/ripple, graphic-format or overlay-anchoring policy is
   implicitly approved. Resource failure qualification remains open.
+- The subsequent [bounded speed package](../architecture.md#selected-segment-constant-speed-2026-11-03-bounded-debug-subset)
+  implements user-approved0.5x/1x/2x, gap-free downstream movement and natural
+  source-pitch change with fixed project-clock title/music. Scoped native
+  proofs and203 host tests pass; retained broad96/97 and93/94 runs leave
+  normal-path native stereo/frame stability open. Close that technical package
+  before graphics/layers; do not rerun N5 or rebuild speed as the next task.
 - Competitor documentation is inspiration, not proof of Corto behavior, Android availability, device performance, current price, or entitlement. No competitor app/device benchmarking is claimed.
 
 ## Non-negotiable Corto design contract
@@ -65,7 +105,7 @@ Use the [supplied design kit](../../assets/README.md) and [design integration ru
 | Identity | Unchanged supplied logos and geometry; no wallpaper-derived palette |
 | Mascot | At most one meaningful empty/loading/done/error mascot per screen; never imply an available in-video sticker feature |
 
-Use Views and Material Components, not an incidental Compose migration. Provide light/dark, 200% text, TalkBack, keyboard/switch navigation, insets and landscape layouts. Precision gestures need equivalent labeled buttons/numeric entry. Use at least 48 dp touch targets; target at least 4.5:1 normal-text contrast and 3:1 large-text/meaningful-control contrast, then measure actual state combinations. Never use color alone for track identity, selection, clipping, errors or job status. Decorative motion must not obstruct precision editing or ignore reduced-motion preferences.
+Use Views and Material Components, not an incidental Compose migration. The deliberate, user-requested exception is the additive [Corto Studio](../../studio/README.md) Compose editor (2026-11-06): it reuses the Corto palette and Nunito fonts, uses 48 dp targets and exposes selected/expanded/unavailable state through semantics, while the Views editor is unchanged. Its TalkBack, 200% text, contrast, color-alone and keyboard/switch audits against the rules below are still deferred. Provide light/dark, 200% text, TalkBack, keyboard/switch navigation, insets and landscape layouts. Precision gestures need equivalent labeled buttons/numeric entry. Use at least 48 dp touch targets; target at least 4.5:1 normal-text contrast and 3:1 large-text/meaningful-control contrast, then measure actual state combinations. Never use color alone for track identity, selection, clipping, errors or job status. Decorative motion must not obstruct precision editing or ignore reduced-motion preferences.
 
 Bright coral and sun remain brand accents, not sufficient standalone control boundaries on cream. Give meaningful markers, selected handles and focus indicators a qualifying ink/Coral Deep outline or other measured contrasting treatment; preserve the palette rather than changing brand colors to compensate.
 

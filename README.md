@@ -22,6 +22,12 @@ The [release roadmap](docs/release-roadmap.md) proposes `0.2.0` as a reliable of
 
 See [roadmap completion](docs/roadmap-progress.md) for a short account of delivered work and the next phase. The current deliverable is a **local engineering package**, not public-release approval: M1's build foundation, draft protection, media recovery, trustworthy export and Corto design are implemented, with N5 qualification and unsigned packaging. Signing, physical-device qualification and external release gates remain open. The alpha is not complete.
 
+## Corto Studio (engineering preview)
+
+A separate, additive single-screen editor built with Jetpack Compose and Media3 lives in the `:studio`, `:studio-domain`, `:studio-data` and `:studio-media` modules; open it from the project list with **Open Corto Studio**. It adds a multi-track timeline with trim and split, overlay/picture-in-picture, text, multi-track audio (including an explicit *Record voice* action), colour and speed adjustments, a 60-minute project cap, draft autosave and an MP4 export of the full layer stack. The editor described above is unchanged and remains the M1 reliability baseline.
+
+Studio has been verified only on one API 36 emulator, previews a single video layer (overlays appear in the export), and adds the `RECORD_AUDIO` permission, requested only after an in-app rationale. The merged manifest therefore differs from the build behind the 2026-10-30 evidence below, and that evidence is not transferred to builds that include Studio. See the [Studio README](studio/README.md) for the architecture, Media3 limits, verification status and known limitations.
+
 ## Corto design
 
 The app applies the supplied [Corto Android design kit](assets/README.md): fixed coral/sun/ink/cream Material 3 light/dark themes, Nunito headings, Nunito Sans body/controls, adaptive/themed launcher icons, ink splash, context-appropriate logos/mascots and a branded export notification. About Corto includes both complete offline SIL font licenses. Project cards, dialogs and outlined trim fields preserve the existing edit/recovery/export behavior. The [design plan](docs/corto-design-plan.md) is inserted before N5 in the roadmap.

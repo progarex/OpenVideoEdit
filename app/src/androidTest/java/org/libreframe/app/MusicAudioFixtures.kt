@@ -22,16 +22,20 @@ internal object MusicAudioFixtures {
 
     fun acceptanceSource(context: Context): ProjectSource = sourcePattern(context, 2, true)
 
-    private fun sourcePattern(context: Context, channels: Int, acceptanceCarriers: Boolean): ProjectSource {
+    fun secondAcceptanceSource(context: Context): ProjectSource = sourcePattern(context, 2, true, secondTrack = true)
+
+    private fun sourcePattern(context: Context, channels: Int, acceptanceCarriers: Boolean,
+                              secondTrack: Boolean = false): ProjectSource {
         require(channels in 1..2)
-        val name = if (acceptanceCarriers) "render-f35-music-stereo.m4a"
+        val name = if (secondTrack) "render-f35-second-stereo.m4a"
+            else if (acceptanceCarriers) "render-f35-music-stereo.m4a"
             else "render-music-${if (channels == 1) "mono" else "stereo"}.m4a"
         val file = File(context.cacheDir, "music-fixture-${UUID.randomUUID()}.m4a")
         val uri = MediaFixtures.grant(name)
         val access = MediaAccess(context)
         val granted = access.hasReadGrant(uri)
         try {
-            encode(file, channels, acceptanceCarriers)
+            encode(file, channels, acceptanceCarriers, secondTrack)
             access.acquireRead(uri, MediaFixtures.flags)
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use {
                 val result = context.contentResolver.call(Uri.parse("content://org.libreframe.app.test.media"), "publishCorpus", name,
@@ -76,7 +80,7 @@ internal object MusicAudioFixtures {
         } finally { extractor.release() }
     }
 
-    private fun encode(file: File, channels: Int, acceptanceCarriers: Boolean) {
+    private fun encode(file: File, channels: Int, acceptanceCarriers: Boolean, secondTrack: Boolean) {
         val codec = MediaCodec.createEncoderByType("audio/mp4a-latm")
         val muxer = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         var started = false
@@ -110,7 +114,8 @@ internal object MusicAudioFixtures {
                                 repeat(channels) { channel ->
                                     val active = if (channel == 0) time in 200_000L until 350_000L || time in 900_000L until 1_050_000L
                                         else time in 450_000L until 600_000L || time in 1_200_000L until 1_350_000L
-                                    val hz = if (acceptanceCarriers) { if (channel == 0) 2350 else 3125 }
+                                    val hz = if (secondTrack) { if (channel == 0) 1750 else 4200 }
+                                        else if (acceptanceCarriers) { if (channel == 0) 2350 else 3125 }
                                         else if (channel == 0) 660 else 990
                                     pcm.putShort((if (active) (12_000 * sin(2 * PI * hz * n / 48_000)).toInt() else 0).toShort())
                                 }

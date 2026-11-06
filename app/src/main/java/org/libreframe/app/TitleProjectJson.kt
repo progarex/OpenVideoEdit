@@ -7,6 +7,12 @@ internal object TitleProjectJson {
     const val VERSION = 5
 
     fun encodeObject(project: EditProject): JSONObject {
+        project.requireLegacyAudioContent()
+        require(!project.hasVideoOverlay) { "Video overlays require content schema 11; frozen content cannot discard them." }
+        require(!project.hasTransition) { "Transitions require content schema 10; frozen title content cannot discard them." }
+        require(!project.hasCaptions) { "Manual captions require content schema 9; frozen title content cannot discard them." }
+        require(!project.hasGraphics) { "Graphics require content schema 8; frozen title content cannot discard them." }
+        require(!project.hasRetime) { "Speed edits require content schema 7; frozen title content cannot discard them." }
         require(!project.hasAudioEdits) { "Audio edits require content schema 6; frozen title content cannot discard them." }
         val withoutTitle = project.copy(sequence = EditSequence(
             project.sequence.id, project.sources, project.sequence.clips, project.sequence.canvas,

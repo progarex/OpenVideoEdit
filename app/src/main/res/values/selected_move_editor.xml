@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_move_earlier" type="id" />
+    <item name="segment_move_later" type="id" />
+    <item name="selected_move_editor" type="id" />
+    <item name="selected_move_image" type="id" />
+    <item name="selected_move_summary" type="id" />
+    <item name="selected_move_status" type="id" />
+    <item name="selected_move_frame" type="id" />
+    <item name="selected_move_review" type="id" />
+    <item name="selected_move_apply" type="id" />
+    <item name="selected_move_back" type="id" />
+    <string name="segment_move_earlier">Move earlier</string>
+    <string name="segment_move_later">Move later</string>
+    <string name="selected_move_heading">Move selected segment</string>
+    <string name="selected_move_policy">Reorder · Keep duration · No gaps</string>
+    <string name="selected_move_help">Only segment order and project start times change. Source ranges, speed, picture and sound stay with each segment. Titles, music and PNG layers keep their fixed project times and order. The selected segment stays selected. Original media is never changed.</string>
+    <string name="selected_move_target">Original segment: %1$s</string>
+    <string name="selected_move_review">Review move</string>
+    <string name="selected_move_retry">Retry exact move</string>
+    <string name="selected_move_apply">Apply reviewed move</string>
+    <string name="selected_move_back">Back to segments</string>
+    <string name="selected_move_draft">Not moved. Review the complete reordered sequence before Apply.</string>
+    <string name="selected_move_working">Checking the complete reordered sequence…</string>
+    <string name="selected_move_no_frame">No current reviewed frame. Review move before Apply.</string>
+    <string name="selected_move_frame">Reviewed moved segment · frame %1$d · project %2$d us · source %3$d us</string>
+    <string name="selected_move_saved">Segment moved. Duration and original media kept. Back to segments for Undo, Redo or export.</string>
+    <string name="selected_move_failure">Move not acknowledged: %1$s. The exact proposal is retained; retry without changing its original revision, segment or target position.</string>
+    <string name="selected_move_stale">The saved sequence or selected segment changed. The original move is retained. Retry its exact receipt or return to segments; it will not be silently rebased.</string>
+    <string name="selected_move_restore_failed">The move proposal could not be restored: %1$s. Its original recovery data is retained. Return to segments to discard it explicitly.</string>
+    <string name="selected_move_leave_question">Stop retrying this move and return to the saved sequence? A move already saved to disk is kept, not rolled back. Undo is available in the segment panel.</string>
+    <string name="selected_move_keep">Keep proposal</string>
+    <string name="selected_move_discard">Return to saved segments</string>
+</resources>

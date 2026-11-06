@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_heading">Cross-dissolve (0.2 s)</string>
+    <string name="transition_policy">One cross-dissolve per project. Fixed 6 frames at 30 fps, using three source-handle frames on each side of the seam. Project duration and all project clocks stay unchanged. Source audio keeps its hard cut: no audio fade. Current picture controls, canvas, source gain/mute, music, PNGs, captions and title are preserved.</string>
+    <string name="transition_profile">Qualified profile: two distinct upright 1280 × 720 CFR 30 originals; all clips at 1× and landscape canvas. Portrait, source rotation, other sizes and retiming are unsupported. Review checks the complete current graph without removing edits.</string>
+    <string name="transition_layered_profile">With PiP: up to three independent video decoder roles and one encoder at the current 720p30 profile. Outgoing base, incoming base and PiP keep separate source clocks, even when PiP reuses a base original. Four media originals plus three PNGs remain the capacity; original byte and duration limits are unchanged. Removing this transition keeps PiP, both music lanes and every other edit. No preview-only dissolve or silent fallback.</string>
+    <string name="transition_preview_description">Reviewed complete-graph native seam frame</string>
+    <string name="transition_review">Add / Review</string>
+    <string name="transition_review_removal">Review removal</string>
+    <string name="transition_retry">Retry review</string>
+    <string name="transition_apply">Apply cross-dissolve</string>
+    <string name="transition_apply_removal">Apply removal</string>
+    <string name="transition_remove">Remove / Review</string>
+    <string name="transition_back">Back to segments</string>
+    <string name="transition_no_frame">Apply requires a current native candidate frame. An older image or review is not approval.</string>
+    <string name="transition_draft">Not saved. Add / Review checks source handles and presents the candidate before Apply.</string>
+    <string name="transition_existing">Saved cross-dissolve. Remove / Review presents the hard-cut candidate before Apply. Undo and Redo remain in Segments.</string>
+    <string name="transition_summary">Outgoing segment %1$d → incoming segment %2$d\nFixed 6 frames / 0.2 s. Project duration: %3$s s, unchanged.\nTransition: %4$s\n%5$s</string>
+    <string name="transition_add_summary">Add candidate; original source ranges and the entire current editing stack stay intact.</string>
+    <string name="transition_remove_summary">Removal candidate; original source hard cut and the entire current editing stack stay intact.</string>
+    <string name="transition_saved">Saved. Return to Segments for Undo, Redo or whole-project service export.</string>
+    <string name="transition_working">Checking the saved graph and presenting its native candidate…</string>
+    <string name="transition_stale">The project changed. This exact proposal is retained, not retargeted. Return to Segments and open a fresh review.</string>
+    <string name="transition_guidance">Nothing was shortened or removed. If a clip or its head/tail source handle is too short, return to Segments → Trim range to create the required handles, then reopen Cross-dissolve. Retry review after fixing unavailable media. The exact supported maximum is shown above when source handles are insufficient.</string>
+    <string name="transition_failure">Not saved: %1$s</string>
+    <string name="transition_restore_failed">The exact transition proposal cannot be recovered: %1$s. Its recovery fields are retained; return to Segments without applying.</string>
+    <string name="transition_leave_question">Leave this transition proposal? The saved project is unchanged unless Apply already completed; that saved receipt will be reconciled first.</string>
+    <string name="transition_keep">Keep reviewing</string>
+    <string name="transition_discard">Return to segments</string>
+    <string name="transition_frame_receipt">Native candidate frame %1$d · project %2$d μs. %3$s</string>
+    <string name="transition_mixed_frame">Mixed transition frame · project %1$d μs. Two original sources contribute; the single-source clock is hidden.</string>
+    <string name="transition_hard_cut_frame">Hard-cut frame from the complete current graph.</string>
+    <string name="transition_status_none">No cross-dissolve. Select an outgoing segment with a following neighbor to review the fixed 0.2 s dissolve.</string>
+    <string name="transition_status_saved">Saved cross-dissolve (0.2 s / 6 frames): segments %1$d → %2$d. Duration unchanged; source audio hard cut.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_append_video" type="id" />
+    <item name="selected_append_editor" type="id" />
+    <item name="selected_append_image" type="id" />
+    <item name="selected_append_summary" type="id" />
+    <item name="selected_append_status" type="id" />
+    <item name="selected_append_frame" type="id" />
+    <item name="selected_append_choose" type="id" />
+    <item name="selected_append_cancel" type="id" />
+    <item name="selected_append_review" type="id" />
+    <item name="selected_append_apply" type="id" />
+    <item name="selected_append_back" type="id" />
+    <string name="selected_append_heading">Append video</string>
+    <string name="selected_append_policy">Choose one qualified local AVC 30 fps SDR video. Append its entire source at the project end, at normal speed with neutral picture and unmuted 0 dB. Original media is never changed.</string>
+    <string name="selected_append_choose">Choose video</string>
+    <string name="selected_append_cancel">Cancel pending append</string>
+    <string name="selected_append_review">Review complete candidate</string>
+    <string name="selected_append_apply">Apply append</string>
+    <string name="selected_append_back">Back to segments</string>
+    <string name="selected_append_no_frame">Apply requires a fresh native complete-graph frame of the incoming segment.</string>
+    <string name="selected_append_draft">Not saved. Maximum two current video sources, ten segments, ten seconds per whole source and project. Audio layouts must match. No silent trimming, resizing, resampling, HDR conversion or missing-audio fill.</string>
+    <string name="selected_append_saved">Append saved locally. The new segment is selected; Undo restores the exact previous graph and selection.</string>
+    <string name="selected_append_leave_question">Cancel the pending append and keep the saved sequence unchanged?</string>
+    <string name="selected_append_keep">Keep pending append</string>
+</resources>

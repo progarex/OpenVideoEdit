@@ -1,14 +1,580 @@
 # Roadmap completion
 
-Updated: 2026-11-03. Development version: `0.1.0`; internal candidate: `0.2.0-alpha01`.
+Updated: 2026-11-06. Development version: `0.1.0`; internal candidate: `0.2.0-alpha01`.
 
 ## Completion boundary and next phase
 
 The **current schema-4 alpha engineering checks are verified**, not a signed alpha or public-release approval. A coherent `0.2.0-alpha01` generation passed 64 units, all 106 tests per API, real recovery/storage and current media/offline checks. Unsigned candidate provenance is recorded separately from those installed debug APKs. The old 20/77/125-input evidence remains historical. Public N5/M1 physical and external release gates remain open.
 
-**Engineering track: staged delivery toward M3.** The user approved bounded stages, beginning with shared renderer prerequisites. Remaining M1 distribution work, signing, release approval and CI are non-blocking. Technical fidelity, data-safety and dependency decisions still gate consumers; do not repeat completed N5 solely because release gates remain open.
+**Engineering track: bounded M3/M4 editing delivery.** The user approved automatic continuation through dependency-ready internal packages. Remaining M1 distribution work, signing, release approval and CI are non-blocking. Technical fidelity, data-safety and dependency decisions still gate consumers; do not repeat completed N5 solely because release gates remain open. Completed subsets do not qualify an entire milestone.
 
 **Separate release track:** physical low-memory/midrange workflows, broader provider/storage/performance checks, approved signing/update proof, clean release provenance and legal/policy clearance remain open. No release gate is waived.
+
+## Development cadence: feature-first debug delivery (2026-11-03)
+
+- The user explicitly stopped repeated early-phase regression/hardening
+  campaigns. Default validation is the smallest related tests and a debug
+  build, with a focused device/render check only when the change needs it.
+  Full suites, dual-API sweeps, stress/recovery repetitions and visual matrices
+  are deferred, not prerequisites for every next feature.
+- Current native-stability work delivered bounded durable failure causes,
+  stage/track/PTS receipts and two proven preview cancellation fixes:
+  player-owned playback-loop identity is available before graph discovery;
+  flush/pending queries require actual input registration. Ownership remains
+  protected until real stop/release acknowledgement.
+- The frozen native-stability generation passes **113/113 integrated API36
+  checks** under `app/build/reports/native-stability/generation6-api36-integrated-final/`.
+  This does not imply an API29 pass or close the older intermittent
+  rotation/stereo causes. The additional API29 sweep and broader hardening
+  are **deferred by user direction**, not silently passed.
+- Resume the user-facing queue: one bounded local graphic/overlay slice after
+  its necessary asset/layer contracts are agreed. Keep remaining native
+  stability findings in the backlog unless they concretely block that slice.
+  Protected originals, durable saves, truthful export and actual failures
+  remain non-negotiable; signing/release/CI remain separate and non-blocking.
+
+## Corto Studio Compose editor (2026-11-06; additive engineering preview)
+
+The user asked for a CapCut-style single-screen editor: multi-track timeline,
+trim, split, overlay/PiP, text, multi-track audio, colour/speed tools, a
+60-minute cap, autosave and Media3 export. It is delivered as four new modules
+(`:studio-domain`, `:studio-data`, `:studio-media`, `:studio`) beside the
+unchanged Views editor and opens from the project list. Because the request is
+explicit and additive, it is not the *incidental* Compose/Room migration that the
+phase prompt and design contract rule out; the M1 decision to keep Views and
+`AtomicFile` stands for the legacy editor. Hilt was skipped (AGP 9 built-in Kotlin
+versus KSP/kapt) for a manual container, and Studio drafts are atomic JSON, not
+Room. Architecture, limits and verification: [Studio README](../studio/README.md).
+
+- Delivered in Studio: immutable project/track/clip model, 200-step command
+  history and a hard 60:00 cap; trim, split, move, reorder, duplicate; magnetic
+  snapping; PiP and text with on-preview handles; per-track and per-clip audio
+  with waveforms, extract, import and Record voice; nine colour adjustments, ten
+  presets and speed; draft autosave; bounded thumbnail/waveform caches; and a
+  Transformer export of the full layer stack with progress, cancellation and
+  error reporting.
+- Platform limits found and recorded, not hidden. Media3 1.11.1's multi-input
+  video graph gave no frame after a seek, so the preview draws one video layer
+  (overlays are export-only and the preview says so) while export builds the
+  multi-layer composition; Screen/Multiply blends are unavailable. A resized
+  `SurfaceView` showed a black or cropped picture (fixed buffer per aspect
+  ratio). A rebuild that overlapped an old player's release hit Media3's fixed
+  500 ms release timeout, a fatal `CompositionPlayer` error: rebuilds are now
+  serialised and the owner replaces a failed engine, at most three per 30 s.
+- Shared build edits outside the Studio modules: `settings.gradle.kts` includes
+  the four modules, the root build declares the Android library and Kotlin
+  plugins, and `:app` depends on `:studio`. The runtime-notice task now lists
+  Maven components only (project modules have no POM); it is wired to every
+  variant and its debug output lists the new Compose, serialization and Media3
+  libraries. The `packageAlpha` source manifest now includes `studio*/src/**`
+  and `studio*/build.gradle.kts`.
+- Checked on the final source, API 36 emulator only: 1,049 JVM tests (domain 218,
+  data 108, media 135, studio 588), 20/20 media-engine, 5/5 data-service and
+  34/34 UI instrumented tests, seven clean swipe-then-Undo runs on a heavy clip,
+  and a deliberately unreadable source (one failure, three bounded engine swaps,
+  no crash, recovery on the next edit).
+- **Open or deferred, not passed:** API 26-35, physical devices, TalkBack, 200%
+  text, HDR, 4K/H.265, hour-scale and stress runs, release minification, a
+  `packageAlpha`/release build with the Studio sources, the on-device Audio,
+  Export and Text flows, and a re-run of `LayeredCompositionSpikeTest` (one
+  export assertion plus six logging probes; the production export test covers
+  the same claim and did run). The rapid-edit instrumented test checks the end
+  state only. Frame-rate chips do not show the effective rate, and a panel on a
+  short phone crowds the preview.
+- **Policy change to confirm:** Studio declares `RECORD_AUDIO` and an optional
+  microphone feature for the explicit Record voice action, requested only after
+  an in-app rationale (F36 is Partial in Studio only; the legacy editor has no
+  recorder). The merged manifest differs from earlier qualification builds, so
+  that evidence is not transferred. Signing, release approval and CI remain open
+  and non-blocking.
+
+## M5 idempotent gallery-copy delivery (2026-11-05; bounded F73 delivered)
+
+The user approved idempotent copying of a verified completed MP4: preserve the
+SAF original, never overwrite another file, and reuse the verified gallery result
+for repeated Save on the same export. Core/UI implementation now includes
+service-owned durable pending MediaStore rows, exact descriptor/hash readback,
+publication reconciliation and explicit interruption/cleanup. Insert-to-journal
+recovery uses an exact owned operation token, never broad row deletion.
+
+- Host8/8 and debug pair assembly pass. API36 transport/widgets30/31 and the
+  corrected MIME fixture1/1 remain distinct cohorts on an unchanged app.
+- Added same-name/different-job collision1/1: fresh second row/name, unchanged
+  first row/full SHA and idempotent repeat-save reuse.
+- Pending catalog size0 no longer substitutes for or defeats mandatory exact
+  descriptor stat/full bounded read/SHA verification. Wrong actual bytes reject.
+- Final actual UI/export/copy/query/decode/recreation/idempotency1/1 passes
+  API36 in19.501s: six video frames/9,600 PCM frames, exact completed/gallery
+  hash, one saved row/operation across repeated Save and real recreation,
+  unchanged originals/journals and released worker/service ownership.
+- Earlier competing-run and exclusive harness hangs remain retained. JVM
+  captures localized the latter to ActivityScenario's idle barrier; bounded
+  actual lifecycle observation fixes only this test, leaving the app unchanged.
+- [Exact evidence/gates](architecture.md#m5-idempotent-gallery-copy-delivery-2026-11-05-bounded-f73).
+  Real process-death, physical/API29/provider/performance, full F73/M5 and
+  signing/release/CI are not newly passed.
+
+## M5 completed-output sharing (2026-11-04; bounded F73 delivered)
+
+- Added exact completed-MP4 sharing, service-owned completion receipts,
+  read-only URI/hash/current-job preflight and a grouped accessible delivery
+  tray. No project-source URI/private path/excess grant is shared.
+- Job5 protects exact `.v4`; separate Atomic delivery schema1 stores
+  READY/CHOOSER_OPENED/UNAVAILABLE without edit-graph changes. No automatic
+  relaunch; chooser opened is not remote delivery, and cancel leaves export
+  COMPLETE. Older receipt-free jobs are not retroactively called verified.
+- Coherent host12/12/debug pair/API36 focused34/34 pass in64.155s. Actual
+  six-frame/9,600-sample service output has exact receipt SHA and decoded
+  timing; one intercepted chooser has exact URI/MIME/ClipData/READ-only
+  flags, cancel/no-relaunch behavior and unchanged source/output hashes.
+- [Exact evidence/limits](architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73).
+  Receiver OS grants, API29/physical, MediaStore/gallery, full F73/M5 and
+  release/CI remain open. Gallery copy/duplicate policy is a separate package.
+
+## Combined compositor continuation (2026-11-04; bounded M4 reference delivered)
+
+- Implemented the user-approved three-video-role/one-encoder combined fixed
+  dissolve plus independent PiP/four-audio profile. Same original B retains
+  distinct base/PiP clocks; existing4-media/3-PNG/byte/duration caps remain.
+- Record21/content13/exact `.v20`, full metadata-safe approval11 and typed
+  layered reviews; journal12/workspace4/job4 unchanged. Transition removal
+  retains multiclip PiP/audio; legacy two-input shader/profile remains isolated.
+- Initial host32/33, affected shader10/10, initial data/widget/current-reader15,
+  later metadata6 and final affected alias+actualUI/service2/2 are distinct
+  cohorts, not one invented complete-suite pass. Actual failures/corrections
+  remain visible; only affected selectors reran.
+- Final true Review/timeline frame18 shows A700000/base-B200000/PiP-B500000us.
+  Complete history/recreation/removal and service output verify51 video frames/
+  81,600 PCM samples, scene2/3<=8, ink0/2<=14, exact PCM hash, four-audio
+  gains<=0.264dB/0.5dB and base/PiP<=50ms A/V. Native decoder peak3/encoder1
+  and original hashes/released ownership pass.
+- [Exact evidence/limits](architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference).
+  Full features/M4 remain partial; locks, long/physical/API29 and release gates
+  are not newly passed. Independent dependency-ready M5 work may proceed.
+
+## Four-audio continuation (2026-11-04; bounded F35 delivered)
+
+- Implemented the user-selected **base + optional PiP + two imported tracks**.
+  PiP defaults muted; both imported slots keep independent IDs/source ranges/
+  placement/gain/fades. Existing visuals/base defaults/other slot remain intact.
+- Shared full-mix PCM/Listen/service pipeline, record20/content12/exact `.v19`,
+  journal12/exact `.v11` with immutable slot-bound picker, approval10/native
+  proof2 and declared workspace4. Job4 and two-video-decoder bounds remain.
+- Host24/24 and debug pair pass. Original device28 has27 passes including
+  the actual four-lane workflow and1 unpublished-fixture failure. Only that
+  corrected fixture reruns1/1; production APK stays identical. Both test/source
+  generations are retained; no fabricated final28 or broad regression claim.
+- Actual controls/picker/raw recovery/Listen/history/service output independently
+  verifies51 frames/81,600 samples, scene3/ink2 against8/14, exact PCM hash,
+  all four lane carriers (eight channel checks)<=0.264dB/0.5dB, base/PiP A/V
+  within50ms and unchanged originals/released ownership.
+- [Exact evidence/limits](architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35).
+  Full M4 remains partial: combined dissolve/PiP, locks, ten-minute/physical/
+  second-API and release qualification are not newly passed.
+
+## Production PiP-first continuation (2026-11-04; bounded F02 delivered)
+
+- Implemented the user-approved one NORMAL base plus one silent independent
+  upright720p30 overlay, with source handles/placement/box/opacity and unchanged
+  duration. Existing base picture/sound/music/three PNGs/caption/title remain.
+  Two native video decoders/one encoder, no simultaneous dissolve.
+- Record19/content11 preserves exact `.v18`; journal11 protects `.v10` and
+  request-bound URI grants. Approval9 is full-graph/offline-safe; job4 remains
+  service-owned with shared checked transfer/cleanup and all-source accounting.
+- Initial host29/30 plus affected fixture1/1, mapping10/10, device metadata22,
+  actual accessibility/recreation/history regressions and final complete
+  UI/service1/1 retain distinct generations. No repeated broad qualification.
+- Fixed real readiness/restoration, source-clock and history-routing issues.
+  Final actual UI/service passes190.676s: all51 video frames/81,600 PCM samples,
+  review/timeline scene2/ink1, export scene3/ink2, independent PCM hash, gain
+  <=0.080dB/0.5dB gate, unchanged50ms A/V, silent overlay and original hashes.
+- [Exact evidence/limits](architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02).
+  Full M4 remains partial: no combined dissolve/PiP, overlay sound/four-audio,
+  locks, physical/long-media/second-API or release qualification.
+
+## Production fixed cross-dissolve (2026-11-04; bounded F08 delivered)
+
+- Added stable reviewed Add/Remove, exact Undo/Redo/recreation, record18/content10
+  with exact `.v17`, full native approval8 and service-owned RENDER dispatch.
+  One0.2s/six-frame visual seam uses original handles; duration/global clocks
+  stay fixed and source audio keeps its hard cut. Unsupported graphs reject.
+- Existing picture/color, three PNGs, captions/title and music remain intact.
+  Review and global timeline show genuine native mixed pixels and both source
+  clocks; no single-source label or hard-cut preview fallback.
+- Initial host14 and device data/widget14 pass. Actual UI found a real callback
+  wiring bug, then an incorrect fixture control assertion. Affected callback
+  regression passes; final corrected actual UI/service1/1 passes208.154s.
+  Distinct generations are retained, not totalled as a clean final15.
+- Independent51-frame/81,600-sample proof: review/timeline scene2/ink0,
+  export scene3/ink2, exact prepared/independent PCM hash, gain<=0.080dB/
+  0.5dB gate, unchanged50ms A/V, original hashes/resources protected.
+- [Exact evidence and limits](architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08).
+  Full F08/M4 is partial: fixed upright720p30/NORMAL/two-original profile only;
+  live PiP/four-audio, arbitrary durations and physical qualification remain.
+
+| Gate | Actual status |
+|---|---|
+| Current bounded debug UI/service workflow | Passed on the final APK pair linked above; earlier host/metadata runs retain their own generation |
+| Broad/API29/long-media regression | Explicitly deferred; not rerun or newly passed |
+| Physical/provider/performance qualification | Unverified; reference devices/providers still required |
+| Release-signing/clean release provenance/approvals | Open, owner-dependent and non-blocking for debug work |
+| Hosted CI | Deferred by user direction |
+| Further dependency-ready internal editing | May continue without claiming N5 or full M4 complete |
+
+## Native dissolve existing editing graph (2026-11-04; prerequisite verified)
+
+- Native rendering now includes current clip picture/color, canvas, three PNGs,
+  captions/title and source/music gain/mute/fades without dropping graph data.
+  The restricted upright720p30, two-original, NORMAL profile is unchanged.
+- Initial combined host35 and corrected affected GL9 are separate runs;
+  final persisted XML is9, not a manufactured final36. Debug pair builds.
+  Complete native graph1/1 and affected legacy shared-recipe1/1 pass on API36.
+- Independent51-frame/81,600-sample proof: preview/export scene2/3<=8,
+  ink0/2<=14, matching PCM SHA, gain<=0.5dB, unchanged50ms A/V gate,
+  original hashes and released ownership. Two initial native failures and
+  their actual fixes remain visible in the evidence.
+- [Exact generation/limits](architecture.md#native-dissolve-existing-editing-graph-2026-11-04-verified-prerequisite).
+  Automatically integrating the durable fixed0.2s node, complete approval,
+  foreground-service dispatch and reviewed inspector next. That production
+  package is active, not yet verified; full F08/M4 and release gates stay open.
+
+## Native dissolve source-audio hard cuts (2026-11-04; unexposed)
+
+- Added explicit qualified AAC48mono/stereo hard-cut audio proof/preparation,
+  preserving exact baseline source ranges and real samples; no audio handles/
+  crossfade or virtual graph edits. Silent constructor retains its old guard.
+- Audio stages precede/follow video/GL rather than overlapping native budgets.
+  Corrected the new driver's missing production-equivalent measured priming
+  normalization;64ms tail/50ms AV/complete-coverage gates remain unchanged.
+- Final host28/28 and API36 mono/stereo2/2 pass after initial0/2 and a corrected
+  oracle-mode fixture. Each verifies51 frames/five mixtures RGB2/8, exact
+  independent PCM hash/all81,600 samples and all AV markers<=50ms.
+  Peak total decoders2/encoders1, audio stages1 each; resources/originals safe.
+- [Exact evidence](architecture.md#native-dissolve-source-audio-hard-cuts-2026-11-04-unexposed-capability).
+  Automatically integrating existing picture/PNG/title/caption/music primitives
+  before transition UI/service exposure; no full M4/release/physical pass.
+
+## Approved native dissolve prototype (2026-11-04; silent-video capability)
+
+- Implemented the explicitly approved MediaCodec/OpenGL adapter spike without
+  changing production Media3 rendering/dependencies/schemas/UI. Fixed silent,
+  neutral720p30 two-source/monotone-input profile rejects unsupported graphs.
+- Same GPU shader/mapping handles actual standalone preview and export in
+  linear BT.709, with two exact-PTS reusable decoders, one encoder and checked
+  resource/lease/source ownership.
+- Host22/22, debug/test builds and corrected API36 native1/1 pass. A test-cache
+  canonical-path correction preserves the strict fresh/alias guard.
+  All51 decoded frames/1.7s and five genuine mixtures pass; preview/export RGB
+  error2/8, packet PTS<=1us, decoder peak2/encoder1 and all native pins/resources
+  closed. Original hashes, nonempty output and cancellation guards hold.
+- [Exact evidence/limits](architecture.md#approved-native-dissolve-prototype-silent-video-proof-2026-11-04).
+  Automatically integrating existing source-audio hard cuts next. This is not
+  a production transition, service approval, overlay/audio or full M4 pass.
+
+## Earlier cross-dissolve prerequisite (2026-11-04; Media3 capability blocked)
+
+- Implemented exact fixed-six-frame source-handle mapping and independent
+  streaming oracle for the approved visual-only, unchanged-duration profile.
+  Host8/8 and debug/test APK assembly pass; no transition UI/schema/job added.
+- Pinned Media3 public paths composite encoded SDR RGB, not the frozen
+  linear-light oracle; the wrapped processor factory is rejected. Public
+  prewarming controls also cannot guarantee the strict two-decoder bound.
+  No oracle weakening, private-API workaround or fake preview fallback.
+- [Exact API/hash evidence](architecture.md#cross-dissolve-prerequisite-blocked-native-capability-2026-11-04).
+  Native preview/export/resource proof is blocked/unverified, not a device pass.
+  This is a genuine rendering-architecture decision, unrelated to N5/signing/CI.
+- The user subsequently approved native compositor/resource-control work; the
+  silent capability proof is recorded above. Full F08/two-video M4/M5 remain
+  incomplete, and the original public Media3 limitations were not hidden.
+
+## Manual cue Split/touching Merge (2026-11-04; bounded F31)
+
+- Added explicit caret+project-time Split with Android ICU grapheme validation
+  and touching-only Merge with an explicit newline. Stable cue IDs, shared
+  style, exact whole-ledger history/raw recovery and original media remain.
+- Uses existing native review/Apply and CaptionChange; no schema/dependency or
+  new render interpretation. Invalid caret/time/gap/cap operations reject.
+- Host11/11 after a caret-only fixture correction; initial native4/5 plus
+  corrected widget1/1 retain distinct test generations. Actual UI proves
+  combining-text split at200000us, exact recreation/Undo/Redo, touching newline
+  merge and unchanged graph/source hash after native candidate reviews.
+- [Exact evidence](architecture.md#manual-cue-split-and-touching-merge-2026-11-04-bounded-f31).
+  Full F31/M4 and remaining visual/audio compositor features remain partial;
+  no automatic timing or release/physical qualification.
+
+## Plain-text SRT/WebVTT and durable sidecars (2026-11-04; bounded M4)
+
+- Added approved bounded UTF8/BOM plain subtitle import with blocking line/cue
+  diagnostics and explicit ledger replacement, retaining style/stable cue IDs.
+  Separate SRT/VTT export reports style loss and nearest-ms/ties-up rounding;
+  collapsed cues reject and project times stay exact.
+- Journal10 protects `.v9`; SIDECAR job4 protects `.v3`. Existing service owns
+  immutable text/hash approvals, fresh/alias checks, cancellation, sync/readback
+  and cleanup, without decoding missing video/audio/fonts.
+- Host24/24 passed. Split native evidence covers journal5, service11, widget1
+  and actual UI1: initial process-crash/9-of18, corrected12-of13, and remaining
+  alias1/1 are not relabelled as a clean full run. Android ICU syntax and
+  test-only OS-grant/JUnit/tree-ancestry issues were corrected; owned failed
+  fixture metadata was recovered with preserved exact copies, not discarded.
+- Actual SRT picker/replacement/recovery/Undo/Redo/background-service output
+  proves exact bytes/hash,101/201ms sidecar rounding from100500/200500us project
+  times, style retention and unchanged video/subtitle originals.
+- [Exact evidence and format limits](architecture.md#plain-text-srtwebvtt-exchange-and-durable-sidecars-2026-11-04-bounded-m4).
+  Automatically advancing to manual cue Split/touching-only newline Merge.
+  No rich markup, automatic timing, full M4 or release/physical qualification.
+
+## Manual caption ledger and burn-in (2026-11-04; first bounded M4 slice)
+
+- Implemented the explicitly approved32-cue manual ledger, text/style/time
+  editing and native burn-in. Non-overlap,256UTF16units/cue4096total, one shared
+  style and video/PNG/caption/title stacking stay explicit. No speech/auto timing.
+- Record17/exact `.v16`, content9 and approval7 bind complete cues/history and
+  per-cue font/layout/raster proof. All earlier commands preserve captions and
+  reject invalid shortening; raw IME/timing/revision/IDs remain separate Bundle
+  state. Rendering owns one active caption plus existing title, not32 rasters.
+- Fixed independent caption validation and the typed replacement rejection
+  switch. Exact cue boundaries now consistently sample canonical global CFR
+  frame starts rather than NORMAL source phase within1us.
+- Final host12/12 and focused renderer/UI2/2 pass. Initial native8/10 and earlier
+  host11/12 remain recorded; the native seek-stall cause is not closed by retry.
+  Actual service output independently verifies all12 frames, cue1 frames3–5,
+  cue2 frames9–11, gaps, exact Unicode/history and unchanged original hashes.
+- [Exact evidence and limits](architecture.md#manual-caption-cue-ledger-and-burn-in-2026-11-04-first-bounded-m4-slice).
+  Full F28/F31/M4 and release/physical qualification remain partial. Next is
+  bounded SRT/WebVTT exchange after its precision/markup contract is confirmed.
+
+## Bounded graphical timeline (2026-11-04; focused debug delivery)
+
+- Added project ruler/source-labelled clips, native-verified global scrubbing,
+  anchored zoom/pan, virtual accessibility nodes and numeric Go; retained
+  existing clip-list/frame-step alternatives. No schema/dependency change.
+- Durable cross-clip navigation preserves content/history/cursor/redo; viewport
+  and proposed seek stay ephemeral, exact shown time needs a native receipt.
+- Host7/7 and actual HALF-speed touch/native-barcode/zoom/recreation1/1 pass.
+  Initial widget6/6 failed from one shared inadmissible synthetic retime fixture;
+  corrected widget-only6/6 passed on unchanged app/test-only supplement.
+  Nullable test-node compilation was also corrected. Split evidence stays exact.
+- [Native frame/history proof and limits](architecture.md#bounded-graphical-timeline-2026-11-04-focused-debug-delivery).
+  No thumbnails/waveform caches, moving-preview parity, full-feature or physical
+  responsiveness claims. Next M4 manual-caption contract needs explicit overlap/
+  layering/resource scope before a new render node is introduced.
+
+## Compatible Merge with next (2026-11-04; focused debug delivery)
+
+- Added reviewed merge for same-source, source-contiguous NORMAL clips with
+  identical picture/sound. Left ID survives; duration, following starts and
+  global overlay times stay exact. Retimed/incompatible/last clips reject.
+- Record16 protects `.v15`; complete native candidate/source proof, exact
+  receipt/history/selection and submitted Bundle recovery remain intact.
+  Content8/approval6/journal9 unchanged.
+- One frozen debug generation passes host8/8 and API36 core6/widget5/UI1 =
+  12/12. Actual service output independently verifies nine frames/300ms,
+  source ordinals0–5,15–17 and14,400 mono samples, with unchanged originals.
+- [Exact evidence](architecture.md#compatible-merge-with-next-2026-11-04-focused-debug-delivery).
+  Automatically advancing to graphical ruler/scrub/anchored zoom. Full F01/
+  F03/M2/M3 and later phases remain partial; no release campaign.
+
+## Second-video append (2026-11-04; focused debug delivery)
+
+- Added request-bound SAF append of one second qualified local video. Existing
+  source/clip/global-overlay settings stay exact; new full-source NORMAL clip
+  is reviewed/selected. Existing two-source/profile caps remain, with explicit
+  unsupported-input errors and no silent trim/resample/quality fallback.
+- Record15/exact `.v14`, journal9/exact `.v8` preserve source/clip/request IDs,
+  pending URI/grant ownership, atomic retry and shared/history references.
+  Complete native review/source reproof and exact Undo/Redo remain service-safe.
+- Host8/8, initial core/journal/widget13/13 and corrected actual picker/
+  recreate/Undo/Redo/service1/1 pass. Initial native14-case run remains13/14;
+  test-only pre-grant hashing and overexpensive full-bitmap oracle were fixed
+  without extending deadlines or weakening pixel/timing assertions.
+- Independent streaming decode checks36 frames/1.2s, seam6,90-degree appended
+  source orientation/Fit bars and unchanged original hashes.
+- [Exact evidence](architecture.md#second-video-append-2026-11-04-focused-debug-delivery).
+  Automatically advancing to exact compatible NORMAL merge. Full M2/M3/later
+  phases remain incomplete; no physical/release campaign.
+
+## Selected source drag trim (2026-11-04; focused debug delivery)
+
+- Implemented explicitly approved selected source handles, gap-free duration
+  changes and fixed global overlay clocks with out-of-bounds rejection.
+  Gestures snap to accepted source PTS/admitted retime boundaries; numbers are
+  secondary, raw invalid input retained, summaries one decimal.
+- Record14/exact `.v13` migration, complete native review/source reproof and
+  exact history/retry preserve selected identity/settings/speed and originals.
+- Host8/8, initial core/widget7/7 and final actual drag/raw-recreation/
+  Undo/Redo/service1/1 pass on explicit generations. Independent output has12
+  source-identified frames/400ms and19,200 mono frames. Fixed legal overlays
+  and original hashes remain unchanged.
+- Fixed compilation/entry-handler wiring discovered by targeted validation;
+  corrected a disabled-input recovery fixture. Earlier failures are retained,
+  not a manufactured clean full run.
+- [Exact evidence](architecture.md#selected-source-drag-trim-2026-11-04-focused-debug-delivery).
+  Automatically advancing to second qualified video append within existing caps.
+  Full F01/M2/M3/later phases remain incomplete; no release campaign.
+
+## Reviewed segment duplication (2026-11-04; focused debug delivery)
+
+- Added selected Duplicate with one stable new clip ID, exact copied source
+  range/speed/sound/picture, shared original source and gap-free downstream
+  placement. Global overlays/music/title are not duplicated or moved.
+- Record13 preserves exact `.v12`; content8/journal8/approval6 unchanged.
+  Complete native review, receipt-first retry and submitted Bundle recovery
+  retain exact Undo/Redo/selection without allocating a second copy.
+- One frozen debug generation passes host11/11 and API36 core8/widget5/UI1 =
+  14/14. Independent actual-service output verifies18 frames/600ms and28,800
+  mono frames, exact repeated HALF source ordinals and unchanged originals.
+- [Exact evidence](architecture.md#reviewed-segment-duplication-2026-11-04-focused-debug-delivery).
+  Next: selected-source trim with explicit ripple/overlay semantics. Full
+  F01/M2/M3 and later phases remain incomplete; no release campaign.
+
+## Reviewed segment reordering (2026-11-04; focused debug delivery)
+
+- Added Move earlier/later with exact reviewed order, gap-free starts and
+  unchanged total duration, selected identity, source ranges/settings and
+  global overlay times. Record12 preserves exact `.v11`; other schemas stay.
+- Host11/11 after a JSON-stub fixture correction; initial native13/14 plus
+  corrected review-fixture1/1 on unchanged app/test-only supplement remain
+  explicit split evidence. Actual UI/service output verifies12 source-identified
+  frames/400ms and19,200 mono samples, Undo/Redo/recreation and original hashes.
+- [Exact evidence/fixture limitations](architecture.md#reviewed-segment-reordering-2026-11-04-focused-debug-delivery).
+  Automatically advancing to selected Duplicate; no broad/physical/N5 campaign
+  or full F01/M2 completion is claimed.
+
+## Reviewed Close gap deletion (2026-11-04; focused debug delivery)
+
+- Implemented the explicitly approved selected deletion policy: close gap,
+  retain fixed global overlay times/reject out-of-bounds intervals, select
+  right/previous survivor and reject final-clip deletion.
+- Reversible typed Delete, record11/exact `.v10` preservation and complete
+  native review/atomic retry retain survivors, source catalog/grants and exact
+  history selection. Content8/journal8/approval6 are unchanged.
+- One frozen debug generation passes host16/16 and API36 core10/widget5/UI1 =
+  16/16. Independent actual-service output has six frames/200ms, exact survivor
+  source ordinals and9,600 mono samples; legal fixed overlays and original
+  hashes remain unchanged. No broad/dual-API/physical or release campaign.
+- [Exact evidence](architecture.md#reviewed-close-gap-deletion-2026-11-04-focused-debug-delivery).
+  Automatically advancing to reviewed Move earlier/later. Keep-gap/general
+  trim and full F01/M2/M3/N5 completion remain unclaimed.
+
+## Project music on sequences (2026-11-04; focused debug delivery)
+
+- Automatic follow-up exposes the existing one global music editor on complete
+  sequential/retimed graphs. Music-only review prevents selected-source changes;
+  existing SAF request/grant recovery, trim/placement/gain/fades, native still,
+  clipping/Listen, atomic history and service export are reused.
+- Host5/5, initial core/widget7/7 and corrected actual picker/UI/export1/1 passed.
+  Final output verifies12 video/19,200 stereo frames/400ms, complete independent
+  PCM hash,<=0.038127dB source/0.058568dB music errors and unchanged original
+  hashes/full selected graph. Initial fixture-readiness failure remains retained.
+- [Exact evidence](architecture.md#project-music-on-sequences-2026-11-04-focused-debug-delivery).
+  No new schema/dependency or broad/physical/release qualification.
+- Its selected-deletion follow-up was explicitly approved and delivered above.
+  Full phases remain incomplete.
+
+## Project title on sequences (2026-11-04; focused debug delivery)
+
+- Automatic follow-up exposes the existing one manual project-clock title on
+  multi-clip/retimed graphs, preserving source sound, picture, PNG/music and
+  selected identity. Reuses title/IME controls, native-still Apply, atomic
+  history, explicit canvas consent and exact retry; no new schema/dependency.
+- Host6/6, initial core/widget7/7 and final actual UI/service proof1/1 pass on
+  distinct generations. The400ms output verifies12 frames and title visibility
+  exactly on middle frames3–8, combining-text/raw recovery and original hashes.
+- Fixed a real restored segment-preview/export-approval ownership race found by
+  that workflow; the panel now remains paused while COPY/RENDER review is held.
+  Earlier fixture/failed results remain retained, not relabelled clean.
+- [Exact evidence](architecture.md#project-title-on-sequences-2026-11-04-focused-debug-delivery).
+  Automatically advancing to project music access on complete sequences.
+  Full F25/M3/N5/release remain partial; no broad/physical campaign.
+
+## Selected-segment source sound (2026-11-04; focused debug delivery)
+
+- Added selected-only source On/Muted and-60..+12dB gain on sequential/retimed
+  projects, with sliders/radios, secondary exact gain, raw recreation, atomic
+  Undo/Redo, full-graph mix review and real audio-over-still Listen.
+- Existing music, neighbours, video/title/PNG/canvas and clocks are preserved.
+  Existing clipping blocks Listen/export, not warned metadata saves.
+  No new schema/dependency or broad audio engine change.
+- Host12/12, initial native core/widget10/10 and final actual UI/audition/
+  service-output1/1 passed on explicitly distinct test generations. The400ms
+  output has12 verified video frames and19,200 stereo frames, independent exact
+  prepared-PCM hash, <=0.038127dB source/0.058568dB music gain errors and unchanged
+  original hashes. Initial preview failure remains visible; two test-fixture
+  defects were corrected without weakening gates.
+- [Exact evidence and limits](architecture.md#selected-segment-source-sound-2026-11-04-focused-debug-delivery).
+  Automatically advancing to project-title access on multi-segment graphs under
+  the user's continuation instruction. Full M3/N5/release remain incomplete.
+
+## Selected-segment picture controls (2026-11-04; focused debug delivery)
+
+- Added selected-only crop, rotation/mirrors, Fit/Fill, position/scale and
+  exposure/contrast/saturation on complete sequential/retimed projects.
+  Other clips, timing, audio, PNG layers, title/music and an existing canvas
+  remain intact. Missing-canvas adoption requires the user-approved existing
+  confirmation and is reversible with the picture in one Undo.
+- Reused existing models/rendering/codecs; no schema/dependency change.
+  Revision/selection/operation-bound review, native selected-interval preview,
+  complete-candidate source checks and receipt-first retry protect Apply.
+  Grouped controls, centered preview, secondary numbers, one-decimal summaries
+  and safe-area/IME insets retain the existing Views design.
+- Fixed restored raw-input validation getting stuck without source geometry.
+  The original raw draft and operation remain separate from accepted content.
+- Final generation: targeted host15/15, debug/test APK build and actual
+  UI/recreate/Undo/Redo/background-service-export1/1 passed. Independent decoding
+  checks12 frames/400ms, selected middle frames3–8, native preview/output color
+  patches, untouched neighbours and unchanged video/PNG hashes.
+- Initial focused native run8/10 and narrower reruns remain generation-linked:
+  no clean final core/widget sweep is invented. Final window capture preceded
+  native image draw; native bitmap/output checks, not that screenshot, are the
+  pixel evidence. Broad/dual-API/physical/release checks remain unrun/deferred.
+- [Exact scope and evidence](architecture.md#selected-segment-picture-controls-2026-11-04-focused-debug-delivery).
+  Next: selected-segment source mute/gain, leaving global music/overlays alone.
+  Full F04/F19/M3 and N5 remain partial; release/CI do not block development.
+
+## Local PNG graphic overlays (2026-11-03; focused debug delivery)
+
+- Implemented the approved three-layer static-PNG slice: local import with
+  rights confirmation, placement/size/opacity/quarter-turn rotation, project
+  timing, show/hide, ordering, delete, undo/reopen and rendered service export.
+  Video is below graphics; the existing title stays on top.
+- Record10/content8/journal8 and approval6 retain protected migration copies,
+  complete graph fingerprints and shared/historical/active-job source grants.
+  Hidden or transparent graphics remain selectable and referenced.
+- Focused checks cover25 distinct host cases across targeted runs; native
+  render/storage/journal8/8 and corrected actual-control UI/export1/1 passed.
+  The latest debug build's UI repeat was interrupted by emulator/ADB loss,
+  so that repeat is **unverified**, not passed. No broad/dual-API campaign.
+- [Scope and exact limitations](architecture.md#local-png-graphic-overlays-2026-11-03-focused-debug-delivery)
+  and evidence are under `app/build/reports/graphics-overlays/`. Full layer,
+  sticker and blend features remain partial. Its selected-segment picture
+  follow-up is delivered above, without a broad hardening campaign.
+
+## Selected-segment constant speed (2026-11-03; bounded debug subset)
+
+- Next bounded package: selected-segment 0.5x / 1x / 2x, not curves,
+  reverse, optical-flow interpolation, stickers or a full layer graph.
+- The user explicitly approved closing the sequence after duration changes
+  (following clips move gap-free), source audio following speed with natural
+  pitch shift, and title/music retaining their existing project-clock times.
+- Reject title/music outside a shortened project, unsupported frame alignment
+  and existing duration/resource-cap violations; do not silently trim, retime,
+  round timing, drop sound or widen the profile.
+- Delivered canonical speed mappings, reversible gap-free changes, record9/
+  content7/journal7 recovery, approval5 and shared native hold/drop/PCM timing.
+  Views use grouped actions, radio choices and one-decimal duration review.
+- Scoped speed fixtures pass on API29/36: exact48/30/21-frame middle-segment
+  mappings,102-frame HALF/Split,115200/57600/28800 stereo PCM frames,
+  maximum34ms A/V and0.096225dB gain error. Actual UI export independently
+  verifies60 frames/96000 mono samples. One real cold cycle and eight native
+  configuration captures per API preserve accepted/pending data and originals.
+- Host203/203, debug builds and lint0 errors/90 warnings pass. **Broader
+  selections are not clean:** API29 96/97 has one legacy stereo Muxer error;
+  API36 93/94 has a NORMAL rotation270 duplicate frame. Predeclared focused
+  controls pass unchanged, but neither failure is closed or relabeled passing.
+- [Exact evidence and limitations](architecture.md#selected-segment-constant-speed-2026-11-03-bounded-debug-subset)
+  are in `app/build/reports/segment-speed/final/`. Next is bounded normal-path
+  native frame/stereo stability before graphics/layers, not more speed features,
+  another N5 pass or a full M3 completion claim. Signing/release/CI stay separate.
 
 ## Selected-segment navigation and Split (2026-11-03)
 

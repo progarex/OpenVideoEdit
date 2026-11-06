@@ -3,6 +3,7 @@ import java.security.MessageDigest
 import java.util.Properties
 import org.gradle.maven.MavenModule
 import org.gradle.maven.MavenPomArtifact
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedArtifactResult
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -57,14 +58,20 @@ abstract class RuntimeNoticeTask : DefaultTask() {
 }
 
 val noticeAssets = layout.buildDirectory.dir("generated/runtimeNotices")
-val runtime = providers.provider { configurations.getByName("releaseRuntimeClasspath") }
+// Notices cover published (Maven) components only. Project modules such as the Corto Studio feature have no POM and
+// expose several AGP variants that cannot be resolved as raw artifacts; their own sources fall under the repository LICENSE.
+val runtime = providers.provider {
+    configurations.getByName("releaseRuntimeClasspath").incoming.artifactView {
+        componentFilter { it is ModuleComponentIdentifier }
+    }
+}
 val generateRuntimeNotices = tasks.register<RuntimeNoticeTask>("generateRuntimeNotices") {
     outputDirectory.set(noticeAssets)
-    inputs.files(runtime)
+    inputs.files(runtime.map { it.files })
     inputs.file(rootProject.file("LICENSE"))
     outputs.dir(noticeAssets)
     doLast {
-        val artifacts = runtime.get().incoming.artifacts.artifacts.sortedBy { it.id.componentIdentifier.displayName }
+        val artifacts = runtime.get().artifacts.artifacts.sortedBy { it.id.componentIdentifier.displayName }
         val components = artifacts.map { it.id.componentIdentifier }.distinct()
         val poms = dependencies.createArtifactResolutionQuery().forComponents(components)
             .withArtifacts(MavenModule::class.java, MavenPomArtifact::class.java).execute()
@@ -156,7 +163,7 @@ tasks.register("packageAlpha") {
             return result
         }
         val sources = rootProject.fileTree(rootDir) {
-            include("app/src/**", "*.gradle.kts", "gradle.properties", "app/build.gradle.kts",
+            include("app/src/**", "studio*/src/**", "studio*/build.gradle.kts", "*.gradle.kts", "gradle.properties", "app/build.gradle.kts",
                 "gradle/wrapper/**", "gradlew", "gradlew.bat", "tools/**", "docs/alpha-*.md",
                 "docs/privacy-and-licenses.md", "LICENSE")
         }.files.sortedBy { it.relativeTo(rootDir).invariantSeparatorsPath }
@@ -194,6 +201,7 @@ tasks.register("packageAlpha") {
 }
 
 dependencies {
+    implementation(project(":studio"))
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.activity:activity-ktx:1.10.1")

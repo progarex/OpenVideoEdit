@@ -20,6 +20,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Clock
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.effect.Presentation
@@ -49,11 +50,14 @@ internal data class SequenceVideoSpan(
     val sourceEndUs: Long,
     val projectStartUs: Long,
     val visual: ClipVisual,
+    val speed: ClipSpeed = ClipSpeed.NORMAL,
 ) {
-    val projectEndUs: Long get() = projectStartUs + (sourceEndUs - sourceStartUs)
+    val projectEndUs: Long get() = projectStartUs + (sourceEndUs - sourceStartUs) * speed.denominator / speed.numerator
 }
 
 internal fun sequenceVideoSpans(project: EditProject, compareClipId: String? = null): List<SequenceVideoSpan> {
+    require(project.sequence.videoOverlay == null) { "VIDEO_OVERLAY_DISPATCH_REQUIRED: Legacy spans cannot flatten PiP." }
+    require(project.sequence.crossDissolve == null) { "TRANSITION_DISPATCH_REQUIRED: Legacy spans cannot flatten a transition." }
     require(compareClipId == null || project.sequence.clips.any { it.id == compareClipId }) { "Compare clip is missing." }
     val spans = mutableListOf<SequenceVideoSpan>()
     for (clip in project.sequence.clips) {
@@ -61,10 +65,11 @@ internal fun sequenceVideoSpans(project: EditProject, compareClipId: String? = n
         val previous = spans.lastOrNull()
         if (previous != null && previous.sourceId == clip.sourceId &&
             previous.sourceEndUs == clip.sourceStartUs && previous.projectEndUs == clip.projectStartUs &&
+            previous.speed == ClipSpeed.NORMAL && clip.speed == ClipSpeed.NORMAL &&
             previous.visual == visual) {
             spans[spans.lastIndex] = previous.copy(sourceEndUs = clip.sourceEndUs)
         } else {
-            spans += SequenceVideoSpan(clip.sourceId, clip.sourceStartUs, clip.sourceEndUs, clip.projectStartUs, visual)
+            spans += SequenceVideoSpan(clip.sourceId, clip.sourceStartUs, clip.sourceEndUs, clip.projectStartUs, visual, clip.speed)
         }
     }
     return spans.toList()
@@ -74,7 +79,17 @@ internal fun sequenceVideoSpans(project: EditProject, compareClipId: String? = n
 internal fun sequenceComposition(
     plan: SequenceRenderPlan, sources: PreparedRenderSources, compareClipId: String? = null,
     preparedAudio: PreparedSequenceAudio? = null, includeAudio: Boolean = true,
+    trace: SequenceRenderTrace? = SequenceRenderSession.currentTrace(),
 ): Composition {
+    require(plan.layeredVideoProof == null && !plan.project.requiresLayeredVideoRender) {
+        "LAYERED_VIDEO_DISPATCH_REQUIRED: Legacy Media3 composition cannot omit a decoder role or dissolve."
+    }
+    require(plan.videoOverlayProof == null && plan.project.sequence.videoOverlay == null) {
+        "VIDEO_OVERLAY_DISPATCH_REQUIRED: Legacy Media3 composition cannot omit PiP."
+    }
+    require(plan.transitionProof == null && plan.project.sequence.crossDissolve == null) {
+        "TRANSITION_DISPATCH_REQUIRED: Legacy Media3 composition cannot omit a transition."
+    }
     require(compareClipId == null || plan.project.sequence.clips.any { it.id == compareClipId }) { "Compare clip is missing." }
     val audio = includeAudio && plan.outputAudioChannels != 0
     val sourceProofs = plan.sources.associateBy { it.sourceId }
@@ -90,7 +105,7 @@ internal fun sequenceComposition(
             ).build()
         // The probe already verifies CFR30. An item frame-rate cap adds a separate decoder-side drop policy.
         val proof = sourceProofs.getValue(clip.sourceId)
-        val canvas = plan.project.sequence.canvas
+        val canvas = plan.project.sequence.canvas ?: if (plan.project.hasGraphics) CanvasVisual() else null
         val effect: androidx.media3.common.Effect = if (canvas == null) Presentation.createForWidthAndHeight(
             plan.profile.width, plan.profile.height, Presentation.LAYOUT_SCALE_TO_FIT,
         ) else {
@@ -98,13 +113,20 @@ internal fun sequenceComposition(
             VisualGlEffect(if (sideways) proof.height else proof.width, if (sideways) proof.width else proof.height,
                 canvas, clip.visual)
         }
+        val effects = if (plan.project.hasRetime) listOf(SequenceSpeedFrameEffect(plan, clip), effect) else listOf(effect)
         EditedMediaItem.Builder(item).setDurationUs(proof.durationUs)
             .setRemoveAudio(true)
-            .setEffects(Effects(emptyList(), listOf(effect))).build()
+            .setEffects(Effects(emptyList(), effects))
+            .apply {
+                if (clip.speed != ClipSpeed.NORMAL) setSpeed(object : SpeedProvider {
+                    override fun getSpeed(timeUs: Long): Float = clip.speed.numerator.toFloat() / clip.speed.denominator
+                    override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                })
+            }.build()
     }
     val video = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO)).addItems(items).setIsLooping(false).build()
     val sequences = mutableListOf(video)
-    if (includeAudio && plan.project.hasAudioEdits) {
+    if (includeAudio && plan.project.requiresPcmPreparation) {
         require(plan.audioMixProof?.analysis?.hasClipping != true) { "Clipped PCM cannot enter an audible/export composition." }
         requireNotNull(preparedAudio) { "Audio edits require the shared verified PCM preparation; original audio cannot substitute." }
         require(preparedAudio.analysis == plan.audioMixProof?.analysis)
@@ -126,8 +148,12 @@ internal fun sequenceComposition(
         }
         sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(audioItems).build()
     }
+    val overlays = mutableListOf<androidx.media3.common.Effect>()
+    if (plan.project.hasGraphics) overlays += GraphicGlEffect(plan, sources)
+    if (plan.captionTrack != null) overlays += CaptionGlEffect(plan, trace)
+    if (plan.project.sequence.staticTitle != null) overlays += StaticTitleGlEffect(plan, trace)
     return Composition.Builder(sequences).setTransmuxAudio(false).setTransmuxVideo(false)
-        .setEffects(Effects(emptyList(), if (plan.project.sequence.staticTitle == null) emptyList() else listOf(StaticTitleGlEffect(plan))))
+        .setEffects(Effects(emptyList(), overlays))
         .setHdrMode(Composition.HDR_MODE_KEEP_HDR).build()
 }
 
@@ -148,7 +174,7 @@ internal fun sequenceLocalMediaSourceFactory(
             }
         }
     }
-    return if (plan?.project?.hasVisualEdits == true) DefaultMediaSourceFactory(factory,
+    return if (plan?.requiresVisualPipeline == true) DefaultMediaSourceFactory(factory,
         VisualSourceExtractors(sources.files.entries.associate { it.value.canonicalFile to it.key },
             listOfNotNull(preparedAudio?.file).map { it.canonicalFile }.toSet()))
     else DefaultMediaSourceFactory(factory)
@@ -354,6 +380,7 @@ internal fun sequenceIsSdrColor(color: ColorInfo?): Boolean = color != null &&
 
 internal class SequenceEngineThread(
     name: String, private val trace: SequenceRenderTrace? = SequenceRenderSession.currentTrace(),
+    private val workspaceId: String? = null,
 ) : Closeable {
     private val thread = HandlerThread(name)
     private val handler: Handler
@@ -369,9 +396,13 @@ internal class SequenceEngineThread(
                 thread.quitSafely()
                 try {
                     thread.join(30_000)
-                    if (thread.isAlive) SequenceRenderSession.poison() else trace?.released("engineOwner")
+                    if (thread.isAlive) SequenceRenderSession.poison(error,
+                        SequenceOwnerFailureContext(SequenceOwnerPhase.ENGINE_CLOSE, workspaceId,
+                            applicationThreadAlive = true)) else trace?.released("engineOwner")
                 } catch (close: InterruptedException) {
-                    SequenceRenderSession.poison()
+                    SequenceRenderSession.poison(close,
+                        SequenceOwnerFailureContext(SequenceOwnerPhase.ENGINE_CLOSE, workspaceId,
+                            applicationThreadAlive = thread.isAlive))
                     Thread.currentThread().interrupt()
                     error.addSuppressed(close)
                 }
@@ -381,6 +412,7 @@ internal class SequenceEngineThread(
     }
     private var closed = false
     val looper: Looper get() = thread.looper
+    val isAlive: Boolean get() = thread.isAlive
 
     fun <T> call(block: () -> T): T {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Sequence rendering must run on a worker, not the UI thread." }
@@ -391,7 +423,9 @@ internal class SequenceEngineThread(
         } catch (error: ExecutionException) {
             throw requireNotNull(error.cause)
         } catch (error: java.util.concurrent.TimeoutException) {
-            SequenceRenderSession.poison()
+            SequenceRenderSession.poison(error,
+                SequenceOwnerFailureContext(SequenceOwnerPhase.ENGINE_CALL, workspaceId,
+                    applicationThreadAlive = thread.isAlive))
             throw IOException("Engine Looper did not acknowledge cleanup/work; workspace ownership must be retained.", error)
         }
     }
@@ -409,13 +443,18 @@ internal class SequenceEngineThread(
         if (closed) return
         thread.quitSafely()
         try { thread.join(30_000) } catch (error: InterruptedException) {
-            SequenceRenderSession.poison()
+            SequenceRenderSession.poison(error,
+                SequenceOwnerFailureContext(SequenceOwnerPhase.ENGINE_CLOSE, workspaceId,
+                    applicationThreadAlive = thread.isAlive))
             Thread.currentThread().interrupt()
             throw IOException("Engine thread cleanup was interrupted; workspace ownership must be retained.", error)
         }
         if (thread.isAlive) {
-            SequenceRenderSession.poison()
-            throw IOException("Engine thread is still alive; private workspace must not be deleted.")
+            val error = IOException("Engine thread is still alive; private workspace must not be deleted.")
+            SequenceRenderSession.poison(error,
+                SequenceOwnerFailureContext(SequenceOwnerPhase.ENGINE_CLOSE, workspaceId,
+                    applicationThreadAlive = true))
+            throw error
         }
         closed = true
         if (!SequenceRenderSession.isPoisoned()) trace?.released("engineOwner")

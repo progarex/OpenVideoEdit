@@ -1,6 +1,6 @@
 package org.libreframe.app
 
-internal enum class ExportMode { COPY, RENDER }
+internal enum class ExportMode { COPY, RENDER, SIDECAR }
 
 internal sealed interface JobApproval {
     val mode: ExportMode

@@ -21,7 +21,7 @@ class SegmentProcessRecoveryTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private val ready get() = File(context.filesDir, "segment-force-stop-ready.json")
-    private val journalNames = listOf("editor-session.json") + (1..5).map { "editor-session.json.v$it" }
+    private val journalNames = listOf("editor-session.json") + (1..6).map { "editor-session.json.v$it" }
 
     @Test fun prepareAndHoldForHostForceStop() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("segmentRecoveryPhase") == "prepare")
@@ -39,16 +39,25 @@ class SegmentProcessRecoveryTest {
             source.durationUs, 100_000, 1_800_000, 1, 1)
         val store = ProjectStore(context)
         store.create(project)
-        val split = store.reviewSplit(project.id, 0, id(), id(), 600_000)
+        val speedRecovery = InstrumentationRegistry.getArguments().getString("segmentRecoveryKind") == "speed"
+        val baseline = if (speedRecovery) {
+            val review = store.reviewSpeed(project.id, 0, id(), project.sequence.clips.single().id, ClipSpeed.HALF)
+            assertTrue(review.receiptText + review.diagnostics, review.canApply)
+            store.commitSpeed(review)
+        } else requireNotNull(store.readEditState(project.id))
+        val split = store.reviewSplit(project.id, baseline.revision, id(), id(), 600_000)
         assertTrue(split.receiptText + split.diagnostics, split.canApply)
         val edited = store.commitSplit(split)
         val selected = store.selectClip(project.id, edited.revision, id(), project.sequence.clips.single().id)
-        assertEquals(2L, selected.revision)
+        assertEquals(if (speedRecovery) 3L else 2L, selected.revision)
         assertEquals(edited.history, selected.history)
         assertEquals(edited.cursor, selected.cursor)
         assertEquals(edited.project, selected.project)
         val pending = PendingSegmentSplit(project.id, selected.revision, selected.selectedClipId!!, id(), id(), "-")
-        journal.save(EditorSession(projectId = project.id, pendingSegmentSplit = pending))
+        val pendingSpeed = PendingSegmentSpeed(project.id, selected.revision, selected.selectedClipId,
+            id(), ClipSpeed.NORMAL)
+        journal.save(if (speedRecovery) EditorSession(projectId = project.id, pendingSegmentSpeed = pendingSpeed)
+            else EditorSession(projectId = project.id, pendingSegmentSplit = pending))
         val projectFile = projectFile(project.id)
         val editorFile = File(context.filesDir, "editor-session.json")
         val manifest = JSONObject().put("oldPid", Process.myPid()).put("projectId", project.id)
@@ -56,6 +65,7 @@ class SegmentProcessRecoveryTest {
             .put("journalBase64", Base64.encodeToString(editorFile.readBytes(), Base64.NO_WRAP))
             .put("journalBackups", backups).put("previousGrants", JSONArray(previousGrants.toList()))
             .put("pendingOperationId", pending.operationId).put("pendingRightClipId", pending.rightClipId)
+            .put("speedRecovery", speedRecovery).put("pendingSpeedOperationId", pendingSpeed.operationId)
             .put("applicationApkSha256", apkHash(false)).put("testApkSha256", apkHash(true))
             .put("sourceHashes", JSONObject(selected.project.sources.associate {
                 it.uri to SequenceRenderFixtures.hash(context, Uri.parse(it.uri))
@@ -86,27 +96,42 @@ class SegmentProcessRecoveryTest {
             val store = ProjectStore(context)
             val restored = requireNotNull(store.readEditState(expected.project.id))
             assertEquals(expected, restored)
-            assertEquals(2L, restored.revision)
-            assertEquals(1, restored.history.size)
-            assertEquals(1, restored.cursor)
+            val speedRecovery = manifest.getBoolean("speedRecovery")
+            assertEquals(if (speedRecovery) 3L else 2L, restored.revision)
+            assertEquals(if (speedRecovery) 2 else 1, restored.history.size)
+            assertEquals(if (speedRecovery) 2 else 1, restored.cursor)
             assertEquals(restored.project.sequence.clips.first().id, restored.selectedClipId)
             assertEquals(2, restored.project.sequence.clips.size)
-            val expectedSession = EditorSession(projectId = restored.project.id, pendingSegmentSplit = PendingSegmentSplit(
-                restored.project.id, restored.revision, restored.selectedClipId!!,
-                manifest.getString("pendingOperationId"), manifest.getString("pendingRightClipId"), "-",
-            ))
+            val expectedSession = if (speedRecovery) {
+                assertTrue(restored.project.sequence.clips.all { it.speed == ClipSpeed.HALF })
+                EditorSession(projectId = restored.project.id, pendingSegmentSpeed = PendingSegmentSpeed(
+                    restored.project.id, restored.revision, restored.selectedClipId!!,
+                    manifest.getString("pendingSpeedOperationId"), ClipSpeed.NORMAL,
+                ))
+            } else EditorSession(projectId = restored.project.id, pendingSegmentSplit = PendingSegmentSplit(
+                    restored.project.id, restored.revision, restored.selectedClipId!!,
+                    manifest.getString("pendingOperationId"), manifest.getString("pendingRightClipId"), "-",
+                ))
             val restoredSession = EditorJournal(context).load()
             assertEquals(expectedSession, restoredSession)
-            val pending = requireNotNull(restoredSession.pendingSegmentSplit)
-            assertEquals("-", pending.rawProjectTimeUs)
-            assertEquals(restored.revision, pending.expectedRevision)
-            assertEquals(restored.selectedClipId, pending.selectedClipId)
+            if (!speedRecovery) {
+                val pending = requireNotNull(restoredSession.pendingSegmentSplit)
+                assertEquals("-", pending.rawProjectTimeUs)
+                assertEquals(restored.revision, pending.expectedRevision)
+                assertEquals(restored.selectedClipId, pending.selectedClipId)
+                ledger.put("pendingOperationId", pending.operationId).put("pendingRightClipId", pending.rightClipId)
+                    .put("pendingRawTime", pending.rawProjectTimeUs)
+            } else {
+                val pending = requireNotNull(restoredSession.pendingSegmentSpeed)
+                assertEquals(restored.revision, pending.expectedRevision)
+                assertEquals(restored.selectedClipId, pending.selectedClipId)
+                ledger.put("pendingSpeedOperationId", pending.operationId).put("pendingSpeed", pending.speed.name)
+            }
             val hashes = manifest.getJSONObject("sourceHashes")
             for (uri in hashes.keys()) assertEquals(hashes.getString(uri), SequenceRenderFixtures.hash(context, Uri.parse(uri)))
             ledger.put("status", "passed").put("revision", restored.revision)
                 .put("historyEntries", restored.history.size).put("historyCursor", restored.cursor)
-                .put("selectedClipId", restored.selectedClipId).put("pendingOperationId", pending.operationId)
-                .put("pendingRightClipId", pending.rightClipId).put("pendingRawTime", pending.rawProjectTimeUs)
+                .put("selectedClipId", restored.selectedClipId).put("speedRecovery", speedRecovery)
                 .put("sourceHashes", hashes).put("recordSha256", MusicAcceptanceLedger.hash(projectFile))
                 .put("journalSha256", MusicAcceptanceLedger.hash(editorFile))
                 .put("applicationApkSha256", apkHash(false)).put("testApkSha256", apkHash(true))

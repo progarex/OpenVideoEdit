@@ -69,6 +69,32 @@ class SelectedSegmentWidgetsTest {
         }
     }
 
+    @Test fun speedIsGroupedLabelledAndRetainedProposalBlocksNewEditsAndExport() {
+        scenario!!.onActivity { activity ->
+            val widget = SelectedSegmentEditorView(activity)
+            val edit = edit()
+            val speed = widget.findViewById<MaterialButton>(R.id.segment_speed)
+            var requests = 0
+            widget.onSpeed = { requests++ }
+            widget.bind(SelectedSegmentUiState(edit))
+            assertEquals(0, requests)
+            assertTrue(speed.isEnabled)
+            assertTrue(speed.minHeight >= activity.editorDp(48))
+            speed.performClick()
+            assertEquals(1, requests)
+            val pending = PendingSegmentSpeed(edit.project.id, edit.revision, requireNotNull(edit.selectedClipId),
+                id(), ClipSpeed.DOUBLE)
+            widget.bind(SelectedSegmentUiState(edit, pendingSpeed = pending))
+            assertFalse(speed.isEnabled)
+            assertFalse(widget.findViewById<MaterialButton>(R.id.segment_export).isEnabled)
+            assertFalse(widget.findViewById<MaterialButton>(R.id.segment_split_shown).isEnabled)
+            assertFalse(widget.timeInput.isEnabled)
+            assertEquals(View.VISIBLE, widget.findViewById<MaterialButton>(R.id.segment_retry).visibility)
+            assertEquals(activity.getString(R.string.segment_speed_discard),
+                widget.findViewById<MaterialButton>(R.id.segment_discard).text)
+        }
+    }
+
     @Test fun rawLimitAndInvalidTextRemainVisibleWithoutEnablingApplyOrShownSplit() {
         scenario!!.onActivity { activity ->
             val widget = SelectedSegmentEditorView(activity)

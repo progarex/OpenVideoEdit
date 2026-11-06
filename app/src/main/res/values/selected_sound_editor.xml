@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_sound" type="id" />
+    <item name="selected_sound_editor" type="id" />
+    <item name="selected_sound_image" type="id" />
+    <item name="selected_sound_selected" type="id" />
+    <item name="selected_sound_status" type="id" />
+    <item name="selected_sound_frame" type="id" />
+    <item name="selected_sound_on" type="id" />
+    <item name="selected_sound_muted" type="id" />
+    <item name="selected_sound_gain_slider" type="id" />
+    <item name="selected_sound_gain_value" type="id" />
+    <item name="selected_sound_gain_input" type="id" />
+    <item name="selected_sound_reset" type="id" />
+    <item name="selected_sound_exact" type="id" />
+    <item name="selected_sound_review" type="id" />
+    <item name="selected_sound_apply" type="id" />
+    <item name="selected_sound_discard" type="id" />
+    <item name="selected_sound_listen" type="id" />
+    <item name="selected_sound_stop" type="id" />
+    <item name="selected_sound_audition_status" type="id" />
+    <item name="selected_sound_undo" type="id" />
+    <item name="selected_sound_redo" type="id" />
+    <item name="selected_sound_back" type="id" />
+    <string name="selected_sound_entry">Edit selected sound</string>
+    <string name="selected_sound_heading">Selected sound</string>
+    <string name="selected_sound_selected">Segment %1$d of %2$d · %3$s–%4$s s</string>
+    <string name="selected_sound_source">Source sound</string>
+    <string name="selected_sound_help">Mute and gain affect this segment only. Music, other segments, timing and picture stay unchanged.</string>
+    <string name="selected_sound_source_on">Selected segment source sound: On</string>
+    <string name="selected_sound_source_muted">Selected segment source sound: Muted</string>
+    <string name="selected_sound_gain">Source gain in decibels, −60 to +12 dB</string>
+    <string name="selected_sound_exact_gain">Exact source gain (dB, optional)</string>
+    <string name="selected_sound_gain_summary">Source gain %1$s dB · %2$s</string>
+    <string name="selected_sound_db">%1$s dB</string>
+    <string name="selected_sound_gain_error">Enter −60 to +12 dB, with up to three decimal places.</string>
+    <string name="selected_sound_reset">Reset source: On, 0.0 dB</string>
+    <string name="selected_sound_exact">Exact volume…</string>
+    <string name="selected_sound_review">Review sound</string>
+    <string name="selected_sound_retry">Retry exact sound proposal</string>
+    <string name="selected_sound_apply">Apply sound</string>
+    <string name="selected_sound_discard">Discard sound draft</string>
+    <string name="selected_sound_back">Back to segments</string>
+    <string name="selected_sound_saved">Source sound saved for this segment.</string>
+    <string name="selected_sound_draft">Unapplied source sound. Review the complete mix, then Apply.</string>
+    <string name="selected_sound_working">Checking the complete sequence and mix…</string>
+    <string name="selected_sound_frame">Still frame %1$d · %2$s s · source %3$s s</string>
+    <string name="selected_sound_candidate_frame">Reviewed still frame %1$d · %2$s s · source %3$s s</string>
+    <string name="selected_sound_no_frame">No current rendered still. Listen needs a reviewed full-sequence mix and still.</string>
+    <string name="selected_sound_still_description">Rendered still at the selected segment, including the complete sequence composition</string>
+    <string name="selected_sound_stale">The saved sequence or selected segment changed. The original sound proposal is retained; retry it or discard it before continuing.</string>
+    <string name="selected_sound_restore_failed">The sound proposal could not be restored: %1$s. Original recovery data is retained. Discard explicitly before starting again.</string>
+    <string name="selected_sound_source_unavailable">Source or native preview is unavailable. The exact sound draft and raw input are retained. Restore source access and retry. %1$s</string>
+    <string name="selected_sound_failure">Sound not applied: %1$s</string>
+    <string name="selected_sound_discard_question">Discard the unapplied source sound proposal and any incomplete gain input?</string>
+    <string name="selected_sound_pending">The attempted Apply is retained. Retry the exact proposal before editing more values.</string>
+    <string name="selected_sound_saved_receipt">This exact sound operation is already saved. Recovering its acknowledgement without opening source media…</string>
+    <string name="selected_sound_listen">Listen reviewed mix</string>
+    <string name="selected_sound_audition_help">Real full-sequence audio over a still image, not moving video. Music is included unchanged. Clipping blocks Listen and export, not saving warned sound settings. Return to segments for export.</string>
+    <string name="selected_sound_no_audio">The reviewed sequence has no audible audio track. No playback was substituted.</string>
+    <string name="selected_sound_audition_status">%1$s · %2$s s</string>
+</resources>

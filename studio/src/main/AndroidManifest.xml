@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Requested at runtime only after the user taps "Record voice" in the Audio tools. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <application>
+        <activity
+            android:name="org.libreframe.app.studio.StudioActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="@string/studio_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Corto.Studio"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

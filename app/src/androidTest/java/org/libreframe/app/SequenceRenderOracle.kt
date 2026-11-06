@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import org.junit.Assert.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.BitSet
 import kotlin.math.abs
 
 internal data class ObservedSequenceFrame(
@@ -21,6 +22,7 @@ internal data class SequenceDecodeEvidence(
     val frames: List<ObservedSequenceFrame>,
     val audioOffsetsUs: List<Long>,
     val audioChannels: Int,
+    val audioCoveredFrames: Long? = null,
 )
 
 internal object SequenceRenderOracle {
@@ -155,10 +157,15 @@ internal object SequenceRenderOracle {
     fun decode(
         context: Context, uri: Uri, channels: Int,
         assertFrames: (List<ObservedSequenceFrame>) -> Unit = { assertPrimaryFrames(it) },
+        expectedDurationUs: Long = 1_700_000,
+        expectedFrameCount: Int = 51,
+        verifyPrimaryAudioMarkers: Boolean = true,
+        assertPixels: ((Long, (Int, Int) -> Int) -> Unit)? = null,
     ): SequenceDecodeEvidence {
         val extractor = MediaExtractor()
         val frames = mutableListOf<ObservedSequenceFrame>()
         val offsets = mutableListOf<Long>()
+        var audioCoveredFrames: Long? = null
         try {
             extractor.setDataSource(context, uri, null)
             assertEquals(if (channels == 0) 1 else 2, extractor.trackCount)
@@ -172,7 +179,7 @@ internal object SequenceRenderOracle {
             assertEquals(MediaFormat.COLOR_STANDARD_BT709, format.getInteger(MediaFormat.KEY_COLOR_STANDARD))
             assertEquals(MediaFormat.COLOR_TRANSFER_SDR_VIDEO, format.getInteger(MediaFormat.KEY_COLOR_TRANSFER))
             assertEquals(MediaFormat.COLOR_RANGE_LIMITED, format.getInteger(MediaFormat.KEY_COLOR_RANGE))
-            assertTrue(abs(format.getLong(MediaFormat.KEY_DURATION) - 1_700_000) <= 33_334)
+            assertTrue(abs(format.getLong(MediaFormat.KEY_DURATION) - expectedDurationUs) <= 1)
             assertBaseline31(requireNotNull(format.getByteBuffer("csd-0")))
             extractor.selectTrack(video)
             assertEquals(0L, extractor.sampleTime)
@@ -194,11 +201,12 @@ internal object SequenceRenderOracle {
                         assertTrue("Decoded SDR patch differs: expected $expected, observed $observed", abs(expected - observed) <= 10)
                     }
                     frames += marker(info.presentationTimeUs, ::luma)
+                    assertPixels?.invoke(info.presentationTimeUs, ::luma)
                 } finally {
                     image.close()
                 }
             }
-            assertEquals(51, count)
+            assertEquals(expectedFrameCount, count)
             android.util.Log.i(
                 "CortoRenderQualification",
                 "VIDEO_LEDGER " + frames.joinToString { "${it.timeUs}:${it.source}:${it.sourceFrame}" },
@@ -213,18 +221,99 @@ internal object SequenceRenderOracle {
                 assertEquals(48_000, audioFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE))
                 assertEquals(channels, audioFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
                 val clock = readPresentationClock(context, uri)
-                clock.requireExpectedDuration(1_700_000)
+                clock.requireExpectedDuration(expectedDurationUs)
                 clock.nativeDomain(audioFormat.getLong(MediaFormat.KEY_DURATION))
                 val config = requireNotNull(audioFormat.getByteBuffer("csd-0")).duplicate()
                 assertEquals(2, (config.get(config.position()).toInt() and 255) ushr 3)
-                extractor.selectTrack(audio)
-                extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-                offsets += decodeAudio(extractor, audioFormat, channels, clock)
+                if (verifyPrimaryAudioMarkers) {
+                    extractor.selectTrack(audio)
+                    extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                    offsets += decodeAudio(extractor, audioFormat, channels, clock)
+                } else {
+                    audioCoveredFrames = exactAudioCoverage(context, uri, channels, clock, expectedDurationUs)
+                }
             }
         } finally {
             extractor.release()
         }
-        return SequenceDecodeEvidence(frames, offsets, channels)
+        return SequenceDecodeEvidence(frames, offsets, channels, audioCoveredFrames)
+    }
+
+    internal fun exactAudioCoverage(
+        context: Context, uri: Uri, channels: Int, clock: SequenceAacPresentationClock, durationUs: Long,
+        inspectSample: ((Int, Int, Short) -> Unit)? = null,
+    ): Long {
+        assertEquals(0L, durationUs * 48_000 % 1_000_000)
+        val expected = (durationUs * 48_000 / 1_000_000).toInt()
+        val counter = MediaExtractor()
+        val decoder = MediaExtractor()
+        try {
+            counter.setDataSource(context, uri, null)
+            val track = (0 until counter.trackCount).single {
+                counter.getTrackFormat(it).getString(MediaFormat.KEY_MIME) == "audio/mp4a-latm"
+            }
+            val format = counter.getTrackFormat(track)
+            val domain = clock.nativeDomain(format.getLong(MediaFormat.KEY_DURATION))
+            counter.selectTrack(track)
+            val firstPacket = counter.sampleTime
+            var packets = 0
+            while (counter.sampleTrackIndex >= 0) {
+                assertTrue(++packets <= 472)
+                if (!counter.advance()) break
+            }
+            decoder.setDataSource(context, uri, null)
+            decoder.selectTrack(track)
+            assertEquals(firstPacket, decoder.sampleTime)
+            val covered = BitSet(expected)
+            var consumed = 0L
+            var firstDecoded = Long.MIN_VALUE
+            var previous = Long.MIN_VALUE
+            decodeSamples(decoder, format) { codec, slot, info ->
+                if (info.size > 0) {
+                    assertEquals(48_000, codec.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE))
+                    assertEquals(channels, codec.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
+                    assertNotNull(codec.getOutputBuffer(slot))
+                    assertEquals(0, info.size % (channels * 2))
+                    if (firstDecoded == Long.MIN_VALUE) firstDecoded = info.presentationTimeUs
+                    assertTrue(info.presentationTimeUs > previous)
+                    previous = info.presentationTimeUs
+                    val presentation = clock.projectTimeUs(info.presentationTimeUs, domain)
+                    val first = Math.floorDiv(presentation * 48_000 + 500_000, 1_000_000).toInt()
+                    assertTrue(abs(presentation - first * 1_000_000L / 48_000) <= 2)
+                    val count = info.size / (channels * 2)
+                    val samples = inspectSample?.let {
+                        requireNotNull(codec.getOutputBuffer(slot)).duplicate().order(ByteOrder.LITTLE_ENDIAN).apply {
+                            position(info.offset); limit(info.offset + info.size)
+                        }
+                    }
+                    repeat(count) { offset ->
+                        val frame = first + offset
+                        if (frame in 0 until expected) {
+                            assertFalse("Decoder duplicated project sample $frame.", covered[frame])
+                            covered.set(frame)
+                        }
+                        if (samples != null) repeat(channels) { channel ->
+                            val value = samples.short
+                            if (frame in 0 until expected) inspectSample.invoke(frame, channel, value)
+                        }
+                    }
+                    consumed += count
+                }
+            }
+            val delay = if (format.containsKey(MediaFormat.KEY_ENCODER_DELAY)) format.getInteger(MediaFormat.KEY_ENCODER_DELAY) else 0
+            val padding = if (format.containsKey(MediaFormat.KEY_ENCODER_PADDING)) format.getInteger(MediaFormat.KEY_ENCODER_PADDING) else 0
+            android.util.Log.i("CortoAudioCoverage", "durationUs=$durationUs channels=$channels domain=$domain " +
+                "expectedFrames=$expected coveredFrames=${covered.cardinality()} packets=$packets consumedFrames=$consumed " +
+                "firstPacketPtsUs=$firstPacket firstDecodedPtsUs=$firstDecoded delayFrames=$delay paddingFrames=$padding " +
+                "firstMissing=${covered.nextClearBit(0)} lastCovered=${covered.length() - 1}")
+            clock.requireNativeConsumption(domain, delay, padding, packets, consumed, firstPacket, firstDecoded)
+            assertEquals("Native decoded PCM coverage is incomplete; missing samples cannot be synthesized.",
+                expected, covered.cardinality())
+            return covered.cardinality().toLong()
+        } finally {
+            decoder.release()
+            counter.release()
+        }
     }
 
     private fun marker(timeUs: Long, pixel: (Int, Int) -> Int): ObservedSequenceFrame {

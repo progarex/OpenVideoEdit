@@ -236,8 +236,11 @@ internal object SequenceRenderFixtures {
         rectangle(512, 500, 768, 640, if (flash) 235 else 40)
     }
 
-    internal fun encodeAudio(file: File, source: Int, channels: Int, durationUs: Long = DURATION_US) {
+    internal fun encodeAudio(
+        file: File, source: Int, channels: Int, durationUs: Long = DURATION_US, audioLeadFrames: Int = 0,
+    ) {
         require(durationUs in listOf(DURATION_US, 10_000_000L))
+        require(audioLeadFrames in 0..8192)
         val codec = MediaCodec.createEncoderByType("audio/mp4a-latm")
         val muxer = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         var codecStarted = false
@@ -272,12 +275,13 @@ internal object SequenceRenderFixtures {
                             pcm.clear()
                             val count = minOf(1024, samples - sample)
                             repeat(count) { offset ->
-                                val timeUs = (sample + offset) * 1_000_000L / 48_000
+                                val authoredFrame = sample + offset + audioLeadFrames
+                                val timeUs = authoredFrame * 1_000_000L / 48_000
                                 val pulse = if (source == 1) timeUs in 300_000L until 400_000L ||
                                     timeUs in 1_300_000L until 1_400_000L else timeUs in 400_000L until 500_000L
                                 repeat(channels) { channel ->
                                     val hz = if (channel == 0) 440 + source * 110 else 880 + source * 110
-                                    val value = if (pulse) (12_000 * sin(2 * PI * hz * (sample + offset) / 48_000)).toInt() else 0
+                                    val value = if (pulse) (12_000 * sin(2 * PI * hz * authoredFrame / 48_000)).toInt() else 0
                                     pcm.putShort(value.toShort())
                                 }
                             }

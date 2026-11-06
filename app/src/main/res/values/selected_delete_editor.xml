@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_delete" type="id" />
+    <item name="selected_delete_editor" type="id" />
+    <item name="selected_delete_image" type="id" />
+    <item name="selected_delete_summary" type="id" />
+    <item name="selected_delete_status" type="id" />
+    <item name="selected_delete_frame" type="id" />
+    <item name="selected_delete_review" type="id" />
+    <item name="selected_delete_apply" type="id" />
+    <item name="selected_delete_back" type="id" />
+    <string name="selected_delete_heading">Delete segment</string>
+    <string name="selected_delete_entry">Delete segment · Close gap</string>
+    <string name="selected_delete_policy">Close gap</string>
+    <string name="selected_delete_help">Later video segments move left to close the gap. Titles, music and graphics keep their fixed project times: they are not automatically moved or truncated. Deletion is rejected if any extend beyond the shortened project. Original media is never deleted.</string>
+    <string name="selected_delete_summary">Delete segment %1$d of %2$d\nDuration: %3$s → %4$s s\nAfter deletion: segment %5$d of %6$d selected</string>
+    <string name="selected_delete_target">Original segment: %1$s</string>
+    <string name="selected_delete_review">Review deletion</string>
+    <string name="selected_delete_retry">Retry exact deletion</string>
+    <string name="selected_delete_apply">Delete segment · Close gap</string>
+    <string name="selected_delete_back">Back to segments</string>
+    <string name="selected_delete_draft">Not deleted. Review the complete shortened sequence before Apply.</string>
+    <string name="selected_delete_working">Checking the complete shortened sequence…</string>
+    <string name="selected_delete_no_frame">No current reviewed frame. Review deletion before Apply.</string>
+    <string name="selected_delete_frame">Reviewed surviving segment · frame %1$d · %2$s s · source %3$s s</string>
+    <string name="selected_delete_saved">Segment deleted and gap closed. Original media kept. Back to segments for Undo, Redo or export.</string>
+    <string name="selected_delete_failure">Deletion not acknowledged: %1$s. The exact proposal is retained; retry it without changing its original revision or segment.</string>
+    <string name="selected_delete_stale">The saved sequence or selected segment changed. The original deletion is retained. Retry its exact receipt or return to segments; it will not be silently rebased.</string>
+    <string name="selected_delete_restore_failed">The deletion proposal could not be restored: %1$s. Its original recovery data is retained. Return to segments to discard it explicitly.</string>
+    <string name="selected_delete_final">The final segment cannot be deleted.</string>
+    <string name="selected_delete_leave_question">Stop retrying this deletion and return to the saved sequence? A deletion already saved to disk is kept, not rolled back. Undo is available in the segment panel.</string>
+    <string name="selected_delete_keep">Keep proposal</string>
+    <string name="selected_delete_discard">Return to saved segments</string>
+</resources>

@@ -71,10 +71,10 @@ class FirstFrameSplitMediaTest {
             val exported = Media3SequenceRenderer(context).execute(approval, Uri.fromFile(output), exportWorkspace, { false })
             assertEquals(51, exported.videoFrameCount)
             assertEquals(1_700_000L, exported.durationUs)
-            val decoded = SequenceRenderOracle.decode(context, Uri.fromFile(output), 0) { frames ->
+            val decoded = SequenceRenderOracle.decode(context, Uri.fromFile(output), 0, assertFrames = { frames ->
                 assertEquals(51, frames.size)
                 frames.forEachIndexed { index, frame -> assertFrame(index, frame, plan) }
-            }
+            })
             assertEquals(51, decoded.frames.size)
             assertEquals(paused.map { it.source to it.sourceFrame }, decoded.frames.map { it.source to it.sourceFrame })
             assertEquals(hash, SequenceRenderFixtures.hash(context, Uri.parse(original.uri)))

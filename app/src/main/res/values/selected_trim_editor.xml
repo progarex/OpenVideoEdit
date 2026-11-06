@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_trim" type="id" />
+    <item name="selected_trim_editor" type="id" />
+    <item name="selected_trim_image" type="id" />
+    <item name="selected_trim_summary" type="id" />
+    <item name="selected_trim_status" type="id" />
+    <item name="selected_trim_frame" type="id" />
+    <item name="selected_trim_review" type="id" />
+    <item name="selected_trim_apply" type="id" />
+    <item name="selected_trim_back" type="id" />
+    <string name="selected_trim_entry">Trim source range</string>
+    <string name="selected_trim_heading">Trim selected segment</string>
+    <string name="selected_trim_policy">Source range · Same segment and speed · Following segments move gap-free</string>
+    <string name="selected_trim_snap_help">Drag Start or End. Handles snap to proven source-frame boundaries compatible with this speed and sequence. Release changes only this proposal, not the saved project. Review the complete native sequence before Apply. Exact numeric entries use milliseconds and are never snapped.</string>
+    <string name="selected_trim_dragging">Adjusting proposal · source-frame snapping · nothing saved.</string>
+    <string name="selected_trim_start_earlier">Start earlier boundary</string>
+    <string name="selected_trim_start_later">Start later boundary</string>
+    <string name="selected_trim_end_earlier">End earlier boundary</string>
+    <string name="selected_trim_end_later">End later boundary</string>
+    <string name="selected_trim_target">Selected segment: %1$s</string>
+    <string name="selected_trim_review">Review trim</string>
+    <string name="selected_trim_retry">Retry exact trim</string>
+    <string name="selected_trim_apply">Apply reviewed trim</string>
+    <string name="selected_trim_back">Back to segments</string>
+    <string name="selected_trim_draft">Not saved. Only the selected source range changes. Fixed project-clock title, music and PNG must still fit.</string>
+    <string name="selected_trim_working">Checking the complete trimmed sequence…</string>
+    <string name="selected_trim_loading">Checking accepted source frames for handle snapping…</string>
+    <string name="selected_trim_no_frame">No current reviewed frame. Review trim before Apply.</string>
+    <string name="selected_trim_frame">Reviewed trimmed segment · frame %1$d · project %2$d us · source %3$d us</string>
+    <string name="selected_trim_saved">Selected range saved. Back to segments for Undo, Redo or export.</string>
+    <string name="selected_trim_failure">Trim not acknowledged: %1$s. The exact raw proposal and original operation are retained.</string>
+    <string name="selected_trim_stale">The saved sequence or selected segment changed. The original trim proposal is retained, not silently rebased. Retry its exact receipt or return to saved segments.</string>
+    <string name="selected_trim_restore_failed">The trim proposal could not be restored: %1$s. Original recovery data is retained. Return to segments to discard it explicitly.</string>
+    <string name="selected_trim_leave_question">Discard this retained trim proposal and return to the saved sequence? A trim already saved to disk is kept, not rolled back. Undo is available in the segment panel.</string>
+    <string name="selected_trim_keep">Keep proposal</string>
+    <string name="selected_trim_discard">Return to saved segments</string>
+</resources>

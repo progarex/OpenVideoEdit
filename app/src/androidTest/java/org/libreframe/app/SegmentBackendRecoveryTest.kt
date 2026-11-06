@@ -64,8 +64,8 @@ class SegmentBackendRecoveryTest {
         assertEquals(1, redo.history.size)
     }
 
-    @Test fun changedRecordEightSavesPreserveExactVersionsOneThroughSevenAndContentSix() {
-        for (version in 1..7) {
+    @Test fun changedRecordNineSavesPreserveExactVersionsOneThroughEightAndContentSeven() {
+        for (version in 1..8) {
             val text = when (version) {
                 1, 2 -> legacyProjectJson(project, version)
                 3 -> ProjectJson.encode(project)
@@ -78,8 +78,8 @@ class SegmentBackendRecoveryTest {
             val selection = store.selectClip(project.id, before.revision, "migrate-$version", before.selectedClipId!!)
             val copy = File(file().parentFile, "${file().name}.v$version")
             assertArrayEquals(original, copy.readBytes())
-            assertEquals(8L, JSONObject(file().readText()).longValue("schemaVersion"))
-            assertEquals(6L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
+            assertEquals(9L, JSONObject(file().readText()).longValue("schemaVersion"))
+            assertEquals(7L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
             assertEquals(before.project, selection.project)
             assertEquals(selection, ProjectStore(context).readEditState(project.id))
             assertEquals(selection, store.selectClip(project.id, before.revision, "migrate-$version", before.selectedClipId!!))

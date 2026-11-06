@@ -11,7 +11,7 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout
 import kotlin.math.roundToInt
 
-internal class AudioEditorView(context: Context) : LinearLayout(context) {
+internal class AudioEditorView(context: Context, private val musicOnly: Boolean = false) : LinearLayout(context) {
     private val sourceOn = context.editorRadio(context.getString(R.string.editor_audio_on),
         context.getString(R.string.editor_audio_source) + ": " + context.getString(R.string.editor_audio_on))
     private val sourceMuted = context.editorRadio(context.getString(R.string.editor_audio_muted),
@@ -19,6 +19,11 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
     private val musicAsset = context.editorText("")
     private val sourceAsset = context.editorText("")
     private val musicBody = LinearLayout(context).apply { orientation = VERTICAL }
+    private val lanePrimary = context.editorRadio(context.getString(R.string.editor_audio_lane_primary),
+        context.getString(R.string.editor_audio_lane_primary)).apply { id = R.id.editor_audio_lane_primary }
+    private val laneSecondary = context.editorRadio(context.getString(R.string.editor_audio_lane_secondary),
+        context.getString(R.string.editor_audio_lane_secondary)).apply { id = R.id.editor_audio_lane_secondary }
+    private val laneSummary = context.editorText("").apply { id = R.id.editor_audio_lanes }
     private val add = action(R.id.editor_audio_add, R.string.editor_audio_add)
     private val replace = action(R.id.editor_audio_replace, R.string.editor_audio_replace)
     private val relink = action(R.id.editor_audio_relink, R.string.editor_audio_relink)
@@ -53,6 +58,7 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
 
     var onDraftChanged: ((EditorAudioDraft) -> Unit)? = null
     var onPickerRequested: ((MusicPickerPurpose) -> Unit)? = null
+    var onLaneRequested: ((Int) -> Unit)? = null
     var onRetryAccessRequested: (() -> Unit)? = null
     var onDiscardSelectionRequested: (() -> Unit)? = null
     var onReviewRequested: ((EditorAudioDraft) -> Unit)? = null
@@ -65,6 +71,10 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
         id = R.id.editor_audio
         orientation = VERTICAL
         addView(context.editorText(context.getString(R.string.editor_audio_heading), heading = true))
+        addView(laneSummary)
+        lanePrimary.setOnClickListener { if (!binding) onLaneRequested?.invoke(0); refresh() }
+        laneSecondary.setOnClickListener { if (!binding) onLaneRequested?.invoke(1); refresh() }
+        addView(context.editorActionGrid(lanePrimary, laneSecondary).apply { singleSelection = true })
         val source = LinearLayout(context).apply { editorSurface() }
         source.addView(context.editorText(context.getString(R.string.editor_audio_source), heading = true))
         sourceAsset.id = R.id.editor_audio_source_asset
@@ -75,6 +85,7 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
         sourceMuted.setOnClickListener { edit { it.copy(muted = true) } }
         source.addView(context.editorActionGrid(sourceOn, sourceMuted).apply { singleSelection = true })
         addSlider(source, AudioNumber.SOURCE_GAIN)
+        source.editorVisible(!musicOnly)
         addView(source)
         val music = LinearLayout(context).apply {
             editorSurface()
@@ -188,7 +199,7 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
     fun bind(value: AudioEditorUiState) {
         if (state?.receipt != value.receipt || state?.token?.projectId != value.token.projectId) detailsExpanded = false
         state = value
-        draft = value.draft ?: EditorAudioDraft.from(value.token, value.project)
+        draft = value.draft ?: EditorAudioDraft.from(value.token, value.project, value.musicSlot)
         refresh()
     }
 
@@ -257,12 +268,29 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
         binding = true
         try {
             val editing = current.enabled && current.saveState != EditorWidgetSaveState.SAVING && !current.reconciliationOnly
+            lanePrimary.isChecked = raw.musicSlot == 0
+            laneSecondary.isChecked = raw.musicSlot == 1
+            lanePrimary.isEnabled = editing && !current.pendingMusic
+            laneSecondary.isEnabled = editing && !current.pendingMusic
+            laneSummary.text = context.getString(R.string.editor_audio_four_lanes,
+                if (current.project.sequence.clips.all { it.audio.muted }) context.getString(R.string.editor_audio_muted)
+                else context.getString(R.string.editor_audio_on),
+                current.project.sequence.videoOverlay?.let {
+                    if (it.audio.muted) context.getString(R.string.editor_audio_muted) else context.getString(R.string.editor_audio_on)
+                } ?: context.getString(R.string.editor_audio_empty),
+                current.project.sequence.musicTrack?.let { node ->
+                    current.project.sources.single { it.id == node.sourceId }.displayName
+                } ?: context.getString(R.string.editor_audio_empty),
+                current.project.sequence.secondMusicTrack?.let { node ->
+                    current.project.sources.single { it.id == node.sourceId }.displayName
+                } ?: context.getString(R.string.editor_audio_empty))
             sourceOn.isChecked = !raw.muted
             sourceMuted.isChecked = raw.muted
-            sourceOn.isEnabled = editing
-            sourceMuted.isEnabled = editing
-            sourceAsset.text = current.sourceDescription ?: current.project.sourceDisplayName
-            val acceptedMusic = current.project.sequence.musicTrack != null
+            sourceOn.isEnabled = editing && !musicOnly
+            sourceMuted.isEnabled = editing && !musicOnly
+            sourceAsset.text = current.sourceDescription ?: if (musicOnly) "" else current.project.sourceDisplayName
+            val acceptedMusic = (if (raw.musicSlot == 0) current.project.sequence.musicTrack
+                else current.project.sequence.secondMusicTrack) != null
             musicAsset.text = current.pendingMusicMessage ?: raw.musicSource?.displayName ?: context.getString(R.string.editor_audio_empty)
             add.editorVisible(!acceptedMusic && !raw.hasMusic && !current.pendingMusic)
             replace.editorVisible(acceptedMusic || raw.hasMusic)
@@ -280,8 +308,8 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
                 val selection = raw.selections[field]
                 if (input.text.toString() != text || (selection != null && input.snapshot().selection != selection))
                     input.restore(selection?.withText(text) ?: TitleTextState(text))
-                input.isEnabled = editing && (isSource(field) || raw.hasMusic)
-                inputLayouts[field]?.editorVisible(isSource(field) || musicFieldsVisible)
+                input.isEnabled = editing && (if (isSource(field)) !musicOnly else raw.hasMusic)
+                inputLayouts[field]?.editorVisible(if (isSource(field)) !musicOnly else musicFieldsVisible)
             }
             sliders.forEach { (field, slider) ->
                 val text = raw.numbers.getValue(field)
@@ -291,9 +319,12 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
                 if (valid) slider.value = if (isGain(field)) requireNotNull(number).toFloat().coerceIn(-60f, 12f)
                     else TrimRangeProjection.position(requireNotNull(time).coerceAtMost(current.project.sequence.durationUs),
                         current.project.sequence.durationUs)
-                slider.isEnabled = editing && valid
+                slider.isEnabled = editing && valid && (!isSource(field) || !musicOnly)
                 readouts[field]?.text = if (isGain(field)) context.getString(R.string.editor_audio_gain_value,
-                    context.getString(label(field)), number?.stripTrailingZeros()?.toPlainString() ?: text)
+                    context.getString(label(field)), number?.let {
+                        if (musicOnly) it.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString()
+                        else it.stripTrailingZeros().toPlainString()
+                    } ?: text)
                 else context.getString(R.string.editor_audio_time_value, context.getString(summaryLabel(field)),
                     time?.let { EditorTimeDisplay.tenths(it).toPlainString() } ?: text)
             }
@@ -323,8 +354,10 @@ internal class AudioEditorView(context: Context) : LinearLayout(context) {
         val raw = draft ?: return
         val stale = raw.token != current.token || current.saveState == EditorWidgetSaveState.STALE
         val busy = current.saveState == EditorWidgetSaveState.SAVING
-        val valid = runCatching { raw.change() }.isSuccess
-        val canReview = current.enabled && !busy && !stale && !raw.isComposing && valid &&
+        val valid = runCatching {
+            raw.change(musicOnly).also { if (musicOnly) require(it.music != MusicEdit.Keep || it.secondMusic != MusicEdit.Keep) }
+        }.isSuccess
+        val canReview = current.enabled && !busy && (!stale || musicOnly && current.reconciliationOnly) && !raw.isComposing && valid &&
             current.pendingMusicMessage == null
         review.isEnabled = canReview
         apply.isEnabled = canReview && current.canApply

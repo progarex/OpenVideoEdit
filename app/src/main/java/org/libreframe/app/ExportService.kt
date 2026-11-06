@@ -29,7 +29,7 @@ class ExportService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Video exports", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, "Exports", NotificationManager.IMPORTANCE_LOW),
         )
     }
 
@@ -53,14 +53,14 @@ class ExportService : Service() {
         }
         ownedJobId = id
         try {
-            val type = if (Build.VERSION.SDK_INT >= 35) {
+            val type = if (Build.VERSION.SDK_INT >= 35 && record.approval.mode != ExportMode.SIDECAR) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
             } else {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             }
             startForeground(NOTIFICATION_ID, notification(this, record.approval.mode), type)
         } catch (error: Exception) {
-            jobs.interrupted(id, "Foreground notification/start failed: ${error.message}")
+            jobs.interrupted(id, "Foreground notification/start failed:\n${ExportFailureDiagnostics.describe(error)}")
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
@@ -69,7 +69,7 @@ class ExportService : Service() {
                 jobs.execute(id)
             } catch (error: Exception) {
                 Log.e("ExportService", "Export worker stopped unexpectedly.", error)
-                jobs.interrupted(id, "Export worker stopped: ${error.message}")
+                jobs.interrupted(id, "Export worker stopped:\n${ExportFailureDiagnostics.describe(error)}")
             } finally {
                 withContext(Dispatchers.Main) {
                     if (ownedJobId == id) {
@@ -107,10 +107,12 @@ class ExportService : Service() {
             return Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_corto)
                 .setColor(context.getColor(R.color.corto_coral))
-                .setContentTitle(context.getString(R.string.corto_export_notification))
+                .setContentTitle(if (mode == ExportMode.SIDECAR) "Corto · Saving subtitle file"
+                    else context.getString(R.string.corto_export_notification))
                 .setContentText("${when (mode) {
                     ExportMode.COPY -> "Sample-copy export"
                     ExportMode.RENDER -> "Rendered export"
+                    ExportMode.SIDECAR -> "Subtitle sidecar export"
                 }} in progress. Tap Cancel to stop and check cleanup.")
                 .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
                 .setProgress(0, 0, true)

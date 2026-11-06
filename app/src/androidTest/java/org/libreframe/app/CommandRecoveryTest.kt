@@ -58,7 +58,7 @@ class CommandRecoveryTest {
             assertEquals(project.sequence.clips.first().id, state.selectedClipId)
             assertArrayEquals(bytes, copy(version).readBytes())
             assertEquals(ProjectEditStateJson.VERSION.toLong(), JSONObject(file().readText()).longValue("schemaVersion"))
-            assertEquals(6L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
+            assertEquals(7L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
             assertEquals(state, ProjectStore(isolated).readEditState(project.id))
             store.commitFixture(project.withTrim(123, 9_000_456))
             assertArrayEquals(bytes, copy(version).readBytes())

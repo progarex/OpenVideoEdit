@@ -37,7 +37,9 @@ internal class SequenceRenderPlanner(private val context: Context) {
     }
 
     private fun admitSources(project: EditProject, isCancelled: () -> Boolean, trace: SequenceRenderTrace?) {
-        require(project.videoSources.size in 1..2 && project.sequence.clips.size in 1..10) {
+        require(project.videoSources.size in 1..(if (project.requiresLayeredVideoRender) 3 else 2) &&
+            project.sources.size <= (if (project.requiresLayeredVideoRender || project.hasFourLaneAudio) 4 else 3) &&
+            project.sequence.clips.size in 1..10) {
             "RENDER_GRAPH_CAP: At most two video sources and ten clips are accepted."
         }
         require(project.outputDurationUs in 1..SequenceRenderLimits.DURATION_US) {
@@ -58,10 +60,28 @@ internal class SequenceRenderPlanner(private val context: Context) {
                     "RENDER_SOURCE_BYTES_CAP: Each render source must be seekable and at most 16 MiB."
                 }
                 total += size
-                require(!project.hasAudioEdits || total <= SequenceAudioClock.AGGREGATE_SOURCE_BYTES) {
+                require(!project.requiresPcmPreparation || total <= SequenceAudioClock.AGGREGATE_SOURCE_BYTES) {
                     "RENDER_SNAPSHOT_BYTES_CAP: Audio-edited sources exceed the 28 MiB aggregate budget."
                 }
             }
+        }
+        require(project.sequence.graphicAssets.size <= GraphicLimits.ASSETS &&
+            project.sequence.graphicAssets.sumOf { it.width.toLong() * it.height } <= GraphicLimits.TOTAL_PIXELS)
+        project.sequence.graphicAssets.forEach { asset ->
+            checkExportCancellation(isCancelled)
+            val uri = Uri.parse(asset.uri)
+            require(uri.scheme == "content") { "PNG sources require durable SAF content URIs; no private-copy import." }
+            if (!MediaAccess(context).hasReadGrant(uri)) throw SecurityException("PNG_GRANT: Saved graphic read access is missing/revoked.")
+            context.contentResolver.openFileDescriptor(uri, "r").useSequenceResource(trace, "originalDescriptor") { descriptor ->
+                val size = Os.fstat(requireNotNull(descriptor) { "PNG_UNREADABLE: Graphic was not omitted." }.fileDescriptor).st_size
+                require(size == asset.encodedBytes && size in 1..GraphicLimits.ENCODED_BYTES) { "PNG_CHANGED: Graphic byte count differs." }
+                total += size
+            }
+        }
+        if (project.hasGraphics) {
+            val budget = if (project.requiresPcmPreparation) SequenceAudioClock.AGGREGATE_SOURCE_BYTES else
+                SequenceRenderLimits.WORKSPACE_BYTES - SequenceRenderLimits.OUTPUT_BYTES - 1024
+            require(total <= budget) { "PNG_WORKSPACE_CAP: All originals exceed the unchanged workspace/source-snapshot budget." }
         }
     }
 
@@ -70,7 +90,7 @@ internal class SequenceRenderPlanner(private val context: Context) {
     ): SequenceRenderPlan {
         val store = ExportJobStore(context)
         val owner = "render-review-${java.util.UUID.randomUUID()}"
-        store.pinSourceUris(owner, project.sources.map { it.uri }.toSet())
+        store.pinSourceUris(owner, project.renderSourceUris)
         try {
             admitSources(project, isCancelled, SequenceRenderSession.currentTrace())
             return planPinned(project, revision, profile, isCancelled)
@@ -82,16 +102,120 @@ internal class SequenceRenderPlanner(private val context: Context) {
     private fun planPinned(
         project: EditProject, revision: Long, profile: SequenceRenderProfile, isCancelled: () -> Boolean,
     ): SequenceRenderPlan {
+        if (project.requiresLayeredVideoRender) {
+            val baseline = planPinned(layeredVideoBaselineProject(project), revision, profile, isCancelled)
+            val sources = project.videoSources.map { source ->
+                baseline.sources.singleOrNull { it.sourceId == source.id } ?: probeVideoSource(source, isCancelled)
+            }
+            // Validate role clocks/capacity before starting the serial PCM analysis.
+            LayeredVideoMapping(project, sources)
+            require(project.sources.size <= 4) { "LAYERED_VIDEO_SOURCE_CAP: No original may be omitted." }
+            val secondMusic = project.sequence.secondMusicTrack?.let { probeMusicSource(project, it, isCancelled) }
+            val pcm = SequenceAudioPreparation.analyze(context, project, sources, baseline.musicSource, isCancelled,
+                secondMusic = secondMusic)
+            val proof = LayeredVideoRenderProof(project, baseline, sources, pcm, secondMusic)
+            return SequenceRenderPlan(project, revision, profile, sources, titleProof = baseline.titleProof,
+                musicSource = baseline.musicSource, audioMixProof = pcm, graphicProofs = baseline.graphicProofs,
+                captionProof = baseline.captionProof, secondMusicSource = secondMusic, layeredVideoProof = proof)
+        }
+        project.sequence.videoOverlay?.let {
+            require(project.sequence.crossDissolve == null) { "VIDEO_OVERLAY_DISSOLVE_UNSUPPORTED" }
+            val baselineProject = videoOverlayBaselineProject(project)
+            val baseline = planPinned(baselineProject, revision, profile, isCancelled)
+            val sources = project.videoSources.map { source ->
+                baseline.sources.singleOrNull { it.sourceId == source.id } ?: probeVideoSource(source, isCancelled)
+            }
+            val secondMusic = project.sequence.secondMusicTrack?.let { probeMusicSource(project, it, isCancelled) }
+            validatePlatformVideoOverlayProfile(project, sources, baseline.musicSource, secondMusic)
+            val pcm = if (project.hasFourLaneAudio)
+                SequenceAudioPreparation.analyze(context, project, sources, baseline.musicSource, isCancelled,
+                    secondMusic = secondMusic)
+            else baseline.audioMixProof ?: if (baseline.outputAudioChannels > 0)
+                SequenceAudioPreparation.analyze(context, baselineProject, baseline.sources, baseline.musicSource, isCancelled)
+            else null
+            val proof = VideoOverlayRenderProof(project, baseline, sources, pcm, secondMusic)
+            return SequenceRenderPlan(project, revision, profile, sources, baseline.schedule,
+                baseline.titleProof, baseline.musicSource, if (project.hasFourLaneAudio) pcm else baseline.audioMixProof,
+                baseline.graphicProofs, baseline.captionProof, videoOverlayProof = proof, secondMusicSource = secondMusic)
+        }
+        project.sequence.crossDissolve?.let {
+            require(!project.hasFourLaneAudio) { "FOUR_LANE_DISSOLVE_UNSUPPORTED" }
+            val baselineProject = transitionProject(project, TransitionChange(null))
+            val baseline = planPinned(baselineProject, revision, profile, isCancelled)
+            validatePlatformDissolveEditingProfile(baselineProject, baseline.sources, baseline.musicSource)
+            val pcm = baseline.audioMixProof ?: if (baseline.outputAudioChannels > 0)
+                SequenceAudioPreparation.analyze(context, baselineProject, baseline.sources, baseline.musicSource, isCancelled)
+            else null
+            val proof = TransitionRenderProof(project, baseline, pcm)
+            return SequenceRenderPlan(project, revision, profile, baseline.sources, baseline.schedule,
+                baseline.titleProof, baseline.musicSource, baseline.audioMixProof, baseline.graphicProofs,
+                baseline.captionProof, transitionProof = proof)
+        }
         require(revision >= 0)
         require(project.videoSources.size in 1..2 && project.sequence.clips.size in 1..10)
         require(project.outputDurationUs in 1..SequenceRenderLimits.DURATION_US)
-        val sources = project.videoSources.map { source ->
-            require(source.durationUs in 1..SequenceRenderLimits.DURATION_US)
-            val uri = Uri.parse(source.uri)
-            require(uri.scheme in setOf("content", "file")) { "Only local content/file sources are render-eligible." }
-            checkExportCancellation(isCancelled)
-            context.contentResolver.openFileDescriptor(uri, "r")
+        val sources = project.videoSources.map { source -> probeVideoSource(source, isCancelled) }
+        val music = project.sequence.musicTrack?.let { probeMusicSource(project, it, isCancelled) }
+        val secondMusic = project.sequence.secondMusicTrack?.let { probeMusicSource(project, it, isCancelled) }
+        val schedule = SequenceFrameSchedule(project, sources)
+        val title = project.sequence.staticTitle
+        if (title != null) require((0 until schedule.frameCount).any { title.visibleAt(schedule.frame(it).projectTimeUs) }) {
+            "TITLE_NO_SAMPLED_FRAME: Title interval contains no output-frame start. Its microseconds were not quantized."
+        }
+        val proof = title?.let {
+            StaticTitleLayout.rasterize(it, requireNotNull(project.sequence.canvas), isCancelled).use { raster -> raster.proof }
+        }
+        val captions = project.sequence.captionTrack?.let { track ->
+            track.cues.forEach { cue ->
+                require(cue.endUs <= schedule.durationUs && (0 until schedule.frameCount).any {
+                    track.activeAt(schedule.frame(it).projectTimeUs)?.id == cue.id
+                }) { "CAPTION_NO_SAMPLED_FRAME: Cue ${cue.id} contains no output-frame start or exceeds the project." }
+            }
+            preflightCaptionProof(track, requireNotNull(project.sequence.canvas), isCancelled)
+        }
+        val audio = if (project.requiresPcmPreparation)
+            SequenceAudioPreparation.analyze(context, project, sources, music, isCancelled, secondMusic = secondMusic) else null
+        val graphics = project.sequence.graphicAssets.map { asset ->
+            context.contentResolver.openFileDescriptor(Uri.parse(asset.uri), "r")
                 .useSequenceResource(SequenceRenderSession.currentTrace(), "originalDescriptor") { descriptor ->
+                    verifiedGraphicRaster(requireNotNull(descriptor) { "PNG_UNREADABLE: Graphic remains in the graph." }.fileDescriptor,
+                        asset, isCancelled = isCancelled).use { it.proof }
+                }
+        }
+        project.sequence.graphicOverlays.forEach { overlay ->
+            require((0 until schedule.frameCount).any {
+                val time = schedule.frame(it).projectTimeUs
+                time >= overlay.startUs && time < overlay.endUs
+            }) { "PNG_NO_SAMPLED_FRAME: Graphic interval contains no output-frame start; authored microseconds were not rounded." }
+        }
+        return SequenceRenderPlan(project, revision, profile, sources, schedule, proof, music, audio, graphics, captions,
+            secondMusicSource = secondMusic)
+    }
+
+    private fun probeMusicSource(project: EditProject, track: MusicTrack, isCancelled: () -> Boolean): SequenceMusicSourceSnapshot {
+        val source = project.sources.single { it.id == track.sourceId }
+        require(source.durationUs in 1..SequenceRenderLimits.DURATION_US)
+        val uri = Uri.parse(source.uri)
+        require(uri.scheme in setOf("content", "file"))
+        return context.contentResolver.openFileDescriptor(uri, "r")
+            .useSequenceResource(SequenceRenderSession.currentTrace(), "originalDescriptor") { descriptor ->
+                requireNotNull(descriptor) { "Music source is unavailable; it was not omitted." }
+                val size = Os.fstat(descriptor.fileDescriptor).st_size
+                require(size in 1..SequenceRenderLimits.SOURCE_BYTES) { "Music must be seekable and at most 16 MiB." }
+                val hash = renderFileDigest(descriptor.fileDescriptor, size, isCancelled)
+                SequenceMusicSourceProbe.inspect(descriptor.fileDescriptor, source, size, hash, isCancelled).also {
+                    require(hash == renderFileDigest(descriptor.fileDescriptor, size, isCancelled)) { "Music changed during review." }
+                }
+            }
+    }
+
+    private fun probeVideoSource(source: ProjectSource, isCancelled: () -> Boolean): SequenceSourceSnapshot {
+        require(source.durationUs in 1..SequenceRenderLimits.DURATION_US)
+        val uri = Uri.parse(source.uri)
+        require(uri.scheme in setOf("content", "file")) { "Only local content/file sources are render-eligible." }
+        checkExportCancellation(isCancelled)
+        return context.contentResolver.openFileDescriptor(uri, "r")
+            .useSequenceResource(SequenceRenderSession.currentTrace(), "originalDescriptor") { descriptor ->
                 requireNotNull(descriptor) { "Cannot read source ${source.id}." }
                 val size = Os.fstat(descriptor.fileDescriptor).st_size
                 require(size in 1..SequenceRenderLimits.SOURCE_BYTES) { "Each render source must be seekable and at most 16 MiB." }
@@ -102,33 +226,6 @@ internal class SequenceRenderPlanner(private val context: Context) {
                 }
                 proof
             }
-        }
-        val music = project.sequence.musicTrack?.let { track ->
-            val source = project.sources.single { it.id == track.sourceId }
-            require(source.durationUs in 1..SequenceRenderLimits.DURATION_US)
-            val uri = Uri.parse(source.uri)
-            require(uri.scheme in setOf("content", "file"))
-            context.contentResolver.openFileDescriptor(uri, "r")
-                .useSequenceResource(SequenceRenderSession.currentTrace(), "originalDescriptor") { descriptor ->
-                requireNotNull(descriptor) { "Music source is unavailable; it was not omitted." }
-                val size = Os.fstat(descriptor.fileDescriptor).st_size
-                require(size in 1..SequenceRenderLimits.SOURCE_BYTES) { "Music must be seekable and at most 16 MiB." }
-                val hash = renderFileDigest(descriptor.fileDescriptor, size, isCancelled)
-                SequenceMusicSourceProbe.inspect(descriptor.fileDescriptor, source, size, hash, isCancelled).also {
-                    require(hash == renderFileDigest(descriptor.fileDescriptor, size, isCancelled)) { "Music changed during review." }
-                }
-            }
-        }
-        val schedule = SequenceFrameSchedule(project, sources)
-        val title = project.sequence.staticTitle
-        if (title != null) require((0 until schedule.frameCount).any { title.visibleAt(schedule.frame(it).projectTimeUs) }) {
-            "TITLE_NO_SAMPLED_FRAME: Title interval contains no output-frame start. Its microseconds were not quantized."
-        }
-        val proof = title?.let {
-            StaticTitleLayout.rasterize(it, requireNotNull(project.sequence.canvas), isCancelled).use { raster -> raster.proof }
-        }
-        val audio = if (project.hasAudioEdits) SequenceAudioPreparation.analyze(context, project, sources, music, isCancelled) else null
-        return SequenceRenderPlan(project, revision, profile, sources, schedule, proof, music, audio)
     }
 }
 

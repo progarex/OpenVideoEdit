@@ -3,7 +3,6 @@ package org.libreframe.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,9 +18,17 @@ internal fun preflightRenderSources(context: Context, project: EditProject, isCa
         checkExportCancellation(isCancelled)
         val uri = Uri.parse(source.uri)
         require(uri.scheme == "content") { "Service-owned renders require durable document-provider sources." }
-        val actual = if (source.id == project.sequence.musicTrack?.sourceId) access.probeMusic(uri) else access.probe(uri)
+        val actual = if (project.sequence.musicTracks.any { it.sourceId == source.id }) access.probeMusic(uri) else access.probe(uri)
         require(actual.displayName == source.displayName && actual.durationUs == source.durationUs) {
             "Source ${source.id} changed name or duration. Relink and confirm it before rendering."
+        }
+    }
+    project.sequence.graphicAssets.forEach { asset ->
+        checkExportCancellation(isCancelled)
+        val actual = GraphicAssetProbe(context).probe(Uri.parse(asset.uri), isCancelled)
+        require(actual.displayName == asset.displayName && actual.width == asset.width && actual.height == asset.height &&
+            actual.encodedBytes == asset.encodedBytes && actual.sha256 == asset.sha256) {
+            "PNG_CHANGED: Graphic ${asset.id} is unreadable or changed. Retain the graph and explicitly review/relink it."
         }
     }
 }
@@ -30,6 +37,7 @@ internal class ExportJobs(
     context: Context,
     private val render: ((RenderApproval, Uri, RenderWorkspace, () -> Boolean) -> Unit)? = null,
     private val cleanupRender: ((RenderWorkspace) -> Unit)? = null,
+    private val completedReadback: CompletedOutputReadback = AndroidCompletedOutputReadback(context),
 ) {
     private val context = if (context is android.app.Activity) context.applicationContext else context
     private val store = ExportJobStore(context)
@@ -42,6 +50,8 @@ internal class ExportJobs(
         private set
     private var executingId: String? = null
     private var cleaningDestinationAccess = false
+    private var workspaceCleanupFailure: Throwable? = null
+    private var resultSaveFailed = false
     private var cancellation = AtomicBoolean(false)
     val isBusy: Boolean
         @Synchronized get() = snapshot.record?.state?.active == true || executingId != null || cleaningDestinationAccess
@@ -67,6 +77,7 @@ internal class ExportJobs(
             mutableRecord.value = restored.record
             mutableBusy.value = isBusy
             recoveryError = null
+            resultSaveFailed = false
             if (cleanupWorkspace()) releaseDestinationAccess()
         } catch (error: Exception) {
             recoveryError = "Export-job recovery failed: ${error.message}. Recover or explicitly reset the job journal."
@@ -95,27 +106,35 @@ internal class ExportJobs(
         require(approval.confirmed) { "Review and confirm the export approval first." }
         require(destination.scheme == "content") { "Select a new document-provider destination." }
         val key = destination.normalizeScheme().toString()
-        val identities = documentIdentities(destination)
+        val identities = exportDocumentIdentities(context, destination)
         require(identities.none { it in snapshot.usedDestinations }) {
             "This destination was already used. Select a fresh document, never an interrupted/previous output."
         }
-        require(approval.project.sources.none { source ->
-            documentIdentities(Uri.parse(source.uri)).any { it in identities }
+        require(approval.project.renderSourceUris.none { sourceUri ->
+            exportDocumentIdentities(context, Uri.parse(sourceUri), approval is SubtitleApproval).any { it in identities }
         }) { "An original source or its alias cannot be an export destination." }
         val id = UUID.randomUUID().toString()
         val job = ExportJobRecord(
             id, approval, key, ExportJobState.QUEUED,
             "${approval.modeLabel()} queued. ${approval.boundsText}\nDestination: $key",
             ownedDestinationFlags,
-            if (approval is RenderApproval) RenderWorkspace(id, approval.project.sources.map { it.id }) else null,
+            if (approval is RenderApproval) renderWorkspace(id, approval.project) else null,
         )
         cancellation = AtomicBoolean(false)
+        resultSaveFailed = false
         synchronized(ProjectStore.storageAccess) {
-            if (approval is RenderApproval) {
+            check(GalleryDeliveryStore(context).load()?.state?.active != true) {
+                "Wait for the service-owned gallery copy to finish or stop before starting a new export."
+            }
+            if (approval is RenderApproval || approval is SubtitleApproval) {
                 val current = ProjectStore(context).readEditState(approval.project.id)
                 check(current != null && current.project == approval.project && current.revision == approval.projectRevision) {
                     "The project revision changed. Review export again and select a fresh destination."
                 }
+            }
+            val imported = EditorJournal(context).load().pendingSubtitleImport?.uri
+            require(imported == null || exportDocumentIdentities(context, Uri.parse(imported), true).none { it in identities }) {
+                "The imported subtitle or its alias cannot be an export destination."
             }
             persist(snapshot.copy(record = job, usedDestinations = snapshot.usedDestinations + identities))
         }
@@ -128,8 +147,10 @@ internal class ExportJobs(
             )
         } catch (error: Exception) {
             val cleaned = cleanupWorkspace()
-            finish(job.id, ExportJobState.FAILED, "${approval.modeLabel()} could not start: ${error.message}. Check destination: $key", cleaned)
-            throw IOException("${approval.modeLabel()} could not start: ${error.message}. Check destination: $key", error)
+            workspaceCleanupFailure?.let { error.addSuppressed(it) }
+            finish(job.id, ExportJobState.FAILED,
+                "${approval.modeLabel()} could not start:\n${ExportFailureDiagnostics.describe(error)}\nCheck destination: $key", cleaned)
+            throw IOException("${approval.modeLabel()} could not start:\n${ExportFailureDiagnostics.describe(error)}\nCheck destination: $key", error)
         }
         return job
     }
@@ -160,6 +181,8 @@ internal class ExportJobs(
         }
         try {
             var failure: Throwable? = null
+            var completedOutput: CompletedOutputReceipt? = null
+            var verifiedRender: SequenceRenderReceipt? = null
             try {
                 checkCancelled(flag)
                 when (val approval = job.approval) {
@@ -184,36 +207,81 @@ internal class ExportJobs(
                             renderer(approval, Uri.parse(job.destination), workspace, flag::get)
                         } else {
                             preflightRenderSources(context, approval.project, flag::get)
-                            Media3SequenceRenderer(context).execute(approval, Uri.parse(job.destination), workspace, flag::get)
+                            verifiedRender = if (approval.plan.layeredVideoProof != null)
+                                LayeredVideoSequenceRenderer(context).execute(approval, Uri.parse(job.destination), workspace, flag::get)
+                            else if (approval.plan.videoOverlayProof != null)
+                                VideoOverlaySequenceRenderer(context).execute(approval, Uri.parse(job.destination), workspace, flag::get)
+                            else if (approval.plan.transitionProof != null)
+                                TransitionSequenceRenderer(context).execute(approval, Uri.parse(job.destination), workspace, flag::get)
+                            else Media3SequenceRenderer(context).execute(approval, Uri.parse(job.destination), workspace, flag::get)
                         }
                     }
+                    is SubtitleApproval -> {
+                        checkCancelled(flag)
+                        markRunning(id)
+                        val protectedImport = synchronized(ProjectStore.storageAccess) {
+                            EditorJournal(context).load().pendingSubtitleImport?.uri?.let(::setOf) ?: emptySet()
+                        }
+                        SidecarWriter(context).write(approval, Uri.parse(job.destination), flag::get, protectedImport)
+                    }
+                }
+                if (job.approval !is SubtitleApproval) {
+                    checkExportCancellation(flag::get)
+                    val rendered = verifiedRender
+                    val bytes = if (rendered?.verifiedOutputSha256 != null) {
+                        CompletedOutputBytes(rendered.byteCount, rendered.verifiedOutputSha256)
+                    } else {
+                        completedReadback.read(
+                            job.destination, rendered?.byteCount, false, flag::get,
+                        )
+                    }
+                    require(job.approval !is RenderApproval || bytes.byteCount <= SequenceRenderLimits.OUTPUT_BYTES) {
+                        "Verified rendered output exceeds its existing byte bound."
+                    }
+                    checkExportCancellation(flag::get)
+                    completedOutput = CompletedOutputReceipt(
+                        job.id, job.destination, CompletedOutputReceipt.MP4_MIME, bytes.byteCount, bytes.sha256,
+                    )
                 }
             } catch (error: Throwable) {
                 failure = error
             }
             val cleaned = synchronized(this) { cleanupWorkspace() }
             if (!cleaned) {
-                val cleanup = IOException(requireNotNull(recoveryError))
-                failure?.let(cleanup::addSuppressed)
+                val cleanup = IOException(requireNotNull(recoveryError), failure ?: workspaceCleanupFailure)
+                if (failure != null) workspaceCleanupFailure?.let(cleanup::addSuppressed)
                 failure = cleanup
             }
-            val error = failure
-            val state = when (error) {
-                null -> ExportJobState.COMPLETE
-                is CancellationException -> ExportJobState.CANCELLED
-                else -> ExportJobState.FAILED
+            synchronized(this) {
+                // Cancellation and durable receipt/COMPLETE publication have one owner.
+                if (failure == null && flag.get()) {
+                    failure = try {
+                        TrimExporter(context).deleteAndVerify(Uri.parse(job.destination))
+                        CancellationException("Export cancelled; owned output deletion verified.")
+                    } catch (cleanup: Throwable) {
+                        IOException("Cancelled output cleanup could not be verified; output may remain at ${job.destination}.", cleanup)
+                    }
+                }
+                val error = failure
+                val state = when (error) {
+                    null -> ExportJobState.COMPLETE
+                    is CancellationException -> ExportJobState.CANCELLED
+                    else -> ExportJobState.FAILED
+                }
+                val message = if (error == null) {
+                    "${job.approval.modeLabel()} complete.\n${job.approval.boundsText}\nDestination: ${job.destination}"
+                } else {
+                    "${job.approval.modeLabel()} ${if (error is CancellationException) "cancelled" else "failed"}: " +
+                        "\n${ExportFailureDiagnostics.describe(error)}" +
+                        (if (!cleaned) "\n${requireNotNull(recoveryError)}" else "") +
+                        "\nDestination: ${job.destination}"
+                }
+                finish(id, state, message, cleaned, if (error == null) completedOutput else null)
             }
-            val message = if (error == null) {
-                "${job.approval.modeLabel()} complete.\n${job.approval.boundsText}\nDestination: ${job.destination}"
-            } else {
-                "${job.approval.modeLabel()} ${if (error is CancellationException) "cancelled" else "failed"}: " +
-                    "${error.message ?: error.javaClass.simpleName}\nDestination: ${job.destination}"
-            }
-            finish(id, state, message, cleaned)
         } finally {
             synchronized(this) {
                 try {
-                    if (snapshot.record?.workspace == null) releaseDestinationAccess()
+                    if (!resultSaveFailed && snapshot.record?.workspace == null) releaseDestinationAccess()
                 } finally {
                     store.unpinSources(id)
                     executingId = null
@@ -230,7 +298,7 @@ internal class ExportJobs(
         cleaningDestinationAccess = executingId == null && job.ownedDestinationFlags != 0
         cancellation.set(true)
         finish(id, ExportJobState.INTERRUPTED, "${job.approval.modeLabel()}: $reason. Partial output may remain: ${job.destination}. Restart into a new destination.")
-        if (executingId == null && cleanupWorkspace()) releaseDestinationAccess()
+        if (!resultSaveFailed && executingId == null && cleanupWorkspace()) releaseDestinationAccess()
     }
 
     @Synchronized
@@ -245,26 +313,35 @@ internal class ExportJobs(
     }
 
     @Synchronized
-    private fun finish(id: String, state: ExportJobState, message: String, workspaceCleaned: Boolean = false) {
+    private fun finish(
+        id: String, state: ExportJobState, message: String, workspaceCleaned: Boolean = false,
+        completedOutput: CompletedOutputReceipt? = null,
+    ) {
         val job = snapshot.record ?: return
         if (job.id != id || !job.state.active) return
         try {
             persist(snapshot.copy(record = job.copy(
                 state = state, message = message,
                 workspace = if (workspaceCleaned) null else job.workspace,
+                completedOutput = completedOutput,
             )))
         } catch (error: Exception) {
+            resultSaveFailed = true
             recoveryError = "Export result could not be saved: ${error.message}. Check destination: ${job.destination}"
-            val interrupted = job.copy(state = ExportJobState.INTERRUPTED, message = "$message\n${requireNotNull(recoveryError)}")
+            val unsaved = if (state == ExportJobState.COMPLETE) {
+                "Output verification finished, but COMPLETE and its receipt were not durably acknowledged. Output may remain."
+            } else message
+            val interrupted = job.copy(state = ExportJobState.INTERRUPTED, message = "$unsaved\n${requireNotNull(recoveryError)}")
             snapshot = snapshot.copy(record = interrupted)
             mutableRecord.value = interrupted
             mutableBusy.value = isBusy
             Log.e("ExportJobs", requireNotNull(recoveryError), error)
         }
-        if (executingId == null && snapshot.record?.workspace == null) releaseDestinationAccess()
+        if (!resultSaveFailed && executingId == null && snapshot.record?.workspace == null) releaseDestinationAccess()
     }
 
     private fun cleanupWorkspace(): Boolean {
+        workspaceCleanupFailure = null
         val job = snapshot.record ?: return true
         val workspace = job.workspace ?: return true
         return try {
@@ -276,7 +353,9 @@ internal class ExportJobs(
             }
             true
         } catch (error: Throwable) {
-            val warning = "Render staging cleanup failed: ${error.message}. Owned job: ${job.id}; destination: ${job.destination}. Retry export-job recovery."
+            workspaceCleanupFailure = error
+            val warning = "Render staging cleanup failed: ${error.message?.take(512)}. Owned job: ${job.id}; destination: ${job.destination}. Retry export-job recovery.\n" +
+                ExportFailureDiagnostics.describe(error)
             recoveryError = warning
             val current = snapshot.record
             if (current?.id == job.id) {
@@ -355,14 +434,6 @@ internal class ExportJobs(
         }
     }
 
-    private fun documentIdentities(uri: Uri): Set<String> = buildSet {
-        add(uri.normalizeScheme().toString())
-        context.contentResolver.canonicalize(uri)?.let { add(it.normalizeScheme().toString()) }
-        if (DocumentsContract.isDocumentUri(context, uri)) {
-            add("document:${uri.authority}:${DocumentsContract.getDocumentId(uri)}")
-        }
-    }
-
     private fun checkCancelled(flag: AtomicBoolean) {
         if (flag.get()) throw CancellationException("Cancelled before writing output; the selected empty document may remain.")
     }
@@ -370,6 +441,7 @@ internal class ExportJobs(
     internal fun JobApproval.modeLabel(): String = when (mode) {
         ExportMode.COPY -> "Sample-copy export"
         ExportMode.RENDER -> "Rendered export"
+        ExportMode.SIDECAR -> "Subtitle sidecar export"
     }
 
     companion object {

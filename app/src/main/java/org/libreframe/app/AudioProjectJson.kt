@@ -7,6 +7,12 @@ internal object AudioProjectJson {
     const val VERSION = 6
     fun encode(project: EditProject): String = encodeObject(project).toString()
     fun encodeObject(project: EditProject): JSONObject {
+        project.requireLegacyAudioContent()
+        require(!project.hasVideoOverlay) { "Video overlays require content schema 11; frozen content cannot discard them." }
+        require(!project.hasTransition) { "Transitions require content schema 10; frozen audio content cannot discard them." }
+        require(!project.hasCaptions) { "Manual captions require content schema 9; frozen audio content cannot discard them." }
+        require(!project.hasGraphics) { "Graphics require content schema 8; frozen audio content cannot discard them." }
+        require(!project.hasRetime) { "Speed edits require content schema 7; frozen audio content cannot discard them." }
         val sequence = project.sequence
         val legacy = project.copy(sequence = EditSequence(sequence.id, project.videoSources,
             sequence.clips.map { it.copy(audio = ClipAudio()) }, sequence.canvas, sequence.staticTitle))
@@ -66,13 +72,16 @@ internal object AudioProjectJson {
             json.longValue("sourceEndUs"), json.longValue("projectStartUs"), json.renderInt("gainMilliDb"),
             json.longValue("fadeInUs"), json.longValue("fadeOutUs"))
     }
-    fun change(value: AudioChange): JSONObject = JSONObject()
+    fun change(value: AudioChange): JSONObject {
+        require(value.overlayAudio == null && value.secondMusic == MusicEdit.Keep) { "Extended audio changes require record schema 20." }
+        return JSONObject()
         .put("clips", JSONObject().also { json -> value.clips.forEach { (id, value) -> json.put(id, audio(value)) } })
         .put("music", when (val edit = value.music) {
             MusicEdit.Keep -> JSONObject().put("type", "KEEP")
             MusicEdit.Remove -> JSONObject().put("type", "REMOVE")
             is MusicEdit.Put -> JSONObject().put("type", "PUT").put("source", source(edit.source)).put("track", music(edit.track))
         })
+    }
     fun decodeChange(json: JSONObject): AudioChange {
         json.requireOnlyKeys("clips", "music")
         val clips = json.getJSONObject("clips")

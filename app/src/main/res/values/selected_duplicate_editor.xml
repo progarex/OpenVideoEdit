@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="segment_duplicate" type="id" />
+    <item name="selected_duplicate_editor" type="id" />
+    <item name="selected_duplicate_image" type="id" />
+    <item name="selected_duplicate_summary" type="id" />
+    <item name="selected_duplicate_status" type="id" />
+    <item name="selected_duplicate_frame" type="id" />
+    <item name="selected_duplicate_review" type="id" />
+    <item name="selected_duplicate_apply" type="id" />
+    <item name="selected_duplicate_back" type="id" />
+    <string name="segment_duplicate">Duplicate</string>
+    <string name="selected_duplicate_heading">Duplicate selected segment</string>
+    <string name="selected_duplicate_policy">Copy immediately after · No gaps · New segment selected</string>
+    <string name="selected_duplicate_help">Copies the selected source range, speed, picture and sound exactly, using the same original source. Following segments move later with no gaps. Project-clock title, music and PNG layers are not copied or moved. Original media is never changed.</string>
+    <string name="selected_duplicate_target">Original segment: %1$s</string>
+    <string name="selected_duplicate_review">Review duplicate</string>
+    <string name="selected_duplicate_retry">Retry exact duplicate</string>
+    <string name="selected_duplicate_apply">Apply reviewed duplicate</string>
+    <string name="selected_duplicate_back">Back to segments</string>
+    <string name="selected_duplicate_draft">Not duplicated. Review the complete candidate sequence before Apply.</string>
+    <string name="selected_duplicate_working">Checking the complete duplicated sequence…</string>
+    <string name="selected_duplicate_no_frame">No current reviewed frame. Review duplicate before Apply.</string>
+    <string name="selected_duplicate_frame">Reviewed new duplicate · frame %1$d · project %2$d us · source %3$d us</string>
+    <string name="selected_duplicate_saved">Segment duplicated and new segment selected. Back to segments for Undo, Redo or export.</string>
+    <string name="selected_duplicate_failure">Duplicate not acknowledged: %1$s. The exact proposal is retained; retry without changing its original revision, operation or either segment identity.</string>
+    <string name="selected_duplicate_stale">The saved sequence or selected segment changed. The original duplicate proposal is retained. Retry its exact receipt or return to segments; it will not be silently rebased.</string>
+    <string name="selected_duplicate_restore_failed">The duplicate proposal could not be restored: %1$s. Its original recovery data is retained. Return to segments to discard it explicitly.</string>
+    <string name="selected_duplicate_leave_question">Stop retrying this duplicate and return to the saved sequence? A duplicate already saved to disk is kept, not rolled back. Undo is available in the segment panel.</string>
+    <string name="selected_duplicate_keep">Keep proposal</string>
+    <string name="selected_duplicate_discard">Return to saved segments</string>
+</resources>

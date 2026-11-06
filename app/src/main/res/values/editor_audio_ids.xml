@@ -1,5 +1,8 @@
 <resources>
     <item name="editor_audio" type="id" />
+    <item name="editor_audio_lane_primary" type="id" />
+    <item name="editor_audio_lane_secondary" type="id" />
+    <item name="editor_audio_lanes" type="id" />
     <item name="editor_audio_source_on" type="id" />
     <item name="editor_audio_source_muted" type="id" />
     <item name="editor_audio_source_asset" type="id" />

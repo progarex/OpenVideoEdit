@@ -989,6 +989,35 @@ The design review owns official competitor research; the interaction ideas below
 
 ## F64 - Transactional drafts and durable recovery
 
+The [M5 sharing slice](../architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+adds job5/exact `.v4` and strict service-owned completed-output receipts.
+Separate Atomic delivery1 preserves READY/CHOOSER_OPENED/UNAVAILABLE without
+changing record21/content13/journal12 or automatically relaunching after death.
+
+The [combined reference](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+adds record21/content13/exact `.v20` and full layered proof/history/removal.
+Journal12/workspace4/job4 are unchanged; approval11 remains metadata-only/
+offline-safe. Actual layered recreation/history is focused debug evidence,
+not new process-death/ENOSPC/N5 qualification.
+
+The [four-audio slice](../architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+adds record20/content12/exact `.v19`, journal12/exact `.v11`, immutable slot0/1
+music requests and full audio history/source accounting. Approval10/workspace4
+bind all lanes while job4 is unchanged. Current focused raw/slot/history proof
+does not replace older cold/ENOSPC/physical qualification.
+
+The [PiP-first slice](../architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+adds record19/content11/exact `.v18`, journal11/exact `.v10` and immutable
+approval9. Pending URI/source work is durable before grant acquisition; raw
+source handles survive real recreation and metadata re-probing. Whole-graph
+receipts/history and all-source accounting are preserved; job4 is unchanged.
+
+The [fixed-transition slice](../architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08)
+advances to record18/content10 with exact `.v17` preservation, complete
+transition-bearing history and receipt-first reviewed Add/Remove. Journal10/
+job4 remain unchanged; approval8 is metadata-only/offline-safe. Focused
+recreation/service checks do not replace older cold/ENOSPC/physical gates.
+
 **Baseline and scope**
 - Matrix: Partial; current validated schemas, autosave-before-acknowledgement, editor journal and service-owned export jobs exist.
 - Phase: approved M1 reliability subset; M2+ extends graph persistence, not a Compose/Room rewrite.
@@ -1024,6 +1053,13 @@ The design review owns official competitor research; the interaction ideas below
   exact `.v5` migration copies. Accepted retries reconcile before new native
   media access; save/journal-ack failures remain explicit. Its actual current
   verification is separate from historical N5 and music recovery totals.
+- The bounded selected-speed package advances to record9/content7/journal7,
+  preserving exact `.v8`/`.v6` copies, stable rate proposals and receipt-first
+  retries. One actual HALF/Split/navigation/pending-NORMAL force-stop per API
+  verifies exact bytes/history/selection and originals. Native cleanup
+  acknowledges stop independently of an exhausted operating deadline;
+  unacknowledged resources remain pinned. This is not ten-cycle, physical,
+  full native-stability or N5 requalification.
 - Future graph schemas require explicit decoders, identity/range validation and lossless original backup before changed save.
 - Single-writer coordination and revision checks prevent stale UI/job snapshots overwriting newer accepted edits.
 - Job commit ordering remains durable-before-start; output success requires verified media completion.
@@ -1245,6 +1281,35 @@ The design review owns official competitor research; the interaction ideas below
 
 ## F70 - Honest export profiles and durable jobs
 
+The [M5 sharing slice](../architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+binds exact job/URI/MIME/bytes/SHA only after verified completion, before
+durable COMPLETE. Read-only share preflight rejects changed/unreadable/stale
+outputs; sharing errors do not turn completed exports into failed jobs.
+
+The [combined reference](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+adds immutable full approval11 and service-owned3-role/four-audio rendering.
+Original clocks/source pins, unchanged4-media/3-PNG/byte/duration bounds and
+verified transfer/cleanup remain. Independent short output is qualified;
+no arbitrary profile or physical/long-media promise follows.
+
+The [four-audio slice](../architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+binds complete shared PCM/layout/source proof in approval10 and native PiP
+proof2. Only the declared new workspace4 profile permits4 media plus3 PNG
+inputs. Existing video/byte/duration/cleanup budgets remain; full-mix Listen
+and service output share exact preparation. Short proof is not long/physical.
+
+The [PiP-first slice](../architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+adds full native approval9 with independent source-role clocks and silent
+overlay policy. The same two-input GPU driver handles actual preview and
+service-owned export, preserving prior transfer/cleanup/source ownership.
+Only one NORMAL base/one overlay720p30 is qualified, not a wider profile.
+
+The [fixed-transition slice](../architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08)
+adds complete native approval8 dispatch within existing RENDER jobs, preserving
+foreground-service workspace/pins and shared checked output copying/cleanup.
+The actual full editing-graph workflow independently decodes51 frames/81,600
+samples. It does not widen native source/profile or release qualification.
+
 **Baseline and scope**
 - Matrix: Partial; narrow GOP copy and the qualified bounded SDR AVC/AAC
   renderer coexist. Arbitrary codecs/quality profiles remain unsupported.
@@ -1378,8 +1443,21 @@ The design review owns official competitor research; the interaction ideas below
 
 ## F73 - Local saving and Android sharing
 
+**Delivered bounded share-only subset (2026-11-04):** exact completed-MP4
+receipt/preflight/chooser, separate delivery metadata, truthful cancel/no-relaunch
+states and coherent host12/device34.
+[Actual service-to-intent evidence](../architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+does not prove an actual receiver OS grant or remote upload. MediaStore/gallery
+save-versus-copy/duplicate policy remains a separately approved follow-up.
+
 **Baseline and scope**
-- Matrix: Partial; `ACTION_CREATE_DOCUMENT` exists, but MediaStore/share sheet/direct integrations do not.
+- Matrix: Partial; SAF output and verified explicit MP4 sharing exist. The
+  approved idempotent MediaStore-copy implementation has focused core/UI
+  evidence and actual UI-to-gallery native1/1 on API36, including independent
+  decode, exact hash, real recreation/repeat reuse and released ownership.
+  See [current gallery scope/gates](../architecture.md#m5-idempotent-gallery-copy-delivery-2026-11-05-bounded-f73).
+  Actual process-death/API29/physical/provider/full M5 remain unverified;
+  direct integrations remain unapproved.
 - Phase: M1 SAF output; M5 MediaStore and Android chooser; direct platform integrations unscheduled and unapproved.
 - Outcome: find/share a completed file without sharing a partial output or granting excess access.
 **Entry and original workflow**
@@ -1413,6 +1491,10 @@ The design review owns official competitor research; the interaction ideas below
 - Open shared/exported fixture independently and confirm duration/streams; chooser launch never reports remote delivery success.
 **Risks and decisions**
 - Decide save-versus-copy semantics and duplicate-name handling; do not imply SAF documents can always move into MediaStore.
+- Approved bounded policy: copy, never move/overwrite the SAF original.
+  Repeated Save for one completed export verifies/reuses the same gallery row.
+  Missing/modified saved rows do not silently duplicate; different jobs with
+  colliding names use fresh rows and preserve the existing video.
 
 ## F74 - Qualified output formats and media verification
 

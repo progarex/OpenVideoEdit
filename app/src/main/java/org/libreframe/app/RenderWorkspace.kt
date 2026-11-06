@@ -20,13 +20,14 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class RenderWorkspace(val jobId: String, sourceIds: List<String>, val version: Int = if (sourceIds.size > 2) 2 else 1) {
+internal class RenderWorkspace(val jobId: String, sourceIds: List<String>, val version: Int = if (sourceIds.size > 3) 3 else if (sourceIds.size > 2) 2 else 1) {
     val sourceIds: List<String> = Collections.unmodifiableList(sourceIds.toList())
 
     init {
         requireStableId(jobId)
-        require(version in 1..2)
-        require(this.sourceIds.size in 1..(if (version == 1) 2 else 3) && this.sourceIds.distinct().size == this.sourceIds.size)
+        require(version in 1..4)
+        require(this.sourceIds.size in 1..(when (version) { 1 -> 2; 2 -> 3; 3 -> 6; else -> 7 }) &&
+            this.sourceIds.distinct().size == this.sourceIds.size)
         this.sourceIds.forEach(::requireStableId)
     }
 
@@ -46,9 +47,9 @@ internal object RenderWorkspaceJson {
     fun decode(json: JSONObject): RenderWorkspace {
         json.requireOnlyKeys("schemaVersion", "jobId", "sourceIds")
         val version = json.longValue("schemaVersion")
-        require(version in 1L..2L)
+        require(version in 1L..4L)
         val sources = json.getJSONArray("sourceIds")
-        require(sources.length() in 1..(if (version == 1L) 2 else 3))
+        require(sources.length() in 1..(when (version) { 1L -> 2; 2L -> 3; 3L -> 6; else -> 7 }))
         return RenderWorkspace(json.stringValue("jobId"), (0 until sources.length()).map {
             val id = sources.get(it)
             require(id is String)
@@ -59,11 +60,14 @@ internal object RenderWorkspaceJson {
 
 internal object SequenceRenderSession {
     private val poisoned = AtomicBoolean()
+    private val firstPoison = SequenceFirstPoisonRecorder()
     private val ownedJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     internal class Owner(
         val trace: SequenceRenderTrace?, var leases: Int = 0,
         var executingThread: Thread? = null, var executionDepth: Int = 0,
-    )
+    ) {
+        val retainedNativeResources = ArrayList<Any>(5)
+    }
     private var active: Owner? = null
     private val executing = ThreadLocal<Owner>()
 
@@ -121,7 +125,27 @@ internal object SequenceRenderSession {
         return Lease(owner)
     }
     fun currentTrace(): SequenceRenderTrace? = executing.get()?.trace
-    fun poison() { poisoned.set(true) }
+    @Synchronized
+    fun poison(error: Throwable? = null,
+        context: SequenceOwnerFailureContext = SequenceOwnerFailureContext(SequenceOwnerPhase.UNSPECIFIED)) {
+        poisoned.set(true)
+        firstPoison.retain(error, context)?.let { snapshot ->
+            android.util.Log.e("CortoNativeOwner", "FIRST_POISON ${snapshot.context.summary()} " +
+                "thread=${snapshot.threadName}/${snapshot.threadId} nanoTime=${snapshot.nanoTime}")
+            snapshot.cause.lineSequence().forEach { android.util.Log.e("CortoNativeOwner", it.take(1024)) }
+            snapshot.failureStack.forEach { android.util.Log.e("CortoNativeOwner", "throwSite $it") }
+            snapshot.origin.forEach { android.util.Log.e("CortoNativeOwner", "origin $it") }
+        }
+    }
+    fun firstPoisonSnapshot(): SequenceFirstPoisonSnapshot? = firstPoison.snapshot()
+    @Synchronized
+    fun retainPoisonedResources(resources: List<Any>) {
+        check(poisoned.get()) { "Only an unacknowledged poisoned owner may retain native resources." }
+        val owner = checkNotNull(active) { "Native resources have no admitted owner." }
+        val additions = resources.filter { resource -> owner.retainedNativeResources.none { it === resource } }
+        check(owner.retainedNativeResources.size + additions.size <= 5) { "Unacknowledged preview retention exceeded its five-resource bound." }
+        owner.retainedNativeResources.addAll(additions)
+    }
     fun isPoisoned(): Boolean = poisoned.get()
     fun pin(jobId: String) { check(ownedJobs.add(jobId)) }
     fun unpin(jobId: String) { if (!poisoned.get()) ownedJobs.remove(jobId) }
@@ -145,7 +169,8 @@ internal class PreparedRenderSources(
                 closed[index] = true
                 trace?.released("originalDescriptor")
             } catch (error: Throwable) {
-                SequenceRenderSession.poison()
+                SequenceRenderSession.poison(error,
+                    SequenceOwnerFailureContext(SequenceOwnerPhase.SOURCE_CLOSE, workspaceId = directory.name))
                 if (failure == null) failure = error else failure!!.addSuppressed(error)
             }
         }
@@ -173,8 +198,13 @@ internal class RenderWorkspaceFiles(
     }
 
     internal fun prepareForPreview(plan: SequenceRenderPlan, isCancelled: () -> Boolean): PreparedRenderSources {
-        require(workspace.sourceIds == plan.allSources.map { it.sourceId }) { "Workspace source identities differ." }
-        if (plan.project.hasAudioEdits) require(plan.allSources.sumOf { it.byteCount } <= SequenceAudioClock.AGGREGATE_SOURCE_BYTES) {
+        require(workspace.sourceIds == plan.allRenderSources.map { it.sourceId }) { "Workspace source identities differ." }
+        require(workspace.version != 4 || (plan.project.hasFourLaneAudio || plan.project.requiresLayeredVideoRender) &&
+            plan.allSources.size <= 4 && plan.project.sequence.musicTracks.size <= 2 &&
+            plan.sources.size <= (if (plan.project.requiresLayeredVideoRender) 3 else 2)) {
+            "Four-media workspace capacity is reserved for the declared four-audio-lane profile."
+        }
+        if (plan.project.requiresPcmPreparation) require(plan.allRenderSources.sumOf { it.byteCount } <= SequenceAudioClock.AGGREGATE_SOURCE_BYTES) {
             "RENDER_SNAPSHOT_BYTES_CAP: Audio-edited sources exceed the 28 MiB aggregate budget."
         }
         checkExportCancellation(isCancelled)
@@ -195,17 +225,20 @@ internal class RenderWorkspaceFiles(
                 trace?.measure(directory)
             }
             val files = linkedMapOf<String, File>()
-            plan.allSources.forEach { source ->
+            plan.allRenderSources.forEach { source ->
                 checkExportCancellation(isCancelled)
                 val uri = android.net.Uri.parse(source.uri)
                 require(uri.scheme in setOf("content", "file")) { "Only authorized local source URIs are accepted." }
+                if (source.isGraphic && !MediaAccess(context).hasReadGrant(uri)) {
+                    throw SecurityException("PNG_GRANT: Graphic access is missing/revoked; the accepted node was not omitted.")
+                }
                 val descriptor = requireNotNull(context.contentResolver.openFileDescriptor(uri, "r")) {
                     "Cannot read original source: ${source.sourceId}"
                 }
                 descriptors += descriptor
                 trace?.acquired("originalDescriptor")
                 val partial = File(directory, "${source.sourceId}.partial")
-                val copied = File(directory, "${source.sourceId}.mp4")
+                val copied = File(directory, "${source.sourceId}.${if (source.isGraphic) "png" else "mp4"}")
                 val expectedSize = Os.fstat(descriptor.fileDescriptor).st_size
                 require(expectedSize == source.byteCount) { "Original source byte size changed after approval." }
                 val digest = MessageDigest.getInstance("SHA-256")
@@ -217,7 +250,7 @@ internal class RenderWorkspaceFiles(
                         val count = Os.pread(descriptor.fileDescriptor, buffer, 0, buffer.size, offset)
                         if (count == 0) break
                         require(count > 0 && offset + count <= source.byteCount) { "Source grew or exceeded its approved byte cap." }
-                        checkGrowth(partial, offset + count, SequenceRenderLimits.SOURCE_BYTES)
+                        checkGrowth(partial, offset + count, if (source.isGraphic) GraphicLimits.ENCODED_BYTES else SequenceRenderLimits.SOURCE_BYTES)
                         output.write(buffer, 0, count)
                         digest.update(buffer, 0, count)
                         offset += count
@@ -232,12 +265,19 @@ internal class RenderWorkspaceFiles(
                 require(partial.renameTo(copied)) { "Cannot finalize private source copy: $partial" }
                 ParcelFileDescriptor.open(copied, ParcelFileDescriptor.MODE_READ_ONLY)
                     .useSequenceResource(trace, "workspaceFile") { copy ->
-                    val projectSource = plan.project.sources.single { it.id == source.sourceId }
-                    val actual = if (source is SequenceMusicSourceSnapshot) SequenceMusicSourceProbe.inspect(
-                        copy.fileDescriptor, projectSource, source.byteCount, source.sha256, isCancelled)
-                    else SequenceSourceProbe.inspect(copy.fileDescriptor, projectSource, source.byteCount, source.sha256, isCancelled)
-                    require(actual == source) { "Copied source metadata differs from approved source proof." }
+                    if (source.isGraphic) {
+                        val asset = plan.project.sequence.graphicAssets.single { it.id == source.sourceId }
+                        verifiedGraphicRaster(copy.fileDescriptor, asset, plan.graphicProofs.single { it.assetId == asset.id }, isCancelled).close()
+                    } else {
+                        val projectSource = plan.project.sources.single { it.id == source.sourceId }
+                        val expected = plan.allSources.single { it.sourceId == source.sourceId }
+                        val actual = if (expected is SequenceMusicSourceSnapshot) SequenceMusicSourceProbe.inspect(
+                            copy.fileDescriptor, projectSource, source.byteCount, source.sha256, isCancelled)
+                        else SequenceSourceProbe.inspect(copy.fileDescriptor, projectSource, source.byteCount, source.sha256, isCancelled)
+                        require(actual == expected) { "Copied source metadata differs from approved source proof." }
+                    }
                 }
+
                 files[source.sourceId] = copied
             }
             trace?.measure(directory)
@@ -306,6 +346,11 @@ internal class RenderWorkspaceFiles(
         }
     }
 }
+
+internal fun renderWorkspace(jobId: String, project: EditProject): RenderWorkspace = RenderWorkspace(
+    jobId, project.renderSourceIds.toList(),
+    if (project.hasFourLaneAudio || project.requiresLayeredVideoRender) 4 else if (project.hasGraphics) 3 else if (project.sources.size > 2) 2 else 1,
+)
 
 internal fun renderPathExists(file: File): Boolean = try {
     Os.lstat(file.path)

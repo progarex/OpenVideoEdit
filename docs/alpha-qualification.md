@@ -2,6 +2,72 @@
 
 N5 is in progress. The deliverable is a **local engineering package**. This document and generated candidate metadata are evidence inventories, not a signed-alpha or public-release approval. Separate-context engineering review is complete; external distribution/legal/policy approval is not.
 
+**Current local development is not N5 requalification.** Selected-segment
+picture and source-sound controls have their own focused debug generations:
+[picture evidence](architecture.md#selected-segment-picture-controls-2026-11-04-focused-debug-delivery)
+and [source-sound evidence](architecture.md#selected-segment-source-sound-2026-11-04-focused-debug-delivery).
+The user's automatic continuation instruction advances approved internal
+editing packages after focused checks, not excluded/unscheduled features or
+release gates. Broad regression, second-API, physical/performance, signing and
+CI qualification remain separate/unrun. Earlier speed/stability results below
+remain historical, not passes transferred to these APKs.
+
+The [M5 share-only slice](architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+passes coherent host12/API36device34, including actual service output, exact
+chooser intent and no relaunch/cancel failure. It is local debug evidence,
+not actual receiver OS-grant, physical/API29, broad/N5 or release qualification.
+
+The [M5 gallery-copy continuation](architecture.md#m5-idempotent-gallery-copy-delivery-2026-11-05-bounded-f73)
+has separate host8/debug-build evidence, API36 transport/widgets30/31 plus
+corrected MIME1/1, and a new same-name collision1/1. Final actual
+UI-to-service/gallery native1/1 passes API36 in19.501s, checking six video
+frames/9,600 PCM frames, exact hash, real recreation/repeated-save reuse,
+unchanged originals and released ownership. The application is unchanged
+across these distinct test cohorts; earlier failed runs are not relabelled
+clean. An ActivityScenario idle-barrier hang was repaired only in this test's
+bounded lifecycle observation. No real process-death, second-API/physical/provider,
+full F73/M5, N5, release-signing or CI gate is refreshed by these checks.
+
+The [combined three-role reference](architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+has a separate final affected alias+actual UI/service2/2, checking all51 video
+frames/81,600 PCM frames, three source clocks and native peak3. Prior failed
+and corrected source/APK cohorts remain distinct; no full-suite/N5/physical/
+long-media pass is transferred or inferred.
+
+The [four-audio slice](architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+has host24 and original device27/28, including passing actual four-lane UI/
+Listen/service output. Only its unpublished-fixture failure is corrected and
+rerun1/1 on a different test APK; the production APK is verified unchanged.
+Both provenance sets are frozen, not labelled a final28 or N5/physical pass.
+
+The [PiP-first slice](architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+has a separate final actual UI/service1/1 with all51 video frames/81,600 PCM
+samples and exact APK/source identity. Earlier metadata/host/fix generations
+remain separate. This does not refresh broad/N5/physical/release qualification.
+
+The [native complete-editing-graph dissolve prerequisite](architecture.md#native-dissolve-existing-editing-graph-2026-11-04-verified-prerequisite)
+has separate frozen host/short API36 pixel/audio evidence. The subsequent
+[production fixed-transition package](architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08)
+passes actual complete-graph UI/service1/1 on its final debug pair; initial
+host14/device14, the callback fix and fixture correction remain distinct.
+Neither package is an N5 requalification.
+Physical/provider/performance, signing, release and CI gates remain separate
+and non-blocking for internal debug development; none is newly passed.
+
+Automatic follow-ups also deliver [project title](architecture.md#project-title-on-sequences-2026-11-04-focused-debug-delivery)
+and [project music](architecture.md#project-music-on-sequences-2026-11-04-focused-debug-delivery)
+access on complete sequential/retimed graphs. Each has its own focused debug
+APK/result pair; neither refreshes N5 or marks M3/M4/M5 complete.
+
+**Earlier debug work included selected-segment speed, not N5.** The
+[bounded speed package](architecture.md#selected-segment-constant-speed-2026-11-03-bounded-debug-subset)
+passes203 host tests, builds/lint0 errors/90 warnings and scoped speed/audio/
+UI/recovery/capture proofs on API29/36. Its broad runs are **96/97** and
+**93/94**, with unresolved legacy stereo-muxer/rotation270 failures and
+separately retained focused controls. No clean full regression, full M3,
+physical qualification or release approval is claimed. Internal work subsequently
+moved to bounded native-stability work; signing/release/CI remain non-blocking.
+
 **Current editing work is not N5 requalification.** The
 [selected-segment package](architecture.md#selected-segment-navigation-and-split-2026-11-03)
 adds record8/content6 and journal6 navigation/Split/recovery, preserving earlier

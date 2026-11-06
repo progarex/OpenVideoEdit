@@ -1,0 +1,79 @@
+<resources>
+    <item name="segment_manual_captions" type="id" />
+    <item name="caption_editor" type="id" />
+    <item name="caption_add" type="id" />
+    <item name="caption_text" type="id" />
+    <item name="caption_start_input" type="id" />
+    <item name="caption_end_input" type="id" />
+    <item name="caption_review" type="id" />
+    <item name="caption_apply" type="id" />
+    <item name="caption_back" type="id" />
+    <item name="caption_delete" type="id" />
+    <item name="caption_cue_list" type="id" />
+    <item name="caption_status" type="id" />
+    <item name="caption_image" type="id" />
+    <item name="caption_presentation" type="id" />
+    <item name="caption_frame" type="id" />
+    <item name="caption_undo" type="id" />
+    <item name="caption_redo" type="id" />
+    <item name="caption_discard" type="id" />
+    <item name="caption_retry" type="id" />
+    <item name="caption_time_input" type="id" />
+    <item name="caption_set_start" type="id" />
+    <item name="caption_set_end" type="id" />
+    <item name="caption_split_at_time" type="id" />
+    <item name="caption_merge_next" type="id" />
+    <string name="caption_entry">MANUAL CAPTIONS</string>
+    <string name="caption_help">Write and time every cue yourself. Up to 32 cues, 256 UTF-16 units each and 4,096 total. Project Start is inclusive; End is exclusive. No speech recognition, generated text or automatic timing. Changes are not saved until reviewed Apply.</string>
+    <string name="caption_selected">Selected manual cue</string>
+    <string name="caption_text_label">Manual caption text</string>
+    <string name="caption_text_help">Keep your exact text, including Unicode and line breaks. Use the range or explicitly entered project times. Shared style and geometry below affect every cue.</string>
+    <string name="caption_shared_style">Shared style · applies to ALL manual cues</string>
+    <string name="caption_color">Shared opaque caption color</string>
+    <string name="caption_range">Manual cue interval in project time. Start inclusive, End exclusive.</string>
+    <string name="caption_exact">Exact cue timing and shared geometry</string>
+    <string name="caption_hide_exact">Hide exact cue and style values</string>
+    <string name="caption_safe_area">The 5 percent inset is a guide, not automatic resizing. Review the actual caption position. Layout outside the canvas is rejected.</string>
+    <string name="caption_add">Add manual cue</string>
+    <string name="caption_delete">Delete selected cue</string>
+    <string name="caption_review">Review MANUAL CAPTIONS</string>
+    <string name="caption_apply">Apply MANUAL CAPTIONS</string>
+    <string name="caption_back">Back to segments</string>
+    <string name="caption_discard">Discard manual caption changes</string>
+    <string name="caption_retry">Retry exact manual caption operation</string>
+    <string name="caption_empty">No manual cues. Add one, then enter your own text and timing.</string>
+    <string name="caption_row">Cue %1$d · %2$s s–%3$s s\n%4$s</string>
+    <string name="caption_row_invalid">Cue %1$d · Start %2$s us · End %3$s us\n%4$s</string>
+    <string name="caption_saved">MANUAL CAPTIONS saved on this device.</string>
+    <string name="caption_draft">MANUAL CAPTIONS changes are not saved. Review the whole track before Apply.</string>
+    <string name="caption_working">Reviewing or saving MANUAL CAPTIONS…</string>
+    <string name="caption_pending">Retry the exact operation to reconcile its durable receipt before editing.</string>
+    <string name="caption_stale">This manual caption draft belongs to an older project revision. Exact inputs are kept; it cannot overwrite newer edits.</string>
+    <string name="caption_failure">MANUAL CAPTIONS not saved: %1$s. Exact inputs and accepted project are kept.</string>
+    <string name="caption_unavailable">Media preview unavailable: %1$s. You may still write manual captions; review and output need readable media.</string>
+    <string name="caption_restore_failed">MANUAL CAPTIONS recovery could not be decoded: %1$s. No project change was acknowledged. Discard explicitly to return to the accepted graph.</string>
+    <string name="caption_discard_question">Discard all unapplied manual caption text, timing and IME composition? Keep the last accepted project unchanged?</string>
+    <string name="caption_canvas_title">Review manual caption canvas</string>
+    <string name="caption_canvas_notice">This project still uses original source sizing. Manual captions require explicitly adopting the 1280 × 720 landscape canvas, default black background and retained video framing. Canvas and captions save together only after reviewed Apply. Deleting captions keeps this canvas. Cancel leaves the saved project unchanged.</string>
+    <string name="caption_new_interval">New cue uses the selected segment’s project interval for your review. Enter its text and adjust times explicitly; no speech timing is inferred.</string>
+    <string name="caption_composing">Finish the keyboard’s current composition before Review or Apply. All raw inputs are kept.</string>
+    <string name="caption_raw_limit">Insertion rejected in full: raw manual cue input supports at most 4,096 UTF-16 units. Previous text and selection are kept. Reviewed Apply supports 256 units per cue and 4,096 total.</string>
+    <string name="caption_time_label">Explicit project time (exact microseconds)</string>
+    <string name="caption_set_start">Use entered project time as Start</string>
+    <string name="caption_set_end">Use entered project time as End</string>
+    <string name="caption_split_at_time">Split at cursor and project time</string>
+    <string name="caption_merge_next">Merge with next using a line break</string>
+    <string name="caption_operations_help">Split uses a collapsed text cursor between complete Unicode characters and the exact project time above. Both parts must contain a 30-fps frame. Merge only touches the next chronological cue when End equals Start, inserting exactly one line break. No whitespace or punctuation is rewritten. Both actions keep the left cue identity and stage the entire track for native review and Apply.</string>
+    <string name="caption_operations_review">Whole-track review: splitting preserves the left identity and uses your cursor and explicit project time. Merging preserves the left identity and inserts exactly one line break between touching cues. All proposed cue text, intervals and shared style are reviewed together; no changes are saved before Apply.</string>
+    <string name="caption_accepted_ledger">Accepted whole track · exact text and project microseconds</string>
+    <string name="caption_proposed_ledger">Proposed whole track · exact text and project microseconds</string>
+    <string name="caption_review_cue">Cue %1$d · ID %2$s · [%3$d, %4$d) us\n%5$s</string>
+    <string name="caption_review_style">Shared style: %1$s</string>
+    <string name="caption_split_staged">Split staged at the cursor and exact project time. Both cues and all other changes remain unsaved; review the whole track before Apply.</string>
+    <string name="caption_merge_staged">Merge staged with exactly one inserted line break. The left identity is retained; review this and all whole-track changes before Apply.</string>
+    <string name="caption_time_error">Enter an exact integer project time in microseconds. It has not been applied.</string>
+    <string name="caption_frame">Actual native full-project frame %1$d · project %2$s s · source %3$s s</string>
+    <string name="caption_candidate_frame">Unapplied MANUAL CAPTIONS · actual native full-project frame %1$d · project %2$s s · source %3$s s</string>
+    <string name="caption_preview">Full project with manual captions, PNG graphics and existing title</string>
+    <string name="caption_edit">Edit cue %1$d</string>
+</resources>

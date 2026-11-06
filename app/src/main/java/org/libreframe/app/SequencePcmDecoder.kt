@@ -7,6 +7,15 @@ import android.os.SystemClock
 import java.io.FileDescriptor
 import java.nio.ByteOrder
 
+internal interface SequencePcmDecoderObserver {
+    fun extractorAcquired(extractor: MediaExtractor)
+    fun extractorReleased(extractor: MediaExtractor)
+    fun decoderAcquired(decoder: MediaCodec)
+    fun decoderReleased(decoder: MediaCodec)
+    fun decoderClosing(decoder: MediaCodec) {}
+    fun extractorClosing(extractor: MediaExtractor) {}
+}
+
 internal object SequencePcmDecoder {
     fun decode(
         fd: FileDescriptor, durationUs: Long, channels: Int, isCancelled: () -> Boolean,
@@ -15,9 +24,11 @@ internal object SequencePcmDecoder {
     fun decode(
         fd: FileDescriptor, durationUs: Long, channels: Int, trace: SequenceRenderTrace?,
         isCancelled: () -> Boolean,
+        observer: SequencePcmDecoderObserver? = null,
     ): DecodedSequencePcm {
         require(durationUs in 1..SequenceRenderLimits.DURATION_US && channels in 1..2)
         val extractor = MediaExtractor()
+        observer?.extractorAcquired(extractor)
         trace?.acquired("pcmExtractor")
         var codec: MediaCodec? = null
         var started = false
@@ -32,10 +43,11 @@ internal object SequencePcmDecoder {
             selectRenderTrackFromStart(extractor, track)
             val decoder = MediaCodec.createDecoderByType("audio/mp4a-latm")
             codec = decoder
+            observer?.decoderAcquired(decoder)
             trace?.acquired("pcmDecoder")
             decoder.configure(format, null, null, 0)
             decoder.start(); started = true
-            val storage = ShortArray(488_192 * channels)
+            val storage = ShortArray(SequenceAudioClock.SOURCE_PCM_FRAMES * channels)
             storageBytes = storage.size * 2L
             trace?.pcmAcquired(storageBytes)
             trace?.checkpoint(SequenceRenderPhase.PCM_DECODE)
@@ -94,7 +106,7 @@ internal object SequencePcmDecoder {
                                 "PCM decoder output PTS/count departed from the common sample clock."
                             }
                             val count = info.size / (channels * 2)
-                            require(frames + count <= 488_192) { "Decoded PCM exceeds the bounded source/tail budget." }
+                            require(frames + count <= SequenceAudioClock.SOURCE_PCM_FRAMES) { "Decoded PCM exceeds the bounded source/tail budget." }
                             val bytes = requireNotNull(decoder.getOutputBuffer(slot)).duplicate().order(ByteOrder.LITTLE_ENDIAN)
                             bytes.position(info.offset); bytes.limit(info.offset + info.size)
                             var remaining = count
@@ -123,16 +135,22 @@ internal object SequencePcmDecoder {
             return requireNotNull(result)
         } finally {
             var failure: Throwable? = null
-            try { if (started) codec?.stop() } catch (error: Throwable) { failure = error }
+            try {
+                codec?.let { observer?.decoderClosing(it) }
+                if (started) codec?.stop()
+            } catch (error: Throwable) { failure = error }
             try {
                 codec?.release()
                 if (codec != null) trace?.released("pcmDecoder")
+                codec?.let { observer?.decoderReleased(it) }
             } catch (error: Throwable) {
                 SequenceRenderSession.poison()
                 if (failure == null) failure = error else failure!!.addSuppressed(error)
             }
             try {
+                observer?.extractorClosing(extractor)
                 extractor.release()
+                observer?.extractorReleased(extractor)
                 trace?.released("pcmExtractor")
             } catch (error: Throwable) {
                 SequenceRenderSession.poison()

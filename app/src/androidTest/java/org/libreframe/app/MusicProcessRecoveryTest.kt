@@ -23,7 +23,7 @@ class MusicProcessRecoveryTest {
     private val context get() = instrumentation.targetContext
     private val ready get() = File(context.filesDir, "music-force-stop-ready.json")
     private val journalNames = listOf("editor-session.json", "editor-session.json.v1", "editor-session.json.v2",
-        "editor-session.json.v3", "editor-session.json.v4", "editor-session.json.v5")
+        "editor-session.json.v3", "editor-session.json.v4", "editor-session.json.v5", "editor-session.json.v6")
 
     @Test fun prepareAndHoldForHostForceStop() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("musicRecoveryPhase") == "prepare")
@@ -125,7 +125,7 @@ class MusicProcessRecoveryTest {
                 File(projectFile.parentFile, "${projectFile.name}.v6").readBytes())
             val editorFile = File(context.filesDir, "editor-session.json")
             assertArrayEquals(Base64.decode(manifest.getString("journalBase64"), Base64.NO_WRAP), editorFile.readBytes())
-            assertEquals(6, JSONObject(editorFile.readText()).getInt("schemaVersion"))
+            assertEquals(7, JSONObject(editorFile.readText()).getInt("schemaVersion"))
             val pending = requireNotNull(EditorJournal(context).load().pendingMusic)
             assertEquals(manifest.getString("pendingUri"), pending.uri)
             assertEquals(manifest.getInt("pendingFlags"), pending.offeredFlags)

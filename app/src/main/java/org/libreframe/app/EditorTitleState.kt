@@ -148,6 +148,7 @@ internal data class TitleEditorUiState(
     val receipt: String? = null,
     val canApplyReview: Boolean = false,
     val enabled: Boolean = true,
+    val readOnly: Boolean = false,
 )
 
 internal data class TitleFramePresentation(

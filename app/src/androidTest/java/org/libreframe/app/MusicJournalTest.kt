@@ -79,7 +79,7 @@ class MusicJournalTest {
             projectId = request.projectId, picker = Picker.MUSIC,
             pendingProjectId = request.projectId, musicPicker = request,
         ))
-        assertEquals(6L, JSONObject(file.readText()).longValue("schemaVersion"))
+        assertEquals(7L, JSONObject(file.readText()).longValue("schemaVersion"))
         assertArrayEquals(legacy, File(root, "editor-session.json.v4").readBytes())
         journal.save(EditorSession())
         assertArrayEquals(legacy, File(root, "editor-session.json.v4").readBytes())

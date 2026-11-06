@@ -125,7 +125,7 @@ class VisualRecoveryTest {
                 mapOf(project.sequence.clips.single().id to ClipVisual(rotationDegrees = 270, exposureEv = -.5)))))
         assertArrayEquals(legacy, File(checkNotNull(file().parentFile), "${file().name}.v4").readBytes())
         assertEquals(ProjectEditStateJson.VERSION.toLong(), JSONObject(file().readText()).longValue("schemaVersion"))
-        assertEquals(6L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
+        assertEquals(7L, JSONObject(file().readText()).getJSONObject("project").longValue("schemaVersion"))
         assertEquals(changed, ProjectStore(context).readEditState(project.id))
         store.commit(project.id, changed.revision, "reset", EditAction.ResetHistory)
         assertEquals(SourceUsage.USED, store.sourceUsage("content://owned/replacement"))
@@ -198,7 +198,10 @@ class VisualRecoveryTest {
             sequence.remove("musicTrack")
             sequence.remove("canvas")
             val clips = sequence.getJSONArray("clips")
-            repeat(clips.length()) { clips.getJSONObject(it).remove("visual"); clips.getJSONObject(it).remove("audio") }
+            repeat(clips.length()) {
+                clips.getJSONObject(it).remove("visual"); clips.getJSONObject(it).remove("audio")
+                clips.getJSONObject(it).remove("speedNumerator"); clips.getJSONObject(it).remove("speedDenominator")
+            }
         }
         return JSONObject(ProjectEditStateJson.encode(state)).put("schemaVersion", 4).also { json ->
             legacy(json.getJSONObject("project"))

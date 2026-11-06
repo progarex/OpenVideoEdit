@@ -18,18 +18,20 @@ internal data class EditorAudioDraft(
     val exactExpanded: Boolean = false,
     val focusedField: String? = null,
     val selections: Map<AudioNumber, TitleSelectionState> = emptyMap(),
+    val musicSlot: Int = 0,
 ) {
+    init { require(musicSlot in 0..1) { "Select imported audio lane 1 or 2." } }
     val isComposing: Boolean get() = selections.values.any { it.isComposing }
     val hasMusic: Boolean get() = musicSource != null && trackId != null && !removeMusic
 
-    fun change(): AudioChange {
-        if (removeMusic) return AudioChange(music = MusicEdit.Remove)
+    fun change(musicOnly: Boolean = false): AudioChange {
+        if (removeMusic) return if (musicSlot == 0) AudioChange(music = MusicEdit.Remove)
+            else AudioChange(secondMusic = MusicEdit.Remove)
         fun time(field: AudioNumber): Long = numbers.getValue(field).toLongOrNull()
             ?: error("Enter exact ${field.name.lowercase()} in microseconds.")
         fun gain(field: AudioNumber): Int = runCatching {
             requireNotNull(gainDecimal(numbers.getValue(field))).movePointRight(3).intValueExact()
         }.getOrElse { error("Enter a finite gain in dB with at most three decimal places.") }
-        val clip = requireNotNull(token.selectedClipId) { "Select a source clip." }
         val music = when {
             hasMusic -> {
                 val source = requireNotNull(musicSource)
@@ -43,12 +45,17 @@ internal data class EditorAudioDraft(
             }
             else -> MusicEdit.Keep
         }
-        return AudioChange(mapOf(clip to ClipAudio(muted, gain(AudioNumber.SOURCE_GAIN))), music)
+        return AudioChange(if (musicOnly) emptyMap() else mapOf(
+            requireNotNull(token.selectedClipId) { "Select a source clip." } to
+                ClipAudio(muted, gain(AudioNumber.SOURCE_GAIN))),
+            music = if (musicSlot == 0) music else MusicEdit.Keep,
+            secondMusic = if (musicSlot == 1) music else MusicEdit.Keep)
     }
 
     fun sameContent(other: EditorAudioDraft): Boolean =
         token == other.token && muted == other.muted && numbers == other.numbers &&
-            musicSource == other.musicSource && trackId == other.trackId && removeMusic == other.removeMusic
+            musicSource == other.musicSource && trackId == other.trackId && removeMusic == other.removeMusic &&
+            musicSlot == other.musicSlot
 
     fun withMusic(source: ProjectSource, id: String, projectDurationUs: Long): EditorAudioDraft {
         val initial = musicSource == null || trackId == null
@@ -81,6 +88,7 @@ internal data class EditorAudioDraft(
         putLong("generation", generation)
         putBoolean("exact", exactExpanded)
         putString("focus", focusedField)
+        putInt("musicSlot", musicSlot)
     }
 
     companion object {
@@ -92,9 +100,10 @@ internal data class EditorAudioDraft(
         fun gainDecimal(text: String): BigDecimal? =
             if (text.length <= NUMBER_UNITS && gainPattern.matches(text)) text.toBigDecimalOrNull() else null
 
-        fun from(token: EditorWidgetToken, project: EditProject): EditorAudioDraft {
+        fun from(token: EditorWidgetToken, project: EditProject, musicSlot: Int = 0): EditorAudioDraft {
             val clip = project.sequence.clips.single { it.id == token.selectedClipId }
-            val music = project.sequence.musicTrack
+            require(musicSlot in 0..1)
+            val music = if (musicSlot == 0) project.sequence.musicTrack else project.sequence.secondMusicTrack
             return EditorAudioDraft(token, clip.audio.muted, mapOf(
                 AudioNumber.SOURCE_GAIN to gainText(clip.audio.gainMilliDb),
                 AudioNumber.START to (music?.sourceStartUs ?: 0L).toString(),
@@ -103,10 +112,14 @@ internal data class EditorAudioDraft(
                 AudioNumber.MUSIC_GAIN to gainText(music?.gainMilliDb ?: 0),
                 AudioNumber.FADE_IN to (music?.fadeInUs ?: 0L).toString(),
                 AudioNumber.FADE_OUT to (music?.fadeOutUs ?: 0L).toString(),
-            ), music?.let { node -> project.sources.single { it.id == node.sourceId } }, music?.id)
+            ), music?.let { node -> project.sources.single { it.id == node.sourceId } }, music?.id, musicSlot = musicSlot)
         }
 
+        @Suppress("DEPRECATION")
         fun restore(bundle: Bundle, current: EditorWidgetToken): EditorAudioDraft {
+            require(!bundle.containsKey("musicSlot") || bundle.get("musicSlot") is Int) {
+                "Recovered imported audio lane is malformed."
+            }
             val numbers = AudioNumber.values().associateWith { key ->
                 requireNotNull(bundle.getString(key.name)).also { require(it.length <= NUMBER_UNITS) }
             }
@@ -123,7 +136,7 @@ internal data class EditorAudioDraft(
                     bundle.getIntArray("selection_${field.name}")?.takeIf { it.size == 4 }?.let {
                         field to TitleSelectionState(it[0], it[1], it[2], it[3]).withText(numbers.getValue(field)).selection
                     }
-                }.toMap())
+                }.toMap(), bundle.getInt("musicSlot", 0))
         }
     }
 }
@@ -145,6 +158,7 @@ internal data class AudioEditorUiState(
     val pendingMusicMessage: String? = null,
     val sourceDescription: String? = null,
     val reconciliationOnly: Boolean = false,
+    val musicSlot: Int = 0,
 )
 
 internal object EditorAudioPeakDisplay {

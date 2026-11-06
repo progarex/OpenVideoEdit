@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="segment_entry">Split…</string>
+    <string name="segment_entry">Segments · split / speed…</string>
+    <string name="segment_picture">Selected segment picture…</string>
     <string name="segment_previous">Previous frame</string>
     <string name="segment_next">Next frame</string>
     <string name="segment_split_shown">Split shown frame</string>
@@ -16,7 +17,26 @@
     <string name="segment_retry_media">Retry frame/source check</string>
     <string name="segment_return_editor">Return to trim and picture/sound editor</string>
     <string name="segment_back">Back to projects</string>
-    <string name="segment_scope">Cuts only · 1× · up to ten segments and ten seconds. Inherited picture, title and sound edits are preserved. Multi-segment trim, replacement and inspectors are not available here.</string>
+    <string name="segment_scope">Up to ten segments and ten seconds. Picture controls affect only the selected segment. Speed uses frame hold/drop, not motion interpolation; source pitch follows speed. Overlays keep project times. Multi-segment trim, replacement and sound inspectors are not available here.</string>
+    <string name="segment_speed">Speed…</string>
+    <string name="segment_speed_title">Selected segment speed</string>
+    <string name="segment_speed_half">0.5× · slower</string>
+    <string name="segment_speed_normal">1× · original</string>
+    <string name="segment_speed_double">2× · faster</string>
+    <string name="segment_speed_current">Speed: %1$s</string>
+    <string name="segment_speed_policy">Following segments move to close the sequence. Source sound changes pitch. Title and music keep project times; invalid timing is rejected, never trimmed.</string>
+    <string name="segment_speed_result">Segment: %1$s → %2$s s · Project: %3$s s. Source sound changes pitch; title and music keep project times.</string>
+    <string name="segment_speed_review">Review speed</string>
+    <string name="segment_speed_apply">Apply reviewed speed</string>
+    <string name="segment_speed_reconcile">Finish acknowledging saved speed</string>
+    <string name="segment_speed_retry">Retry retained speed</string>
+    <string name="segment_speed_discard">Discard pending speed</string>
+    <string name="segment_speed_keep">Keep pending speed</string>
+    <string name="segment_speed_discard_confirm">Discard the retained speed proposal before continuing? The last saved sequence and its undo history are kept.</string>
+    <string name="segment_speed_review_ready">Speed reviewed. Apply to save, or discard the proposal. Source pitch changes; title and music keep project times.</string>
+    <string name="segment_speed_saved">Speed saved. Following segments moved to close the sequence; source pitch follows speed. Title and music times are unchanged.</string>
+    <string name="segment_speed_recovered">Retained speed proposal recovered. Retry to check whether it was already saved before applying again.</string>
+    <string name="segment_speed_no_review_frame">The reviewed speed has no confirmed presented frame. Retry its review before applying.</string>
     <string name="segment_select_prompt">Select a segment.</string>
     <string name="segment_selected_summary">Selected segment %1$d of %2$d · %3$s\nProject %4$s–%5$s s · Source %6$s–%7$s s\nDuration %8$s s</string>
     <string name="segment_clip_label">Segment %1$d · %2$s\n%3$s–%4$s s · %5$s</string>

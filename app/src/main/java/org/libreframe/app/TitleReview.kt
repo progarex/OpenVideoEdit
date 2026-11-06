@@ -13,6 +13,7 @@ internal class TitleReview internal constructor(
     diagnostics: List<String>,
     val canApply: Boolean,
     val receiptText: String,
+    val alreadyAccepted: Boolean = false,
 ) {
     val diagnostics: List<String> = Collections.unmodifiableList(diagnostics.toList())
 }

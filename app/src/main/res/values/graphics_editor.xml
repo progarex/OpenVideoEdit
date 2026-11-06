@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="graphics_entry" />
+    <item type="id" name="graphics_editor" />
+    <item type="id" name="graphics_layers" />
+    <item type="id" name="graphics_status" />
+    <item type="id" name="graphics_add" />
+    <item type="id" name="graphics_replace" />
+    <item type="id" name="graphics_visibility" />
+    <item type="id" name="graphics_delete" />
+    <item type="id" name="graphics_up" />
+    <item type="id" name="graphics_down" />
+    <item type="id" name="graphics_rotate" />
+    <item type="id" name="graphics_whole_project" />
+    <item type="id" name="graphics_selected_segment" />
+    <item type="id" name="graphics_review" />
+    <item type="id" name="graphics_apply" />
+    <item type="id" name="graphics_discard" />
+    <item type="id" name="graphics_undo" />
+    <item type="id" name="graphics_redo" />
+    <item type="id" name="graphics_export" />
+    <item type="id" name="graphics_back" />
+    <item type="id" name="graphics_rights" />
+    <item type="id" name="graphics_x" />
+    <item type="id" name="graphics_y" />
+    <item type="id" name="graphics_size" />
+    <item type="id" name="graphics_opacity" />
+    <item type="id" name="graphics_interval" />
+    <string name="graphics_entry">Graphics / PNG layers…</string>
+    <string name="graphics_heading">Graphic layers</string>
+    <string name="graphics_scope">Up to 3 static PNGs · 1024 px / 4 MiB each. Video below graphics; your existing title stays on top. Timing stays on the project clock after Split or Speed.</string>
+    <string name="graphics_summary">%1$d / 3 graphic layers · top layer listed first</string>
+    <string name="graphics_add">Add PNG</string>
+    <string name="graphics_replace">Replace PNG</string>
+    <string name="graphics_hide">Hide layer</string>
+    <string name="graphics_show">Show layer</string>
+    <string name="graphics_shown">Shown</string>
+    <string name="graphics_hidden">Hidden</string>
+    <string name="graphics_delete">Delete layer</string>
+    <string name="graphics_up">Move above</string>
+    <string name="graphics_down">Move below</string>
+    <string name="graphics_rotate">Rotate 90°</string>
+    <string name="graphics_position">Position presets</string>
+    <string name="graphics_horizontal">Horizontal position</string>
+    <string name="graphics_vertical">Vertical position</string>
+    <string name="graphics_size">Size · aspect ratio preserved</string>
+    <string name="graphics_opacity">Opacity</string>
+    <string name="graphics_interval">Start / end on project clock</string>
+    <string name="graphics_whole_project">Whole project</string>
+    <string name="graphics_selected_segment">Selected segment range</string>
+    <string name="graphics_review">Review layer changes</string>
+    <string name="graphics_apply">Apply reviewed layers</string>
+    <string name="graphics_reconcile">Acknowledge saved layers</string>
+    <string name="graphics_discard">Discard unsaved layer changes</string>
+    <string name="graphics_export">Review MP4 export</string>
+    <string name="graphics_back">Back to video editor</string>
+    <string name="graphics_rights">I own this graphic or have permission to use it in my video.</string>
+    <string name="graphics_probe_pending">PNG selected. Check source access and format before reviewing.</string>
+    <string name="graphics_retry_source">Retry PNG source check</string>
+    <string name="graphics_preview">Actual video and graphic layer preview</string>
+    <string name="graphics_unsaved">Unsaved layer changes. Review to preview the actual result, then Apply.</string>
+    <string name="graphics_saved">Graphic layers saved on this device.</string>
+    <string name="graphics_working">Checking graphic source, preview or save…</string>
+    <string name="graphics_discard_question">Discard the pending graphic work? Saved layers and undo history are kept.</string>
+    <string name="graphics_keep">Keep editing</string>
+    <string name="graphics_error">Not acknowledged: %1$s. Saved layers and the pending proposal are kept.</string>
+    <string name="graphics_permission_needed">Confirm permission to use the PNG, then review its layer.</string>
+    <string name="graphics_picker_pending">The graphic file picker is pending. Return to it or discard this request.</string>
+    <string-array name="graphics_positions">
+        <item>Top left</item><item>Top center</item><item>Top right</item>
+        <item>Middle left</item><item>Center</item><item>Middle right</item>
+        <item>Bottom left</item><item>Bottom center</item><item>Bottom right</item>
+    </string-array>
+</resources>

@@ -10,7 +10,9 @@
 | Network, account, analytics | None. The app does not declare Internet permission, use accounts, or include analytics. |
 | Deletion/retention | Confirmed project deletion removes its private project/edit-history/migration metadata, never original media. Retained undo/redo snapshots can keep earlier source URIs and their read access after relink. Unused read access is released only after checking current projects, retained history and migration copies; unreadable references conservatively retain access. Grant/storage failures are reported. Export destinations and source files remain under the user's control. |
 
-The app does not currently request camera, microphone, contacts, or broad storage permissions. SAF grants can be revoked by the user or provider; the app must not silently upload or substitute media. There is no backend, cloud sync, model service, or remote processing path.
+The legacy project editor does not request camera, microphone, contacts, or broad storage permissions. SAF grants can be revoked by the user or provider; the app must not silently upload or substitute media. There is no backend, cloud sync, model service, or remote processing path.
+
+**Corto Studio microphone policy change.** Corto Studio (the additive single-screen Compose editor, see [its README](../studio/README.md)) declares `android.permission.RECORD_AUDIO` plus an optional (`required="false"`) microphone feature solely for its explicit *Record voice* action, which the product request asked for. The permission is requested at runtime only after the user taps that action and has seen an in-app rationale; denial leaves importing audio from storage available; an interrupted take is kept as an audio clip with a Discard action and never resumes automatically; recordings are app-private files and nothing is uploaded. Because `:app` merges the `:studio` manifest, the merged application manifest now lists `RECORD_AUDIO`; the qualification evidence below predates that change and is not transferred to it. This is a product-policy decision that can be reversed by removing the permission and the Record voice chip; it adds no Internet, account or model path.
 
 The internal M2 renderer additionally makes temporary **byte-exact private source snapshots**, not project-store footage copies: 16 MiB/source, 32 MiB encoded stage and 64 MiB aggregate including bookkeeping/partial files. Immutable raw hashes/format proofs gate their use; deterministic workspace ownership is journaled before service execution. Cleanup must verify absence or retain ownership and an explicit error. Current/history/migration/active-job/live-worker references retain source grants. Original bytes are never modified. This renderer is not exposed as UI; AAC is rejected after failed qualification.
 
@@ -30,7 +32,8 @@ audio-over-still audition and rendered AAC. The new audio-edited path permits
 at most 28 MiB of source snapshots within the existing 64 MiB workspace cap;
 the PCM16 stereo ten-second WAV stage is internal, not an advertised format
 conversion or export. No music assets, recorder, microphone permission, network
-service or new runtime dependency are added. Users supply their own authorized
+service or new runtime dependency are added by this legacy music path (the
+separate Corto Studio voice-record action is described above). Users supply their own authorized
 music. Playback focus/route/lifecycle policy is independent of foreground export.
 After a process kill, bounded audition cache may remain until the next audition
 reconciles its dedicated owned root or Android evicts cache; this is not secure

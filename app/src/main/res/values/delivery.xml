@@ -1,0 +1,28 @@
+<resources>
+    <item name="delivery_tray" type="id" />
+    <item name="delivery_status" type="id" />
+    <item name="delivery_share" type="id" />
+    <item name="delivery_cancel" type="id" />
+    <item name="delivery_retry" type="id" />
+    <string name="delivery_heading">Completed video delivery</string>
+    <string name="delivery_share">Share MP4</string>
+    <string name="delivery_cancel">Cancel share preparation</string>
+    <string name="delivery_retry">Retry reading share status</string>
+    <string name="delivery_privacy">Share only this completed video with temporary read access. The Android chooser opening does not confirm delivery. Returning or cancelling does not change your export.</string>
+    <string name="delivery_wait">Finish the current operation or document selection before sharing.</string>
+    <string name="delivery_preparing">Preparing Share</string>
+    <string name="delivery_complete">Export complete</string>
+    <string name="delivery_opened">Chooser opened</string>
+    <string name="delivery_unavailable">Unavailable</string>
+    <string name="delivery_missing_receipt">Re-export to enable verified sharing</string>
+    <string name="delivery_verify">The completed MP4 will be checked again before opening the Android chooser.</string>
+    <string name="delivery_history">No verified completed MP4 is selected. Export a video first.</string>
+    <string name="delivery_reading">Reading saved share status. No chooser will open automatically.</string>
+    <string name="delivery_ready_recovered">Previous preparation was saved. Tap Share MP4 to verify the video again; no chooser has been reopened.</string>
+    <string name="delivery_interrupted">Share preparation stopped. The export is unchanged. Tap Share MP4 to check it again.</string>
+    <string name="delivery_chooser_opened">Android chooser opened. Returning or cancelling is normal; delivery to another app is not confirmed.</string>
+    <string name="delivery_no_handler">No Android sharing activity is available. The completed export is unchanged.</string>
+    <string name="delivery_failed">The completed export is unchanged. %1$s If the file changed or access was revoked, re-export to a fresh destination.</string>
+    <string name="delivery_journal_failed">Saved share status could not be read: %1$s. The file and original media have been preserved. Retry reading share status; do not reset or replace the file.</string>
+    <string name="delivery_ack_failed">The chooser opened, but its saved status could not be acknowledged: %1$s. Delivery is not confirmed. The export and original media are unchanged.</string>
+</resources>

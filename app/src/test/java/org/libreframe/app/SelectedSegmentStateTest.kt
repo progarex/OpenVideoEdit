@@ -5,6 +5,23 @@ import org.junit.Test
 import java.util.UUID
 
 class SelectedSegmentStateTest {
+    @Test fun retainedSpeedBlocksSplitNavigationPreviewExportAndNumericDrafting() {
+        val original = state()
+        val pending = PendingSegmentSpeed(original.edit.project.id, original.edit.revision,
+            requireNotNull(original.edit.selectedClipId), id(), ClipSpeed.HALF)
+        val proposed = original.copy(pendingSpeed = pending)
+        assertTrue(proposed.hasPendingEdit)
+        assertFalse(proposed.canStep)
+        assertFalse(proposed.canChooseSpeed)
+        assertFalse(proposed.canSplitShownFrame)
+        assertFalse(proposed.canExport)
+        assertFalse(proposed.canEditRaw)
+        assertFalse(proposed.canApply)
+        assertTrue(original.canChooseSpeed)
+        assertFalse(original.copy(busy = true).canChooseSpeed)
+        assertFalse(original.copy(externallyBusy = true).canChooseSpeed)
+    }
+
     @Test fun onlyMatchingPresentedInteriorFramesAuthorizeShownSplit() {
         val state = state()
         assertTrue(state.canSplitShownFrame)

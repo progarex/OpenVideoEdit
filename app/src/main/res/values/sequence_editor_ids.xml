@@ -2,12 +2,14 @@
 <resources>
     <item type="id" name="segment_entry" />
     <item type="id" name="segment_editor" />
+    <item type="id" name="segment_picture_entry" />
     <item type="id" name="segment_clip_list" />
     <item type="id" name="segment_selected" />
     <item type="id" name="segment_status" />
     <item type="id" name="segment_previous" />
     <item type="id" name="segment_next" />
     <item type="id" name="segment_split_shown" />
+    <item type="id" name="segment_speed" />
     <item type="id" name="segment_numeric" />
     <item type="id" name="segment_time_input" />
     <item type="id" name="segment_review_numeric" />

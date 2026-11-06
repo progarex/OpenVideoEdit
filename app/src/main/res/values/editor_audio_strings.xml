@@ -1,11 +1,15 @@
 <resources>
     <string name="editor_audio_heading">Sound</string>
-    <string name="editor_audio_source">Source sound</string>
+    <string name="editor_audio_source">Base source sound</string>
     <string name="editor_audio_on">On</string>
     <string name="editor_audio_muted">Muted</string>
-    <string name="editor_audio_music">Music · one local track</string>
+    <string name="editor_audio_music">Imported audio · selected lane</string>
+    <string name="editor_audio_lane_primary">Music 1 · imported audio</string>
+    <string name="editor_audio_lane_secondary">Music 2 · imported audio</string>
+    <string name="editor_audio_four_lanes">Base sound: %1$s\nPiP sound: %2$s\nMusic 1: %3$s\nMusic 2: %4$s</string>
+    <string name="editor_audio_lane_discard">Discard unaccepted sound changes before switching imported audio lanes? The other saved lanes stay unchanged.</string>
     <string name="editor_audio_policy">Choose a seekable M4A file containing AAC-LC audio at 48 kHz, mono or stereo. Other audio formats are not supported in this profile.</string>
-    <string name="editor_audio_empty">No music track. Your original media is unchanged.</string>
+    <string name="editor_audio_empty">Empty · original media unchanged</string>
     <string name="editor_audio_add">Add music</string>
     <string name="editor_audio_replace">Replace music</string>
     <string name="editor_audio_relink">Relink music</string>

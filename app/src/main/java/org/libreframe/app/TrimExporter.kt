@@ -261,7 +261,7 @@ class TrimExporter(private val context: Context) {
         return canonicalSource != null && canonicalSource == canonicalDestination
     }
 
-    private fun deleteAndVerify(destination: Uri) {
+    internal fun deleteAndVerify(destination: Uri) {
         if (destination.scheme == "file") {
             val file = File(requireNotNull(destination.path))
             check(file.delete() && !file.exists()) { "File deletion was refused." }

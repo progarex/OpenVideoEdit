@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="selected_picture_editor" type="id" />
+    <item name="selected_picture_image" type="id" />
+    <item name="selected_picture_selected" type="id" />
+    <item name="selected_picture_status" type="id" />
+    <item name="selected_picture_frame" type="id" />
+    <item name="selected_picture_review" type="id" />
+    <item name="selected_picture_apply" type="id" />
+    <item name="selected_picture_discard" type="id" />
+    <item name="selected_picture_undo" type="id" />
+    <item name="selected_picture_redo" type="id" />
+    <item name="selected_picture_back" type="id" />
+    <string name="selected_picture_entry">Edit selected picture</string>
+    <string name="selected_picture_heading">Selected picture</string>
+    <string name="selected_picture_selected">Segment %1$d of %2$d · %3$s–%4$s s</string>
+    <string name="selected_picture_help">This segment only. Timing, sound and overlays stay unchanged.</string>
+    <string name="selected_picture_review">Review picture</string>
+    <string name="selected_picture_retry">Retry exact picture proposal</string>
+    <string name="selected_picture_apply">Apply picture</string>
+    <string name="selected_picture_discard">Discard picture draft</string>
+    <string name="selected_picture_back">Back to segments</string>
+    <string name="selected_picture_saved">Picture saved for this segment.</string>
+    <string name="selected_picture_saved_canvas">Picture saved. Landscape (16:9), black canvas adopted with your confirmation. Undo restores both.</string>
+    <string name="selected_picture_draft">Unapplied picture. Review, then Apply.</string>
+    <string name="selected_picture_working">Checking the complete sequence…</string>
+    <string name="selected_picture_frame">Frame %1$d · %2$s s · source %3$s s</string>
+    <string name="selected_picture_candidate_frame">Reviewed frame %1$d · %2$s s · source %3$s s</string>
+    <string name="selected_picture_no_frame">No current reviewed frame. Review the picture before Apply.</string>
+    <string name="selected_picture_stale">The saved sequence or selected segment changed. The original picture proposal is retained; retry it or discard it before continuing.</string>
+    <string name="selected_picture_restore_failed">The picture proposal could not be restored: %1$s. Its original recovery data is retained. Discard explicitly before starting again.</string>
+    <string name="selected_picture_source_unavailable">Source or native preview is unavailable. The exact picture draft and raw input are retained. Restore source access and retry. %1$s</string>
+    <string name="selected_picture_failure">Picture not applied: %1$s</string>
+    <string name="selected_picture_discard_question">Discard the unapplied picture proposal and any incomplete number fields?</string>
+    <string name="selected_picture_keep">Keep editing</string>
+    <string name="selected_picture_canvas_consent">Picture edits need a canvas. Review asks you to confirm Landscape (16:9) with a black background.</string>
+    <string name="selected_picture_saved_receipt">This exact operation was already saved. Recovering its acknowledgement without opening source media…</string>
+    <string name="selected_picture_pending">The attempted Apply is retained. Retry the exact proposal before editing more values.</string>
+</resources>

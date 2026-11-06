@@ -1,16 +1,10 @@
 package org.libreframe.app
 
-import android.content.ContentUris
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Looper
-import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
-import android.provider.MediaStore
-import android.system.Os
-import android.system.OsConstants
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ExperimentalApi
@@ -21,7 +15,6 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
@@ -49,98 +42,56 @@ internal class Media3SequenceRenderer(
         isCancelled: () -> Boolean,
     ): SequenceRenderReceipt {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Render execute requires a worker thread." }
+        require(approval.plan.layeredVideoProof == null && !approval.project.requiresLayeredVideoRender) {
+            "LAYERED_VIDEO_DISPATCH_REQUIRED: Legacy Media3 export cannot flatten the approved layered graph."
+        }
+        require(approval.plan.videoOverlayProof == null && approval.project.sequence.videoOverlay == null) {
+            "VIDEO_OVERLAY_DISPATCH_REQUIRED: Legacy Media3 export cannot flatten approved PiP."
+        }
+        require(approval.plan.transitionProof == null && approval.project.sequence.crossDissolve == null) {
+            "TRANSITION_DISPATCH_REQUIRED: Legacy Media3 export cannot flatten an approved transition."
+        }
         require(approval.confirmed)
         require(approval.plan.audioMixProof?.analysis?.hasClipping != true) { "AUDIO_CLIPPING: Export is blocked until gains are reduced." }
-        return SequenceRenderSession.acquire(trace).use { lease ->
+        val diagnostics = SequenceExportDiagnostics()
+        SequenceExportDiagnostics.register(workspace.jobId, diagnostics)
+        return diagnostics.guarded { SequenceRenderSession.acquire(trace).use { lease ->
           lease.withOwner {
             val resourceTrace = SequenceRenderSession.currentTrace()
             val cancelled = resourceTrace?.cancellation(isCancelled) ?: isCancelled
             checkExportCancellation(cancelled)
             resourceTrace?.checkpoint(SequenceRenderPhase.ADMISSION)
             verifiedTitleRaster(approval.plan, cancelled)?.close()
+            verifyCaptionRasters(approval.plan, cancelled)
             val sourcePinStore = ExportJobStore(context)
             val sourcePinId = "render-engine-${workspace.jobId}"
             var sourcePinned = false
+            var sourceFailure: Throwable? = null
             SequenceRenderSession.pin(workspace.jobId)
             try {
-                sourcePinStore.pinSourceUris(sourcePinId, approval.project.sources.map { it.uri }.toSet())
+                sourcePinStore.pinSourceUris(sourcePinId, approval.project.renderSourceUris)
                 sourcePinned = true
+                diagnostics.stage("SOURCE_PREPARATION")
                 val files = RenderWorkspaceFiles(context, workspace, trace = resourceTrace)
                 files.prepare(approval, cancelled).use { prepared ->
-                    val preparedAudio = if (approval.project.hasAudioEdits)
+                    diagnostics.stage(if (approval.project.requiresPcmPreparation) "PCM_PREPARATION" else "LEGACY_NATIVE_AUDIO")
+                    val preparedAudio = if (approval.project.requiresPcmPreparation)
                         SequenceAudioPreparation.prepare(approval.plan, prepared, files, cancelled) else null
-                    require(approval.plan.allSources.none { sameDocument(Uri.parse(it.uri), destination) }) {
-                        "Destination aliases an original source."
-                    }
-                    var ownsDestination = false
-                    try {
-                        context.contentResolver.openFileDescriptor(destination, "rw")
-                            .useSequenceResource(resourceTrace, "destinationDescriptor") { output ->
-                            requireNotNull(output) { "Cannot open a fresh seekable destination." }
-                            val outputStat = Os.fstat(output.fileDescriptor)
-                            prepared.originalDescriptors.forEach { original ->
-                                val stat = Os.fstat(original.fileDescriptor)
-                                require(stat.st_dev != outputStat.st_dev || stat.st_ino != outputStat.st_ino) {
-                                    "Destination aliases an original source; no bytes were written."
-                                }
-                            }
-                            prepared.files.values.forEach { copy ->
-                                val stat = Os.stat(copy.path)
-                                require(stat.st_dev != outputStat.st_dev || stat.st_ino != outputStat.st_ino)
-                            }
-                            require(outputStat.st_size == 0L) { "Destination must be fresh and empty." }
-                            require(Os.lseek(output.fileDescriptor, 0, OsConstants.SEEK_SET) == 0L)
-                            ownsDestination = true
-                            checkExportCancellation(cancelled)
-                            val muxer = SequenceCappedMuxerFactory(files, approval.plan)
-                            encode(approval.plan, prepared, files, muxer, cancelled, preparedAudio)
-                            require(muxer.videoFrames == approval.plan.schedule.frameCount)
-                            verifySequenceOutput(files.stage, approval.plan, cancelled)
-                            val bytes = files.stage.length()
-                            require(bytes in 1..SequenceRenderLimits.OUTPUT_BYTES)
-                            FileInputStream(files.stage).useSequenceResource(resourceTrace, "workspaceFile") { input ->
-                                val buffer = ByteArray(64 * 1024)
-                                var offset = 0L
-                                while (true) {
-                                    checkExportCancellation(cancelled)
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    var written = 0
-                                    while (written < count) {
-                                        resourceTrace?.checkpoint(SequenceRenderPhase.OUTPUT_COPY)
-                                        checkExportCancellation(cancelled)
-                                        val amount = Os.pwrite(output.fileDescriptor, buffer, written, count - written, offset + written)
-                                        if (amount <= 0) throw IOException("Destination stopped accepting output bytes.")
-                                        written += amount
-                                        resourceTrace?.wroteDestination(amount)
-                                    }
-                                    offset += count
-                                }
-                                require(offset == bytes)
-                            }
-                            output.fileDescriptor.sync()
-                            ParcelFileDescriptor.open(files.stage, ParcelFileDescriptor.MODE_READ_ONLY)
-                                .useSequenceResource(resourceTrace, "workspaceFile") { stage ->
-                                require(renderFileDigest(stage.fileDescriptor, bytes, cancelled) ==
-                                    renderFileDigest(output.fileDescriptor, bytes, cancelled)) {
-                                    "Destination readback differs from the verified stage."
-                                }
-                            }
-                            checkExportCancellation(cancelled)
-                            return@withOwner SequenceRenderReceipt(bytes, muxer.videoFrames, approval.plan.schedule.durationUs)
-                        }
-                    } catch (error: Throwable) {
-                        if (ownsDestination) {
-                            try { deleteDestination(destination) } catch (cleanup: Throwable) {
-                                throw IOException(
-                                    "${error.message}; partial output cleanup could not be verified at $destination: ${cleanup.message}",
-                                    error,
-                                ).also { it.addSuppressed(cleanup) }
-                            }
-                        }
-                        throw error
+                    return@withOwner SequenceRenderOutputTransfer(context).transfer(approval.plan, destination,
+                        prepared, files.stage, cancelled, resourceTrace, diagnostics) {
+                        val muxer = SequenceCappedMuxerFactory(files, approval.plan, diagnostics)
+                        diagnostics.stage(if (preparedAudio == null) "ENCODE_NATIVE" else "ENCODE_PREPARED_PCM")
+                        encode(approval.plan, prepared, files, muxer, cancelled, preparedAudio, diagnostics)
+                        diagnostics.stage("VERIFY_STAGE")
+                        require(muxer.videoFrames == approval.plan.schedule.frameCount)
+                        verifySequenceOutput(files.stage, approval.plan, cancelled)
+                        muxer.videoFrames
                     }
                 }
+            } catch (error: Throwable) {
+                diagnostics.retain(error)
+                sourceFailure = error
+                throw error
             } finally {
                 if (!SequenceRenderSession.isPoisoned()) {
                     try {
@@ -148,8 +99,13 @@ internal class Media3SequenceRenderer(
                         SequenceRenderSession.unpin(workspace.jobId)
                     } catch (error: Throwable) {
                         SequenceRenderSession.poison()
-                        throw IOException("Render source release was not acknowledged; owned workspace ${workspace.jobId} is retained.", error)
-                    }
+                        val failure = IOException(
+                            "Render source release was not acknowledged; owned workspace ${workspace.jobId} is retained.",
+                            sourceFailure ?: error,
+                        )
+                        if (sourceFailure != null) failure.addSuppressed(error)
+                        throw failure
+                    } }
                 }
             }
           }
@@ -163,11 +119,13 @@ internal class Media3SequenceRenderer(
         plan: SequenceRenderPlan, sources: PreparedRenderSources, files: RenderWorkspaceFiles,
         muxer: SequenceCappedMuxerFactory, isCancelled: () -> Boolean,
         preparedAudio: PreparedSequenceAudio?,
+        diagnostics: SequenceExportDiagnostics,
     ) {
         SequenceEngineThread("CortoSequenceExport", files.trace).use { engine ->
             val done = CountDownLatch(1)
             val failure = AtomicReference<Throwable?>()
             var transformer: Transformer? = null
+            var primaryFailure: Throwable? = null
             try {
                 engine.call {
                     transformer = Transformer.Builder(context).setLooper(engine.looper)
@@ -176,12 +134,14 @@ internal class Media3SequenceRenderer(
                         .experimentalSetTrimOptimizationEnabled(false).experimentalSetMaxFramesInEncoder(1)
                         .setVideoFrameProcessorFactory(sequenceFrameProcessorFactory(plan))
                         .setEncoderFactory(StrictSequenceEncoderFactory(context, plan.outputAudioChannels, plan.profile,
-                            if (plan.project.hasVisualEdits) plan.schedule else null, visualProbe))
+                            if (plan.requiresVisualPipeline) plan.schedule else null, visualProbe))
                         .setMuxerFactory(muxer)
                         .setAssetLoaderFactory(sequenceAssetLoaderFactory(context, sources, plan, preparedAudio))
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(composition: Composition, exportResult: ExportResult) { done.countDown() }
                             override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                                diagnostics.engineError(exportException.errorCode)
+                                diagnostics.retain(exportException)
                                 failure.set(exportException)
                                 done.countDown()
                             }
@@ -195,55 +155,26 @@ internal class Media3SequenceRenderer(
                                 done.countDown()
                             }
                         }).build()
-                    transformer!!.start(sequenceComposition(plan, sources, preparedAudio = preparedAudio), files.stage.absolutePath)
+                    transformer!!.start(sequenceComposition(plan, sources, preparedAudio = preparedAudio, trace = files.trace), files.stage.absolutePath)
                 }
                 files.trace?.checkpoint(SequenceRenderPhase.ENCODE)
                 engine.await(done, isCancelled)
                 failure.get()?.let { throw it }
+            } catch (error: Throwable) {
+                diagnostics.retain(error)
+                primaryFailure = error
+                throw error
             } finally {
                 try { engine.call { transformer?.cancel() } } catch (error: Throwable) {
                     SequenceRenderSession.poison()
-                    throw error
+                    val cleanup = IOException("Transformer cleanup was not acknowledged.", primaryFailure ?: error)
+                    if (primaryFailure != null) cleanup.addSuppressed(error)
+                    throw cleanup
                 }
             }
         }
     }
 
-    private fun sameDocument(source: Uri, destination: Uri): Boolean {
-        if (source.normalizeScheme() == destination.normalizeScheme()) return true
-        if (source.scheme == "file" && destination.scheme == "file" &&
-            File(requireNotNull(source.path)).canonicalFile == File(requireNotNull(destination.path)).canonicalFile) return true
-        if (DocumentsContract.isDocumentUri(context, source) && DocumentsContract.isDocumentUri(context, destination) &&
-            source.authority == destination.authority &&
-            DocumentsContract.getDocumentId(source) == DocumentsContract.getDocumentId(destination)) return true
-        val a = context.contentResolver.canonicalize(source)
-        val b = context.contentResolver.canonicalize(destination)
-        return a != null && a == b
-    }
-
-    private fun deleteDestination(destination: Uri) {
-        if (destination.scheme == "file") {
-            val file = File(requireNotNull(destination.path))
-            if (!file.delete() || file.exists()) throw IOException("Cannot verify deletion: $destination")
-            return
-        }
-        val document = DocumentsContract.isDocumentUri(context, destination)
-        if (document) {
-            if (!DocumentsContract.deleteDocument(context.contentResolver, destination)) throw IOException("Deletion refused: $destination")
-        } else if (context.contentResolver.delete(destination, null, null) <= 0) throw IOException("Deletion refused: $destination")
-        try {
-            val media = destination.authority == MediaStore.AUTHORITY
-            val column = if (document) DocumentsContract.Document.COLUMN_DOCUMENT_ID else "_id"
-            val query = if (media) destination.buildUpon()
-                .encodedPath(requireNotNull(destination.encodedPath).substringBeforeLast('/')).build() else destination
-            val cursor = context.contentResolver.query(query, arrayOf(column), if (media) "_id=?" else null,
-                if (media) arrayOf(ContentUris.parseId(destination).toString()) else null, null)
-                ?: throw IOException("Provider refused deletion verification: $destination")
-            cursor.use { if (it.moveToFirst()) throw IOException("Partial output still exists: $destination") }
-        } catch (_: FileNotFoundException) {
-            // Explicit not-found is evidence; generic IO/permission failures are not.
-        }
-    }
 }
 
 internal fun verifySequenceOutput(file: File, plan: SequenceRenderPlan, isCancelled: () -> Boolean) {
@@ -273,7 +204,8 @@ internal fun verifySequenceOutput(file: File, plan: SequenceRenderPlan, isCancel
                 while (extractor.sampleTrackIndex >= 0) {
                     checkExportCancellation(isCancelled)
                     require(index < plan.schedule.frameCount &&
-                        abs(extractor.sampleTime - plan.schedule.frame(index).projectTimeUs) <= 1)
+                        abs(extractor.sampleTime - (if (plan.layeredVideoProof != null) renderFrameTimeUs(index)
+                            else plan.schedule.frame(index).projectTimeUs)) <= 1)
                     index++
                     if (!extractor.advance()) break
                 }

@@ -8,7 +8,8 @@ description: "Use for Corto F27 rights-cleared in-video stickers, emoji and grap
 ## Context and prerequisites
 - Read [F27 plan](../../../docs/feature-plans/f01-f38-editing.md), [guide](../../../docs/feature-plans/README.md) and [design](../../../docs/feature-plans/design-review.md).
 - Previously post-M5 unscheduled; on 2026-11-03 the user reprioritized authorized local graphic overlays as a separate follow-up after segment selection/Split.
-- No graphic node or sticker tool is implemented. Current Corto mascots still decorate app states only; profile/anchoring/decoding/provenance contracts must be reviewed before a bounded implementation.
+- A bounded three-static-PNG slice now exists: <=1024px/side and4MiB each, user-confirmed import rights, project-clock intervals, shared normal-alpha geometry/rendering and basic layer controls. Record10/content8/journal8/approval6 preserve identity/recovery.
+- Read current focused evidence and its final-device-repeat limitation; do not rebuild this slice or claim full F27/layer qualification. Corto mascots remain app-state decoration only. Other image formats, packs, emoji, animation and segment-linked anchoring require separate approval.
 - Require F04 geometry, F22 alpha, F68 grants and distribution clearance.
 
 ## Engineering recipe

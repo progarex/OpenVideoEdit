@@ -179,6 +179,21 @@ features or permission for an automatic full-M4 scope.
 
 Feature focus: a bounded F02 workflow, one F08 transition, normal-alpha F22, manual F28, and F31/F33 subsets.
 
+Current debug subsets include [manual caption exchange/operations](architecture.md#manual-cue-split-and-touching-merge-2026-11-04-bounded-f31)
+and [one production fixed cross-dissolve](architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08).
+The latter preserves the existing PNG/title/caption/music graph through native
+review and service output, but only on the approved upright720p30/NORMAL profile.
+The subsequent [PiP-first slice](architecture.md#production-pip-first-video-overlay-2026-11-04-bounded-f02)
+verifies one NORMAL base plus one silent independently timed live overlay and
+all existing layers/audio on its own final debug pair. The subsequent
+[four-audio slice](architecture.md#four-audio-reference-profile-2026-11-04-bounded-f35)
+verifies base/optional-PiP/two imported lanes through actual Listen/service
+output on a short reference. The subsequent
+[combined three-role slice](architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
+verifies dissolve plus independent PiP/four-audio on the approved720p30 profile,
+including history/removal and native service output. Locks, long/physical and
+the complete feature/exit gates below remain separate.
+
 **Deliverables**
 
 - At least two visual layers and four audio tracks in the declared reference profile, including picture-in-picture and layer visibility/mute/lock. Use normal alpha compositing; advanced blend modes remain deferred.
@@ -190,6 +205,19 @@ Feature focus: a bounded F02 workflow, one F08 transition, normal-alpha F22, man
 ## M5: performance and public-beta readiness
 
 Feature focus: F69, tested F70/F74 profiles, F72/F73/F75, plus regression coverage of earlier phases.
+
+The [share-only delivery slice](architecture.md#m5-verified-completed-output-sharing-2026-11-04-bounded-f73)
+now verifies exact completed-MP4 receipts/read-only Android chooser and recovery
+with host12/device34. The approved
+[gallery-copy continuation](architecture.md#m5-idempotent-gallery-copy-delivery-2026-11-05-bounded-f73)
+implements idempotent exact-MP4 copying into owned pending MediaStore rows,
+without moving/overwriting the SAF original. Host8/debug builds, distinct
+transport/widgets30/31 plus corrected MIME1/1 and collision1/1 are recorded.
+Final actual UI-to-gallery native1/1 passes API36 in19.501s with six frames/
+9,600 PCM frames, exact hashes, real recreation/repeat-save reuse and released
+ownership. Receiving-app grants, actual process death,
+API29/physical/provider/performance, caches/profile
+controls and the remaining M5 exit gates below are not completed.
 
 **Deliverables**
 
@@ -208,6 +236,14 @@ and authorized local graphic overlays are reprioritized for separate reviewed
 packages; retime/ripple/audio-pitch and overlay anchoring/layer/asset contracts
 are not assumed. This is not permission to implement all requested tools in one
 batch, expand output limits or redistribute Corto branding as stickers.
+
+The bounded constant-speed slice is now implemented with explicit approved
+timing/pitch policy and scoped native/UI/recovery evidence. It does not complete
+F09 or M3: broad regression selections retain a normal rotation270 duplicate
+and a legacy stereo Muxer error. Next internal work is one reproducible native
+fidelity/stereo-stability package before new graphics consumers. See
+[exact evidence](architecture.md#selected-segment-constant-speed-2026-11-03-bounded-debug-subset).
+Release/signing/CI remain non-blocking; technical failures are not waived.
 
 AI-focused historical targets F14, F17, F29/F30, F32, F42-F44, F48/F49, and F55-F62 are excluded from this roadmap. Mixed targets such as F23, F24, F28, F41, F46/F47, and F63 admit only explicitly manual or deterministic non-model subsets; their AI portions remain excluded.
 
