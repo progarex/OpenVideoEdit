@@ -6,6 +6,7 @@ import org.gradle.maven.MavenPomArtifact
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedArtifactResult
 import javax.xml.parsers.DocumentBuilderFactory
+import com.android.build.api.artifact.SingleArtifact
 
 plugins {
     id("com.android.application")
@@ -15,12 +16,18 @@ val alphaCandidate = providers.gradleProperty("cortoAlpha").map {
     require(it == "true" || it == "false") { "cortoAlpha must be true or false." }
     it.toBoolean()
 }.getOrElse(false)
+val playRelease = providers.gradleProperty("cortoPlayRelease").map {
+    require(it == "true" || it == "false") { "cortoPlayRelease must be true or false." }
+    it.toBoolean()
+}.getOrElse(false)
+require(!(alphaCandidate && playRelease)) { "Choose cortoAlpha or cortoPlayRelease, not both." }
 val signingNames = listOf("CORTO_STORE_FILE", "CORTO_STORE_PASSWORD", "CORTO_KEY_ALIAS", "CORTO_KEY_PASSWORD")
 val signingValues = signingNames.associateWith { providers.environmentVariable(it).orNull }
-val signAlpha = alphaCandidate && signingValues.values.any { it != null }
-if (signAlpha) {
+val signRelease = (alphaCandidate || playRelease) && signingValues.values.any { it != null }
+require(!playRelease || signRelease) { "A Play release requires an external upload key; use tools/Build-CortoPlayRelease.ps1." }
+if (signRelease) {
     require(signingValues.values.all { !it.isNullOrBlank() }) {
-        "Alpha signing requires all four CORTO_* signing environment variables. Do not put credentials in the repository."
+        "Release signing requires all four CORTO_* signing environment variables. Do not put credentials in the repository."
     }
     val key = file(requireNotNull(signingValues["CORTO_STORE_FILE"])).canonicalFile
     require(key.isFile && !key.toPath().startsWith(rootDir.canonicalFile.toPath())) {
@@ -30,25 +37,29 @@ if (signAlpha) {
 
 android {
     namespace = "org.libreframe.app"
-    compileSdk = 36
+    compileSdk = 37
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "org.libreframe.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = if (alphaCandidate) 2 else 1
-        versionName = if (alphaCandidate) "0.2.0-alpha01" else "0.1.0"
+        versionCode = if (playRelease) 6 else if (alphaCandidate) 2 else 1
+        versionName = if (playRelease) "0.2.3" else if (alphaCandidate) "0.2.0-alpha01" else "0.1.0"
         testInstrumentationRunner = "org.libreframe.app.RecoveryQualificationRunner"
     }
-    if (signAlpha) {
-        signingConfigs.create("externalAlpha") {
+    if (signRelease) {
+        signingConfigs.create("externalRelease") {
             storeFile = file(requireNotNull(signingValues["CORTO_STORE_FILE"]))
             storePassword = signingValues["CORTO_STORE_PASSWORD"]
             keyAlias = signingValues["CORTO_KEY_ALIAS"]
             keyPassword = signingValues["CORTO_KEY_PASSWORD"]
         }
-        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("externalAlpha")
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("externalRelease")
+    }
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-studio-only.pro")
     }
 }
 
@@ -142,6 +153,41 @@ val generateRuntimeNotices = tasks.register<RuntimeNoticeTask>("generateRuntimeN
 }
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(generateRuntimeNotices) { it.outputDirectory }
+    if (variant.buildType == "release") {
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        val verify = tasks.register("verifyReleaseStudioOnlyManifest") {
+            inputs.file(manifest)
+            doLast {
+                val document = DocumentBuilderFactory.newInstance().apply {
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                    isNamespaceAware = true
+                }.newDocumentBuilder().parse(manifest.get().asFile)
+                val namespace = "http://schemas.android.com/apk/res/android"
+                fun names(tag: String): List<String> {
+                    val nodes = document.getElementsByTagName(tag)
+                    return (0 until nodes.length).map {
+                        (nodes.item(it) as org.w3c.dom.Element).getAttributeNS(namespace, "name")
+                    }
+                }
+                val forbidden = names("uses-permission").filter {
+                    it.startsWith("android.permission.FOREGROUND_SERVICE") || it == "android.permission.POST_NOTIFICATIONS"
+                }
+                check(forbidden.isEmpty()) { "Studio-only release contains forbidden permissions: $forbidden" }
+                check(names("service").isEmpty()) { "Studio-only release must not register services." }
+                check(names("activity").toSet() == setOf(
+                    "org.libreframe.app.studio.StudioHomeActivity",
+                    "org.libreframe.app.studio.StudioActivity",
+                )) { "Studio-only release contains an unexpected Activity: ${names("activity")}" }
+                check("org.libreframe.app.studio.CLASSIC_EDITOR" !in names("meta-data")) {
+                    "Studio-only release still advertises Classic navigation."
+                }
+                logger.lifecycle("Studio-only manifest verified: no Classic components, services or FGS/notification permissions.")
+            }
+        }
+        tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+            dependsOn(verify)
+        }
+    }
 }
 
 tasks.register("packageAlpha") {
@@ -151,8 +197,8 @@ tasks.register("packageAlpha") {
     doLast {
         check(alphaCandidate) { "Use -PcortoAlpha=true to package version 0.2.0-alpha01." }
         val output = layout.buildDirectory.dir("outputs/alpha").get().asFile.apply { mkdirs() }
-        val source = layout.buildDirectory.file("outputs/apk/release/app-release${if (signAlpha) "" else "-unsigned"}.apk").get().asFile
-        val name = "corto-0.2.0-alpha01${if (signAlpha) "" else "-unsigned"}.apk"
+        val source = layout.buildDirectory.file("outputs/apk/release/app-release${if (signRelease) "" else "-unsigned"}.apk").get().asFile
+        val name = "corto-0.2.0-alpha01${if (signRelease) "" else "-unsigned"}.apk"
         val apk = source.copyTo(output.resolve(name), overwrite = true)
         fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         output.resolve("$name.sha256").writeText("${hash(apk.readBytes())}  $name\n")
@@ -179,7 +225,7 @@ tasks.register("packageAlpha") {
             setProperty("sourceManifest.sha256", hash(manifest.toByteArray()))
             setProperty("apk.sha256", hash(apk.readBytes()))
             setProperty("apk.file", name)
-            setProperty("signed", signAlpha.toString())
+            setProperty("signed", signRelease.toString())
             setProperty("toolchain.java", System.getProperty("java.version"))
             setProperty("toolchain.gradle", gradle.gradleVersion)
             setProperty("android.compileSdk", android.compileSdk.toString())
@@ -196,7 +242,7 @@ tasks.register("packageAlpha") {
         rootProject.file("app/src/main/assets/licenses").listFiles()!!.forEach {
             it.copyTo(output.resolve(it.name), overwrite = true)
         }
-        logger.lifecycle("Packaged ${if (signAlpha) "externally signed" else "UNSIGNED, not installable"} candidate in $output. Qualification gates remain open.")
+        logger.lifecycle("Packaged ${if (signRelease) "externally signed" else "UNSIGNED, not installable"} candidate in $output. Qualification gates remain open.")
     }
 }
 
@@ -207,8 +253,8 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("androidx.media3:media3-transformer:1.11.1")
-    implementation("androidx.media3:media3-effect:1.11.1")
+    implementation("androidx.media3:media3-transformer:1.12.0-rc01")
+    implementation("androidx.media3:media3-effect:1.12.0-rc01")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

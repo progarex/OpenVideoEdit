@@ -25,8 +25,31 @@ import org.libreframe.app.studio.domain.model.StudioLimits
 import org.libreframe.app.studio.domain.model.TextContent
 import org.libreframe.app.studio.domain.model.TrackType
 import org.libreframe.app.studio.domain.model.Transform
+import org.libreframe.app.studio.domain.model.VideoEffectSelection
+import org.libreframe.app.studio.domain.model.VideoEffectType
 
 class ClipPropertyCommandsTest {
+    @Test
+    fun videoStylesAreStoredAtomicallyWithExistingColorAndUndoRedo() {
+        val p = base()
+        val effects = ClipEffects(
+            adjustments = ColorAdjustments(contrast = 0.2f),
+            filter = FilterSelection("vivid", 0.5f),
+            videoEffect = VideoEffectSelection(VideoEffectType.BLUR_FOCUS, 0.6f),
+        )
+        val editor = TimelineEditor(p)
+        assertTrue(editor.execute(SetClipEffects("a", effects)) is EditOutcome.Applied)
+        assertEquals(effects, editor.project.clip("a")!!.effects)
+        editor.undo()
+        assertEquals(p, editor.project)
+        editor.redo()
+        assertEquals(effects, editor.project.clip("a")!!.effects)
+        for (bad in listOf(effects.videoEffect.copy(version = 99), effects.videoEffect.copy(intensity = Float.NaN))) {
+            assertTrue(editor.execute(SetClipEffects("a", effects.copy(videoEffect = bad))) is EditOutcome.Rejected)
+            assertEquals(effects, editor.project.clip("a")!!.effects)
+        }
+    }
+
     private fun base(): Project = project(
         listOf(vclip("a", 0, 10 * SEC), vclip("b", 10 * SEC, 10 * SEC)),
         overlay("o", 1, vclip("ov", 0, 5 * SEC)),

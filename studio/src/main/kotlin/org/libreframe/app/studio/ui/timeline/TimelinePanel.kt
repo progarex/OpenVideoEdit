@@ -56,6 +56,7 @@ import org.libreframe.app.studio.presentation.EditorIntent
 import org.libreframe.app.studio.presentation.EditorUiState
 import org.libreframe.app.studio.presentation.PlayheadState
 import org.libreframe.app.studio.presentation.Selection
+import org.libreframe.app.studio.presentation.PrimaryTool
 import org.libreframe.app.studio.ui.theme.CortoInk
 import org.libreframe.app.studio.ui.theme.CortoInkRaised
 import org.libreframe.app.studio.ui.theme.StudioDimens
@@ -139,6 +140,7 @@ fun TimelinePanel(
                 headerWidth = headerWidth,
                 regular = regular,
                 lanesWidthPx = lanesWidthPx,
+                showTransitionMarkers = selection.clipId == null || state.expandedTool == PrimaryTool.TRANSITIONS,
                 modifier = if (boundedHeight) {
                     Modifier.weight(1f)
                 } else {
@@ -244,6 +246,7 @@ private fun TimelineSurface(
     headerWidth: Dp,
     regular: Boolean,
     lanesWidthPx: Int,
+    showTransitionMarkers: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -309,6 +312,9 @@ private fun TimelineSurface(
                         drawer.drawLanes(this, LaneFrame(e, scale, scroll.value.toFloat(), visibleHeight, view.drag, media))
                     }
                     ClipGhostLayer(env, envState, playhead, lanesWidthPx, Modifier.fillMaxSize())
+                    if (showTransitionMarkers && view.drag == null) {
+                        TransitionMarkers(env, view, playhead, lanesWidthPx, Modifier.fillMaxSize())
+                    }
                 }
             }
         }

@@ -119,6 +119,18 @@ class BuildActionBarTest {
     )
 
     @Test
+    fun transitionsNeedAMainClipAndAJoinButLeaveHandleReviewToThePanel() {
+        actions(stateOf(clipId = "a")).assertEnabled(SubAction.TRANSITION_EDIT)
+        actions(stateOf(clipId = "b")).assertEnabled(SubAction.TRANSITION_EDIT)
+        actions(stateOf(clipId = "o1")).assertDisabled(
+            "Select a clip on the main video track", SubAction.TRANSITION_EDIT,
+        )
+        actions(stateOf(mainOnly(videoClip("only", 0, 5)), clipId = "only")).assertDisabled(
+            "Add a second video to create a transition", SubAction.TRANSITION_EDIT,
+        )
+    }
+
+    @Test
     fun structure_hasEveryToolInOrderWithAllItsSubActions() {
         val bar = buildActionBar(stateOf(expanded = PrimaryTool.AUDIO), 0L)
         assertEquals(PrimaryTool.entries, bar.map { it.tool })

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Corto Studio handles your videos, photos, microphone recordings, projects and exported files locally on Android.">
+  <title>Corto Studio Privacy Policy</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem 3rem; font: 1rem/1.65 system-ui, sans-serif; color: #1f1a33; background: #fff4e6; }
+    header { border-bottom: 4px solid #c2391b; padding-bottom: 1rem; }
+    header a { color: #1f1a33; font-size: 1.5rem; font-weight: 800; text-decoration: none; }
+    a { color: #9c2d18; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 3px solid #1f1a33; outline-offset: 4px; }
+    h1, h2 { line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); }
+    h2 { margin-top: 2rem; }
+    .summary { border-left: 5px solid #c2391b; padding: 1rem 1.25rem; background: #ffe6d4; }
+    dt { font-weight: 700; margin-top: 1rem; }
+    dd { margin-left: 0; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<header><a href="/" aria-label="Corto Studio privacy policy home">Corto Studio</a></header>
+<main>
+  <h1>Corto Studio Privacy Policy</h1>
+  <p><strong>Effective date:</strong> December 3, 2026.</p>
+  <p><strong>App:</strong> Corto Studio (Corto), maintained by
+  <a href="https://github.com/progarex">progarex</a>.</p>
+  <p><strong>Privacy and support contact:</strong>
+  <a href="https://github.com/progarex/OpenVideoEdit/issues">Corto project contact and issue tracker</a>.
+  This is a public channel: do not post private media, recordings, passwords or other sensitive information.</p>
+  <p>This policy covers Corto Studio for Android, application ID <code>org.libreframe.app</code>.
+  Version 0.2.1 and newer offer Corto Studio only. The Classic editor and its background
+  export/gallery services were removed. The historical-data notes below apply to devices
+  upgraded from versions that included Classic.</p>
+  <p class="summary"><strong>In short:</strong> editing takes place on your device.
+  Corto has no account, ads, analytics service or app-operated media upload.
+  You choose the files to edit, whether to record audio and whether to share finished work.
+  Visiting this website is a separate interaction with its hosting provider.</p>
+
+  <h2>1. Editing on your device</h2>
+  <p>Corto processes editing projects on your Android device. The app does not declare Android's
+  <code>INTERNET</code> permission and does not operate a remote media-processing service,
+  account system, cloud project sync, analytics service, advertising service or in-app billing.
+  It does not upload your projects, media, voice recordings or local error logs to the developer.
+  There is no speech recognition, voice cloning or remote AI processing in the app.</p>
+  <p>This does not mean that no information exists on your device, that other apps cannot
+  transfer information you choose to share, or that Android and your device manufacturer
+  never process diagnostic or backup information under their own settings and policies.</p>
+
+  <h2>2. Information the app accesses and stores locally</h2>
+  <dl>
+    <dt>Videos, photos, pictures, stickers and audio you select</dt>
+    <dd>The app uses Android system photo or document pickers to access the files you choose.
+    It reads those files and their technical metadata to display, edit and export your project.
+    Saved references can include file names, content URIs, duration, dimensions, format and
+    source timing. File-access grants can remain available for reopening a project.
+    The app does not request broad access to your entire photo, video or storage library.</dd>
+
+    <dt>Voice recordings</dt>
+    <dd>Record voice uses the microphone only after your explicit action and Android permission.
+    Takes are stored in the app's private recordings folder and can be used as audio clips.
+    Recording stops if the app leaves the foreground and does not automatically restart.
+    When possible, an interrupted take is kept as a clip with a Discard option.
+    You can decline microphone permission and continue editing or importing audio.</dd>
+
+    <dt>Projects, text and recovery information</dt>
+    <dd>The app stores project names, manually entered text, clip/source references, timings,
+    layers, transforms, effects and audio settings locally. Studio autosaves after a short
+    delay and when leaving the editor; this is not a backup service. If you upgrade from a
+    version that included Classic, its separate project metadata, edit history, recovery
+    copies, picker state and export-job records are left in private storage. This version
+    does not expose or convert them into Studio projects. Earlier text or source references
+    can remain in that retained historical data.</dd>
+
+    <dt>Derived and temporary files</dt>
+    <dd>Thumbnails, audio waveforms, decoded images, export staging files and processing
+    buffers are generated locally. Older Classic versions could create temporary private
+    source snapshots and decoded audio. Those historical working copies can remain after an
+    upgrade; they are not changes to your originals.
+    Temporary or interrupted files can remain until a later cleanup or Android cache eviction.</dd>
+
+    <dt>Local diagnostics</dt>
+    <dd>Studio keeps a bounded local export-error log, designed to redact sensitive file
+    identifiers, and writes diagnostic messages to Android's logging system. Older versions
+    can leave historical Classic failure and job-recovery information. These are not an app-operated crash
+    reporting or analytics upload. Local logs are not a guarantee of absolute anonymity;
+    device/system access and any copies you choose to send are separate.</dd>
+
+    <dt>Finished outputs</dt>
+    <dd>Studio publishes completed videos to the device's media library, normally
+    <code>Movies/Corto/</code>. Existing videos and subtitle files saved by older Classic
+    versions remain in the locations previously selected. Exported files may contain
+    your pictures, text, voice, music and other source content. Your originals are not overwritten
+    by these editing/export operations.</dd>
+  </dl>
+
+  <h2>3. Permissions</h2>
+  <p><strong>Microphone:</strong> optional for Record voice; requested at the time you choose
+  that feature. You can change permission in Android app settings. No camera, contacts,
+  location, broad-storage or broad photo/video permission is requested by the current app.</p>
+  <p><strong>Exports and background operation:</strong> version 0.2.1 does not request
+  notification or foreground-service permissions and registers no foreground services.
+  Studio export runs in the app process and is not guaranteed to continue if that process
+  stops. Keep the app open until export finishes. Older versions that included Classic used
+  foreground services and notifications for explicitly started export/gallery tasks;
+  those features are not available in the Studio-only version.</p>
+
+  <h2>4. Providers, sharing and other services</h2>
+  <p>You may select files from a document or photo provider operated by another company.
+  That provider may fetch files from its cloud service or require connectivity, even though
+  Corto has no Internet permission. Core editing of available local files does not require
+  a Corto account or app-operated network service; not every provider or file works offline.</p>
+  <p>When you choose Share, Android can give the receiving app read access to the selected
+  output. The receiver can copy, store or transmit it according to its own policy and your
+  choices. Saving a video to the gallery may make it available to your gallery's backup/sync
+  service. Opening the Android chooser is not confirmation that a file was delivered.
+  Corto does not control recipient, provider, gallery, operating-system or manufacturer
+  services and cannot recall copies they retain.</p>
+  <p>The developer does not sell your media or use it for advertising. If you voluntarily
+  contact the project through GitHub, GitHub processes your account details and message
+  under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.
+  Public issues and comments can be read by the maintainers and anyone else, and may be
+  indexed or copied. They are used to respond to questions and investigate reported
+  problems; there is no app-generated support upload. They remain in the issue tracker
+  until removed using the platform's controls and can remain in third-party copies.
+  Use GitHub's edit, delete and support controls for your own submitted information,
+  or ask the maintainer through the project contact page about removing project-controlled
+  copies. Do not send sensitive information through a public issue.</p>
+
+  <h2>5. Retention and deletion</h2>
+  <p>Local drafts remain until you delete them or remove the app's private data.
+  Deleting a Studio project does not delete original files or completed exports.
+  Historical Classic metadata, history and recovery copies are not managed from Studio
+  and remain until the app's private data is removed through Android settings. Studio removes unreferenced voice takes during applicable
+  restore/delete cleanup, but can conservatively keep them if a damaged or newer project
+  prevents checking references. Removing a voice clip alone is not a promise of immediate
+  erasure of every private take.</p>
+  <p>Persisted source permissions can outlive a project; Studio does not currently release
+  every source grant on project deletion. Revoking permissions or deleting/moving source
+  files can prevent projects from reopening or exporting. Historical Classic grants are
+  not swept or revoked simply because the Classic interface was removed.</p>
+  <p>Android's app settings provide controls to clear cache or app storage. Clearing
+  <strong>storage/data</strong> or uninstalling normally removes the app's private projects,
+  recordings, journals and local logs; it does not remove source documents, gallery videos,
+  exported subtitle files or copies held by other apps/services. Manage those in their
+  own storage or service. Clearing cache alone does not delete saved projects. These controls
+  are not a guarantee of secure erasure from hardware, recovery copies or external backups.</p>
+  <p>There is no Corto account to delete and no developer-hosted project repository from
+  which the developer can retrieve or delete your local drafts remotely.</p>
+
+  <h2>6. Android backup and device transfer</h2>
+  <p>The current application manifest sets <code>android:allowBackup="false"</code>, opting
+  out of Android's cloud-based app-data Auto Backup. This is not a promise that data can
+  never leave the device: on some manufacturers' Android 12+ devices, that flag does not
+  disable device-to-device transfer. Device-transfer tools, operating-system behaviour and
+  independently backed-up source/gallery files are outside Corto's direct control. Review
+  your Android, manufacturer, gallery and file-provider backup settings. Corto does not
+  offer its own cloud project backup.</p>
+
+  <h2>7. Security and your choices</h2>
+  <p>Private working files use Android's app-private storage and access controls; the app
+  does not add a separate project-password or end-to-end-encrypted backup system.
+  Security also depends on your device lock, updates, other authorized apps and the providers
+  you select. No absolute security, secure-erasure or all-provider offline guarantee is made.</p>
+  <p>You choose which files to open, whether to permit recording, where to export and which
+  app receives shared output. Keep your original media and independent copies of important
+  finished work; private app data can be lost when storage is cleared or the app is removed.</p>
+
+  <h2>8. Children and family devices</h2>
+  <p>Corto does not require an account or ask for a date of birth. The developer does not
+  receive children's media or recordings through an app-operated upload or analytics
+  service. Media and recordings can still exist locally and can be sent to other apps
+  through actions such as Share. A parent or guardian can manage microphone permission,
+  local files, installed apps and device sharing controls in Android. Do not let a child
+  post personal information to the public support channel. If personal information has
+  been posted there, use the platform's removal/support controls and the project contact
+  page. This privacy policy does not assign an age rating or replace the store's audience
+  information and your device's parental controls.</p>
+
+  <h2>9. This privacy-policy website</h2>
+  <p>This static website is hosted on Cloudflare. When you visit, your browser sends
+  technical information such as your IP address, requested address, browser information
+  and request time to Cloudflare so that the page can be delivered securely. Cloudflare
+  may process connection and security information under its
+  <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.
+  Cloudflare's operational retention is governed by its policies; it is not a storage
+  service for Corto projects or recordings. Visiting this site does not give it access
+  to your Android projects or media.</p>
+  <p>This page has no advertising, embedded analytics, contact form, third-party fonts,
+  client-side scripts or application-set cookies. Following a link to GitHub or another
+  site makes a separate request to that provider. Website hosting does not add Internet
+  access, cloud sync or a network SDK to the Android app.</p>
+
+  <h2>10. Changes and contact</h2>
+  <p>Updates to this policy will be published on this page with an updated effective date
+  when the described practices change. For privacy questions, use the
+  <a href="https://github.com/progarex/OpenVideoEdit/issues">Corto project contact page</a>.
+  Do not include private media or sensitive personal details in a public request.</p>
+</main>
+</body>
+</html>

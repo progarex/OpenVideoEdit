@@ -456,6 +456,7 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
     var previewsCreated = 0
         private set
     var debounceMs = 3_000L
+    var transitionPreviewUnavailableReason: String? = null
 
     /** Library project the editor opens (as from the projects home); null is the plain draft restore. */
     var projectId: String? = null
@@ -491,6 +492,7 @@ class Rig(private val scheduler: TestCoroutineScheduler, private val dispatcher:
             ioDispatcher = dispatcher,
             awaitFrame = { frames.receive() },
             autosaveDebounceMs = debounceMs,
+            transitionPreviewUnavailableReason = transitionPreviewUnavailableReason,
         )
     }
 

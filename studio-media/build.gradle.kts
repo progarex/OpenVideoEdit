@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "org.libreframe.app.studio.media"
-    compileSdk = 36
+    compileSdk = 37
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
@@ -22,10 +22,10 @@ android {
 
 dependencies {
     api(project(":studio-domain"))
-    api("androidx.media3:media3-common:1.11.1")
-    implementation("androidx.media3:media3-transformer:1.11.1")
-    implementation("androidx.media3:media3-effect:1.11.1")
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    api("androidx.media3:media3-common:1.12.0-rc01")
+    implementation("androidx.media3:media3-transformer:1.12.0-rc01")
+    implementation("androidx.media3:media3-effect:1.12.0-rc01")
+    implementation("androidx.media3:media3-exoplayer:1.12.0-rc01")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")

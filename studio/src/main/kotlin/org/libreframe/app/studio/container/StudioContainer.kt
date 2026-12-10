@@ -1,6 +1,7 @@
 package org.libreframe.app.studio.container
 
 import android.content.Context
+import android.os.Build
 import android.view.Choreographer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.libreframe.app.studio.data.OutputPublisher
@@ -50,6 +51,11 @@ class StudioContainer(context: Context) {
         pruneRecordings = { uris -> pruneUnreferencedRecordings(uris) },
         awaitFrame = ::awaitDisplayFrame,
         graphicProbe = graphicProbe,
+        transitionPreviewUnavailableReason = if (Build.VERSION.SDK_INT < 28) {
+            "Transitions need Android 9 or newer for live preview. Existing transitions can still be removed."
+        } else {
+            null
+        },
     )
 
     /**

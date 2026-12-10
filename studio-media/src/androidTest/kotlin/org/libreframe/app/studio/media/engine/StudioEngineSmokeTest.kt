@@ -344,7 +344,7 @@ class StudioEngineSmokeTest {
         init {
             onMain {
                 val composition = (engine.player as SurfaceAwarePlayer).wrappedPlayer as CompositionPlayer
-                composition.setVideoSurface(grabber.reader.surface, Size(CANVAS_W, CANVAS_H))
+                composition.setVideoSurfaceHolder(grabber.holder)
             }
         }
 

@@ -1,6 +1,7 @@
 package org.libreframe.app.studio.media.engine
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -10,6 +11,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.DefaultGlFrameProcessor
 import androidx.media3.transformer.CompositionPlayer
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +26,9 @@ import org.libreframe.app.studio.media.effects.GraphicImages
 /**
  * [PreviewEngine] on one stable Media3 [CompositionPlayer], fed by the same [CompositionBuilder] as the export.
  *
- * Rung-2 preview (see the spike in the androidTest sources): the player runs on Media3's default single-input video
- * graph, so the preview draws ONE video layer (the main track, else the top visible one) with its effects, titles and the
- * mix of every audible track. Other video layers are heard but drawn only in the export; [PreviewStatus.notice] says so.
- * Media3 1.11.1's multi-input graph does not deliver frames after a seek, which a scrubbing editor cannot live with.
+ * API 28+ uses Media3's supported seekable frame processor, including decoded two-input transition windows.
+ * Projects without transitions retain their existing single-lane plan and explicit overlay-video preview limitation.
+ * API 26/27 keeps the legacy single-input pipeline and explicitly refuses transition preview.
  *
  * A CompositionPlayer that reported an error stays failed for good in Media3 1.11.1 (the error is never cleared), so a
  * fatal error is surfaced through [PreviewStatus.error] with [PreviewStatus.fatal] set, and the owner must [release] this
@@ -51,7 +52,12 @@ internal class StudioPreviewEngine(context: Context) : PreviewEngine {
     private val handler = Handler(Looper.getMainLooper())
     private val registry = LiveRegistry()
     private val compositionPlayer: CompositionPlayer =
-        CompositionPlayer.Builder(appContext).setLooper(Looper.getMainLooper()).build()
+        CompositionPlayer.Builder(appContext).setLooper(Looper.getMainLooper())
+            .apply {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    setFrameProcessorFactory(DefaultGlFrameProcessor.Factory.Builder(appContext).build())
+                }
+            }.build()
 
     private val surfaceAwarePlayer = SurfaceAwarePlayer(compositionPlayer) { scheduleSurfaceRefresh() }
 
@@ -204,6 +210,21 @@ internal class StudioPreviewEngine(context: Context) : PreviewEngine {
         }
         if (waitsForRebuild()) return
         pendingProject = null
+        val admissionError = plan.issues.firstOrNull {
+            it.kind == IssueKind.INVALID_TRANSITION || it.kind == IssueKind.INVALID_EFFECT || plan.transitionWindows.isNotEmpty()
+        }?.let(PlanMessages::exportBlocker) ?: if (plan.transitionWindows.isNotEmpty() && Build.VERSION.SDK_INT < 28) {
+            "Transition preview requires Android 9 (API 28) or later."
+        } else null
+        if (admissionError != null) {
+            if (hasComposition) compositionPlayer.stop()
+            hasComposition = false
+            needsPrepare = true
+            appliedPlan = null
+            buildError = admissionError
+            settled()
+            publish()
+            return
+        }
         val composition = try {
             CompositionBuilder(plan, registry::forClip, graphics = graphicImages).build()
         } catch (e: Exception) {

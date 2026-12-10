@@ -7,6 +7,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +20,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.libreframe.app.studio.domain.model.Track
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.domain.model.Project
+import org.libreframe.app.studio.domain.model.Transition
+import org.libreframe.app.studio.domain.model.TransitionType
+import org.libreframe.app.studio.domain.model.VideoEffectSelection
+import org.libreframe.app.studio.domain.model.VideoEffectType
 import org.libreframe.app.studio.domain.port.ProjectLoadResult
 import java.io.File
 import java.io.IOException
@@ -51,6 +58,18 @@ class JsonProjectStoreTest {
     private fun store(dir: File = draftDir()) =
         JsonProjectStore(dir, clock = { tick++ }, dispatcher = Dispatchers.Unconfined)
 
+    private val json = Json { encodeDefaults = true }
+
+    private fun transitionProject(type: TransitionType = TransitionType.CROSS_DISSOLVE): Project {
+        val base = sampleProject()
+        val left = base.clip("c1")!!.copy(speed = 1f)
+        val right = left.copy(id = "c2", startInTimelineUs = left.endInTimelineUs)
+        return base.copy(
+            tracks = listOf(base.mainTrack.copy(clips = listOf(left, right))),
+            transitions = listOf(Transition("t", left.id, right.id, type, 400_001L)),
+        )
+    }
+
     @Test
     fun emptyWhenNothingWasSaved() = runBlocking<Unit> {
         assertEquals(ProjectLoadResult.Empty, store().load())
@@ -62,6 +81,158 @@ class JsonProjectStoreTest {
         val s = store()
         s.save(project)
         assertEquals(ProjectLoadResult.Loaded(project), s.load())
+    }
+
+    @Test
+    fun schemaThreeTransitionsRoundTripWithoutOpeningUnavailableSources() = runBlocking<Unit> {
+        for (type in TransitionType.entries) {
+            // These content URIs have no provider in this host test; loading is metadata-only.
+            val p = transitionProject(type)
+            val dir = draftDir(type.name)
+            store(dir).save(p)
+            assertEquals(ProjectLoadResult.Loaded(p), store(dir).load())
+            assertTrue(draftOf(dir).readText().contains("\"schemaVersion\":${Project.SCHEMA_VERSION}"))
+        }
+    }
+
+    @Test
+    fun schemaThreeDefaultsToNoStyleAndNextSaveStampsFour() = runBlocking<Unit> {
+        val dir = draftDir("old-three")
+        dir.mkdirs()
+        val original = json.encodeToString(Project.serializer(), sampleProject()).replace(
+            "\"schemaVersion\":4", "\"schemaVersion\":3",
+        ).replace("\"videoEffect\":{\"type\":\"NONE\",\"intensity\":1.0,\"version\":1}", "\"legacyUnused\":null")
+        assertFalse("The legacy fixture must omit the new style field", original.contains("\"videoEffect\""))
+        draftOf(dir).writeText(original)
+        val loaded = store(dir).load() as ProjectLoadResult.Loaded
+        assertEquals(3, loaded.project.schemaVersion)
+        assertEquals(VideoEffectType.NONE, loaded.project.clip("c1")!!.effects.videoEffect.type)
+        assertEquals(original, draftOf(dir).readText())
+        store(dir).save(loaded.project)
+        assertTrue(draftOf(dir).readText().contains("\"schemaVersion\":4"))
+        assertEquals(original, File(dir, "migrations").listFiles()!!.single().readText())
+    }
+
+    @Test
+    fun failedMigrationBackupCannotOverwriteTheOlderDraft() = runBlocking<Unit> {
+        val dir = draftDir("blocked-migration")
+        dir.mkdirs()
+        val original = json.encodeToString(Project.serializer(), sampleProject().copy(schemaVersion = 3))
+        draftOf(dir).writeText(original)
+        File(dir, "migrations").writeText("blocked")
+        val s = store(dir)
+        val loaded = s.load() as ProjectLoadResult.Loaded
+        assertTrue(runCatching { s.save(loaded.project) }.exceptionOrNull() is IOException)
+        assertEquals(original, draftOf(dir).readText())
+    }
+
+    @Test
+    fun everyVideoStyleSurvivesSaveAndReopenWithoutTouchingItsSource() = runBlocking<Unit> {
+        for (type in VideoEffectType.entries) {
+            val base = sampleProject()
+            val clip = base.clip("c1")!!
+            val styled = clip.copy(effects = clip.effects.copy(videoEffect = VideoEffectSelection(type, 0.67f)))
+            val project = base.copy(tracks = base.tracks.map { track ->
+                track.copy(clips = track.clips.map { if (it.id == clip.id) styled else it })
+            })
+            val dir = draftDir("style-${type.name}")
+            store(dir).save(project)
+            val loaded = store(dir).load() as ProjectLoadResult.Loaded
+            assertEquals(project, loaded.project)
+            assertEquals(clip.media, loaded.project.clip("c1")!!.media)
+        }
+    }
+
+    @Test
+    fun unsupportedStyleVersionIsKeptAsideRatherThanSilentlyRemoved() = runBlocking<Unit> {
+        val dir = draftDir("unsupported-style")
+        store(dir).save(sampleProject())
+        val invalid = draftOf(dir).readText().replace("\"version\":1", "\"version\":99")
+        draftOf(dir).writeText(invalid)
+        val loaded = store(dir).load()
+        assertTrue(loaded is ProjectLoadResult.Unreadable)
+        val kept = File((loaded as ProjectLoadResult.Unreadable).quarantinedAs!!)
+        assertEquals(invalid, kept.readText())
+    }
+
+    @Test
+    fun invalidVideoStyleSaveCannotReplaceTheLastAcceptedDraft() = runBlocking<Unit> {
+        val dir = draftDir("invalid-style-write")
+        val s = store(dir)
+        val base = sampleProject()
+        s.save(base)
+        val before = draftOf(dir).readBytes()
+        val invalid = base.copy(tracks = base.tracks.map { track ->
+            track.copy(clips = track.clips.map { clip ->
+                clip.copy(effects = clip.effects.copy(videoEffect = VideoEffectSelection(VideoEffectType.GLOW, 0.6f, 99)))
+            })
+        })
+        assertTrue(runCatching { s.save(invalid) }.exceptionOrNull() is IOException)
+        assertArrayEquals(before, draftOf(dir).readBytes())
+        assertEquals(ProjectLoadResult.Loaded(base), s.load())
+    }
+
+    @Test
+    fun schemaOneAndTwoLoadUnchangedAndTheNextSaveStampsFour() = runBlocking<Unit> {
+        for (version in listOf(1, 2)) {
+            val dir = draftDir("v$version")
+            dir.mkdirs()
+            val original = sampleProject().copy(schemaVersion = version)
+            val encoded = json.parseToJsonElement(json.encodeToString(Project.serializer(), original)) as JsonObject
+            val oldBytes = JsonObject(encoded.filterKeys { it != "transitions" }).toString().toByteArray()
+            draftOf(dir).writeBytes(oldBytes)
+            val s = store(dir)
+            val loaded = s.load() as ProjectLoadResult.Loaded
+            assertEquals(original, loaded.project)
+            assertTrue(loaded.project.transitions.isEmpty())
+            assertArrayEquals(oldBytes, draftOf(dir).readBytes())
+
+            s.save(loaded.project)
+
+            assertEquals(ProjectLoadResult.Loaded(original.copy(schemaVersion = 4)), store(dir).load())
+            assertTrue(draftOf(dir).readText().contains("\"schemaVersion\":4"))
+            assertArrayEquals(oldBytes, File(dir, "migrations").listFiles()!!.single().readBytes())
+        }
+    }
+
+    @Test
+    fun updatingAnOlderDraftReturnsTheSameCurrentSchemaThatWasSaved() = runBlocking<Unit> {
+        val dir = draftDir()
+        dir.mkdirs()
+        draftOf(dir).writeText(json.encodeToString(Project.serializer(), sampleProject().copy(schemaVersion = 2)))
+        val result = store(dir).update { it.copy(name = "updated") }
+        assertEquals(ProjectLoadResult.Loaded(sampleProject(name = "updated")), result)
+        assertEquals(result, store(dir).load())
+    }
+
+    @Test
+    fun invalidTransitionSavesAndUpdatesLeaveTheLastAcceptedDraftByteIdentical() = runBlocking<Unit> {
+        val p = transitionProject()
+        val dir = draftDir()
+        val s = store(dir)
+        s.save(p)
+        val bytes = draftOf(dir).readBytes()
+        val invalid = p.copy(transitions = listOf(p.transitions.single().copy(durationUs = 1_000_001L)))
+
+        assertTrue(runCatching { s.save(invalid) }.exceptionOrNull() is IOException)
+        assertArrayEquals(bytes, draftOf(dir).readBytes())
+        assertTrue(runCatching { s.update { invalid } }.exceptionOrNull() is IOException)
+        assertArrayEquals(bytes, draftOf(dir).readBytes())
+        assertEquals(ProjectLoadResult.Loaded(p), store(dir).load())
+    }
+
+    @Test
+    fun failedTransitionWriteRetainsThePreviousGraphExactly() = runBlocking<Unit> {
+        val dir = draftDir()
+        val s = store(dir)
+        val p = transitionProject()
+        s.save(p)
+        val bytes = draftOf(dir).readBytes()
+        assertTrue(File(dir, "draft.json.tmp").mkdirs())
+        val changed = p.copy(transitions = listOf(p.transitions.single().copy(type = TransitionType.SLIDE_LEFT)))
+        assertTrue(runCatching { s.save(changed) }.exceptionOrNull() is IOException)
+        assertArrayEquals(bytes, draftOf(dir).readBytes())
+        assertEquals(ProjectLoadResult.Loaded(p), store(dir).load())
     }
 
     @Test
@@ -142,6 +313,44 @@ class JsonProjectStoreTest {
         assertQuarantined("zero-version", """{"schemaVersion":0}""".toByteArray())
         assertQuarantined("wrong-shape", """{"schemaVersion":1,"tracks":"nope"}""".toByteArray())
         assertQuarantined("array", "[1,2,3]".toByteArray())
+    }
+
+    @Test
+    fun invalidTransitionShapeAdjacencyAndHandlesAreQuarantinedWithoutLosingTheirBytes() {
+        val p = transitionProject()
+        val transition = p.transitions.single()
+        val invalid = listOf(
+            p.copy(transitions = listOf(transition.copy(id = ""))),
+            p.copy(transitions = listOf(transition.copy(durationUs = 0L))),
+            p.copy(transitions = listOf(transition.copy(durationUs = 1_000_001L))),
+            p.copy(transitions = listOf(transition.copy(rightClipId = "missing"))),
+            p.copy(transitions = listOf(transition, transition.copy(id = "duplicate-seam"))),
+            p.copy(tracks = listOf(p.mainTrack.copy(clips = p.mainTrack.clips.map {
+                if (it.id == "c2") it.copy(startInTimelineUs = it.startInTimelineUs + 1L) else it
+            }))),
+            p.copy(tracks = listOf(p.mainTrack.copy(type = TrackType.OVERLAY_VIDEO), Track("main", TrackType.VIDEO, 0))),
+            p.copy(tracks = listOf(p.mainTrack.copy(clips = p.mainTrack.clips.map {
+                if (it.id == "c1") it.copy(speed = 2f) else it
+            }))),
+        )
+        for ((index, project) in invalid.withIndex()) {
+            assertQuarantined("transition-$index", json.encodeToString(Project.serializer(), project).toByteArray())
+        }
+        val unknownType = json.encodeToString(Project.serializer(), p).replace("CROSS_DISSOLVE", "FUTURE_TRANSITION")
+        assertQuarantined("transition-type", unknownType.toByteArray())
+    }
+
+    @Test
+    fun newerTransitionSchemaIsRecognisedBeforeDecodingUnknownTransitionFields() = runBlocking<Unit> {
+        val dir = draftDir()
+        dir.mkdirs()
+        val text = """{"schemaVersion":5,"transitions":[{"type":"FUTURE_TRANSITION"}]}"""
+        draftOf(dir).writeText(text)
+        val s = store(dir)
+        assertEquals(ProjectLoadResult.NewerSchema(5), s.load())
+        assertEquals(text, draftOf(dir).readText())
+        s.save(transitionProject())
+        assertEquals(text, File(dir, "newer").listFiles()!!.single().readText())
     }
 
     @Test

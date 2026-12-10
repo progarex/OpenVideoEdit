@@ -281,6 +281,8 @@ internal object PlanMessages {
     fun exportBlocker(issue: PlanIssue): String {
         val name = if (issue.label.isBlank()) "A clip" else "The clip \"${issue.label}\""
         return when (issue.kind) {
+            IssueKind.INVALID_TRANSITION -> "The transition graph is invalid: ${issue.detail}"
+            IssueKind.INVALID_EFFECT -> "$name has an unsupported video effect: ${issue.detail}"
             IssueKind.UNSUPPORTED_BLEND ->
                 "$name uses the ${issue.detail} blend mode, which can't be exported yet. Switch it to Normal."
             IssueKind.MISSING_MEDIA -> "$name has no media. Remove it and try again."

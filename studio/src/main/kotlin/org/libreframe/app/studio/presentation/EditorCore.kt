@@ -58,7 +58,9 @@ internal class EditorCore(
     val playhead = PlayheadState()
     val planner = MediaPlanner(deps.mediaProbe, deps.ids)
 
-    private val mutableState = MutableStateFlow(EditorUiState(project = initialProject))
+    private val mutableState = MutableStateFlow(
+        EditorUiState(project = initialProject, transitionPreviewUnavailableReason = deps.transitionPreviewUnavailableReason),
+    )
     val state: StateFlow<EditorUiState> = mutableState.asStateFlow()
     val current: EditorUiState get() = mutableState.value
 

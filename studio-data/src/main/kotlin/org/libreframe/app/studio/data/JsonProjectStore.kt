@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.domain.model.TransitionRules
 import org.libreframe.app.studio.domain.port.ProjectLoadResult
 import org.libreframe.app.studio.domain.port.ProjectStore
 import java.io.File
@@ -44,6 +45,7 @@ internal class JsonProjectStore(
 
     // True once the file on disk is known to be ours (loaded, or written by this process); guarded by [mutex].
     private var existingDraftChecked = false
+    private var migrationBackupChecked = false
 
     private sealed interface Draft {
         data object Missing : Draft
@@ -80,7 +82,7 @@ internal class JsonProjectStore(
             withContext(dispatcher) {
                 when (val loaded = loadLocked()) {
                     is ProjectLoadResult.Loaded -> {
-                        val updated = transform(loaded.project)
+                        val updated = transform(loaded.project).copy(schemaVersion = Project.SCHEMA_VERSION)
                         saveLocked(updated)
                         ProjectLoadResult.Loaded(updated)
                     }
@@ -99,6 +101,7 @@ internal class JsonProjectStore(
         mutex.withLock {
             withContext(dispatcher) {
                 existingDraftChecked = false
+                migrationBackupChecked = false
                 deleteDirectoryLocked()
             }
         }
@@ -126,11 +129,23 @@ internal class JsonProjectStore(
     }
 
     private fun saveLocked(project: Project) {
+        TransitionRules.validate(project)?.let { throw IOException("The draft has an invalid transition: $it") }
+        for (track in project.tracks) {
+            for (clip in track.clips) {
+                clip.effects.videoEffect.validationError()?.let {
+                    throw IOException("The draft has an invalid video effect: $it")
+                }
+            }
+        }
         directory.mkdirs()
         if (!directory.isDirectory) throw IOException("Cannot create the draft folder ${directory.path}")
         if (!existingDraftChecked) {
             preserveExistingDraft()
             existingDraftChecked = true
+        }
+        if (!migrationBackupChecked) {
+            preserveOlderDraft()
+            migrationBackupChecked = true
         }
         // Always stamp the current schema: a draft that now holds newer features must not claim an older version.
         val current = if (project.schemaVersion == Project.SCHEMA_VERSION) project else project.copy(schemaVersion = Project.SCHEMA_VERSION)
@@ -150,6 +165,22 @@ internal class JsonProjectStore(
         tempFile.delete()
         preserveExistingDraft(deleteValid = true)
         existingDraftChecked = true
+        migrationBackupChecked = false
+    }
+
+    private fun preserveOlderDraft() {
+        val draft = inspect()
+        if (draft !is Draft.Valid || draft.project.schemaVersion >= Project.SCHEMA_VERSION) return
+        val bytes = draftFile.readBytes()
+        val backups = File(directory, "migrations")
+        backups.mkdirs()
+        if (!backups.isDirectory) throw IOException("Cannot preserve the draft before its schema upgrade")
+        val target = uniqueFile(backups, "draft-v${draft.project.schemaVersion}-%013d".format(clock()))
+        val pending = File(backups, "${target.name}.tmp")
+        AtomicFiles.writeDurably(pending, bytes)
+        if (!pending.readBytes().contentEquals(bytes)) throw IOException("The pre-upgrade draft copy did not verify")
+        AtomicFiles.moveAside(pending, target)
+        AtomicFiles.syncDirectory(backups)
     }
 
     private fun deleteDirectoryLocked(): Boolean {
@@ -236,6 +267,14 @@ internal class JsonProjectStore(
         }
         if (project.tracks.none { it.type == TrackType.VIDEO }) {
             return Draft.Corrupt("The saved draft has no main video track.")
+        }
+        TransitionRules.validate(project)?.let { return Draft.Corrupt("The saved draft has an invalid transition: $it") }
+        for (track in project.tracks) {
+            for (clip in track.clips) {
+                clip.effects.videoEffect.validationError()?.let {
+                    return Draft.Corrupt("The saved draft has an invalid video effect: $it")
+                }
+            }
         }
         return Draft.Valid(project)
     }

@@ -43,6 +43,7 @@ data class Project(
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,
     val schemaVersion: Int = SCHEMA_VERSION,
+    val transitions: List<Transition> = emptyList(),
 ) {
     /** End of the last clip on any track. The 60:00 cap applies to this value. */
     val totalDurationUs: Long get() = tracks.maxOfOrNull { it.durationUs } ?: 0L
@@ -64,7 +65,7 @@ data class Project(
     companion object {
         const val MAIN_TRACK_ID = "main"
 
-        /** 2 added GRAPHIC tracks and Clip.graphic. Older apps keep version-2 drafts untouched instead of misreading them. */
-        const val SCHEMA_VERSION = 2
+        /** 4 adds video-style effects; older drafts default to no video style. */
+        const val SCHEMA_VERSION = 4
     }
 }

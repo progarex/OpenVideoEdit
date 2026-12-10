@@ -26,6 +26,7 @@ data class ProjectCardUi(
 sealed interface HomeDialog {
     data class Rename(val projectId: String, val currentName: String) : HomeDialog
     data class ConfirmDelete(val projectId: String, val title: String) : HomeDialog
+    data object Help : HomeDialog
 }
 
 @Immutable
@@ -48,12 +49,13 @@ sealed interface HomeIntent {
     data class RequestDelete(val projectId: String) : HomeIntent
     data class ConfirmDelete(val projectId: String) : HomeIntent
     data object DismissDialog : HomeIntent
-    data object OpenClassicEditor : HomeIntent
+    data object OpenHelp : HomeIntent
+    data object RateApp : HomeIntent
 }
 
 sealed interface HomeEffect {
     /** [isNew] projects open straight into the video picker. */
     data class OpenEditor(val projectId: String, val isNew: Boolean) : HomeEffect
     data class Message(val text: String) : HomeEffect
-    data object OpenClassicEditor : HomeEffect
+    data object RateApp : HomeEffect
 }

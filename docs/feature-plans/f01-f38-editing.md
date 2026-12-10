@@ -360,6 +360,28 @@ verifies all51 frames/81,600 samples on the frozen final debug pair.
 
 ## F08 - Editable transitions with source handles and short-clip behavior
 
+**Studio expansion authorized (2026-12-07):** the user reported invisible
+transition changes and explicitly requested at least10 types. The new bounded
+Studio catalogue has12 styles, a fixed Apply & preview action, applied/draft
+state and a replay action. For whole untrimmed sources, missing handles can
+be created only through a confirmed reversible trim that discloses main-video
+shortening/downstream movement; the transition then preserves that timeline.
+The existing NORMAL1x/0.1..2s/source-handle/audio-hard-cut rules remain.
+This specific authorization also covers15 deterministic video-style operators
+and6 original color recipes, not model effects, proprietary packs or a general
+unbounded stack. Current pixel/duration/native checks belong to this new
+generation, not the older3-type evidence.
+
+**Studio-specific authorization (2026-12-01):** the user requested and selected
+true cross-dissolve, wipe-left and slide-left with source handles and unchanged
+timeline length, including the two-video preview prerequisite. This supersedes
+the one-type scheduling limit **for this Studio slice only**, not the Classic
+editor or a general transition-pack roadmap. Numeric0.1..2s durations require
+adjacent1x clips and adequate head/tail handles; audio retains its cut. Current
+implementation/verification belongs to the
+[Studio transition package](../architecture.md#studio-source-handle-transitions-2026-12-01),
+not the older fixed-dissolve evidence below.
+
 The [combined reference](../architecture.md#combined-three-role-compositor-2026-11-04-bounded-m4-reference)
 now verifies the fixed source-handle transition together with independent PiP,
 four-audio and global layers under the explicitly approved3-role budget.
@@ -744,6 +766,12 @@ This does not qualify editable duration, retimed graphs or the full M4 profile.
 
 ## F18 - Adjustable original/licensed filters and user presets
 
+The user-authorized 2026-12-07 creative package adds six original color
+recipes, retaining existing IDs/resolved values and independent look strength.
+See [current catalogue and evidence](../roadmap-progress.md#creative-expansion-under-verification-2026-12-07).
+This does not implement local user-preset management or authorize copied
+branded looks.
+
 ### Baseline and phase
 - Matrix: Planned; no filter assets, processor or preset storage.
 - Post-M5 unscheduled; M3 basic adjustments do not imply a filter catalogue.
@@ -857,6 +885,13 @@ This does not qualify editable duration, retimed graphs or the full M4 profile.
 - Risks/open: supported LUT formats, SDR range convention and portable GPU precision.
 
 ## F21 - Original blur/glow/glitch/film/distortion/lighting effects and stacks
+
+The user-authorized 2026-12-07 creative package implements one versioned,
+bounded video-style pass per clip, shared by preview/export, with 15 styles
+and independent strength. Procedural styles use project time and a stable
+clip seed. Multi-panel styles repeat one source; focus blur is fixed-region.
+See [current catalogue and evidence](../roadmap-progress.md#creative-expansion-under-verification-2026-12-07).
+Arbitrary stacks, reordering, keyframes and learned effects are not included.
 
 ### Baseline and phase
 - Matrix: Planned; no effects engine, catalogue or presets.

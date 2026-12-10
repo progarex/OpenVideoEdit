@@ -2,7 +2,25 @@
 
 Planning baseline: 2026-10-29, application version `0.1.0`. Repository review found no published GitHub releases or open issues. Versions below are proposals, not published releases or delivery-date commitments. The feature review records the initial baseline; subsequent implementation is tracked in [roadmap completion](roadmap-progress.md).
 
+**Packaging change (2026-12-03):** the user-requested
+[Studio-only0.2.1/code4](google-play/studio-only-release.md) removes Classic
+components and foreground-service/notification permissions from the new
+signed package while retaining existing private data and grants. Historical
+Classic milestones and evidence below remain history, not shipped features
+or new Studio qualification. No full milestone/release gate is closed by
+removing those components.
+
 ## Product boundaries
+
+**Creative package authorized (2026-12-07):** the user specifically requested
+12 supported transition styles and a bounded 15-style deterministic video
+catalogue with six additional original color looks. This supersedes the older
+one-dissolve/unscheduled-filter baseline only for this package. Shared
+preview/export, explicit source-handle preparation and schema compatibility
+are required; native and signed-generation proof is tracked in
+[progress](roadmap-progress.md#creative-expansion-under-verification-2026-12-07).
+It is not authorization for AI, copied packs, arbitrary effect stacks or
+unqualified device/profile promises.
 
 Every phase is local-first, free, and **non-AI**. AI features are excluded, not reserved for a later phase. Do not add model downloads, inference SDKs, on-device or cloud AI processing, automatic speech captions, translation/dubbing, voice synthesis/cloning, subject recognition, or generative media. Offline inference is still AI and is not an exception.
 
@@ -178,6 +196,12 @@ features or permission for an automatic full-M4 scope.
 ## M4: layers and manual subtitles
 
 Feature focus: a bounded F02 workflow, one F08 transition, normal-alpha F22, manual F28, and F31/F33 subsets.
+
+The separately user-authorized
+[Studio transition slice](architecture.md#studio-source-handle-transitions-2026-12-01)
+extends only Studio to three original transition types with source handles
+and editable duration. It does not expand the Classic profile or close the
+full F08/M4, physical, N5 or release gates below.
 
 Current debug subsets include [manual caption exchange/operations](architecture.md#manual-cue-split-and-touching-merge-2026-11-04-bounded-f31)
 and [one production fixed cross-dissolve](architecture.md#production-fixed-cross-dissolve-2026-11-04-bounded-f08).

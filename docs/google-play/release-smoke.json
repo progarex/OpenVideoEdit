@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "source": "actual signed0.2.0/code3 UI export on isolated API36 emulator",
+  "fileSha256": "08a7cd65e4994d1bfbfb655dadd44c286788285977833632f1258985b860491d",
+  "settings": "1280x720 H.264/AAC at30fps",
+  "expectedDurationUs": 8000000,
+  "decodedVideoFrames": 240,
+  "videoDurationUs": 8000000,
+  "decodedMonoAudioSamplesAt48kHz": 384000,
+  "decodedAudioDurationUs": 8000000,
+  "movingFrameHashes": [
+    "d5341561133bfb66c07cac30d423d83b9fc2d069bac5499d4348894712274786",
+    "973fdb18ddbcbc7aeb0b51dfcd82463fd0f1d3b0b906438e129b548f1e29c8f5",
+    "9dbdf1108e7bfdae8f7c742ef969139b89102d8caad1143a96af2f1f8379b0ed",
+    "3847f255eff6adac7e5ca426c650fe023c4a2cfb6e1c4215554e87f365dba477",
+    "ac712ff881b4aee5f2df699c2bae6873a8967f56395ef5cba0d160a667473932",
+    "59c0e25cc02de1e0b88317d6d1216ccc5424535028318df8de165bffca6e3eef",
+    "fbdefc5ac5af422d3ec068741eb7a57c1f38d2e3406b58584a8343b9c403d722"
+  ],
+  "titleChecksFrames": [
+    60,
+    120,
+    180
+  ],
+  "notes": "Original procedural scene inputs and seeded valid draft; actual UI Start export and gallery completion. Not a complete import/manual-edit workflow, all transition types or physical-device qualification.",
+  "releaseApkSha256": "e642bb13fc390dcefd82efb55523d44f396ba7d88748ce04e782dfbcbc57fdb7"
+}

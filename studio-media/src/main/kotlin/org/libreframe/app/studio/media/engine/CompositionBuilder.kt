@@ -60,6 +60,12 @@ internal class CompositionBuilder(
 
     /** The composition, or null when the plan has nothing to play. */
     fun build(): Composition? {
+        val blocker = plan.issues.firstOrNull {
+            it.kind == IssueKind.INVALID_TRANSITION || plan.transitionWindows.isNotEmpty()
+        }
+        require(blocker == null) {
+            PlanMessages.exportBlocker(checkNotNull(blocker))
+        }
         if (plan.isEmpty) return null
         val sequences = ArrayList<EditedMediaItemSequence>()
         plan.videoLanes.mapTo(sequences) { videoSequence(it) }
@@ -77,7 +83,7 @@ internal class CompositionBuilder(
         for (item in lane.items) {
             when (item) {
                 is GapItem -> sequence.addGap(item.durationUs)
-                is ClipItem -> sequence.addItem(videoItem(item))
+                is ClipItem -> sequence.addItem(videoItem(item, lane))
             }
         }
         return sequence.build()
@@ -94,7 +100,7 @@ internal class CompositionBuilder(
         return sequence.build()
     }
 
-    private fun videoItem(item: ClipItem): EditedMediaItem {
+    private fun videoItem(item: ClipItem, lane: VideoLane): EditedMediaItem {
         val clip = item.clip
         val holder = live(clip.id)
         return baseItem(item)
@@ -102,7 +108,7 @@ internal class CompositionBuilder(
             .setEffects(
                 Effects(
                     if (item.keepAudio) ClipProcessing.audioProcessors(clip, holder, item.trackGain) else emptyList(),
-                    videoEffects(item, holder),
+                    videoEffects(item, holder, lane),
                 ),
             )
             .build()
@@ -135,7 +141,7 @@ internal class CompositionBuilder(
         return builder
     }
 
-    private fun videoEffects(item: ClipItem, holder: LiveParams): List<Effect> {
+    private fun videoEffects(item: ClipItem, holder: LiveParams, lane: VideoLane): List<Effect> {
         val clip = item.clip
         val media = checkNotNull(clip.media)
         val effects = ArrayList<Effect>()
@@ -152,12 +158,20 @@ internal class CompositionBuilder(
 
         // The preview always attaches the grade so a live effects override on an identity clip is visible at once.
         if (!isExport || !clip.effects.isIdentity) effects += ClipProcessing.colorGrade(clip, holder)
+        if (!isExport || (clip.effects.videoEffect.type != org.libreframe.app.studio.domain.model.VideoEffectType.NONE &&
+                clip.effects.videoEffect.intensity > 0f)) {
+            effects += ClipProcessing.videoStyle(clip, holder)
+        }
 
         effects += Presentation.createForWidthAndHeight(canvas.width, canvas.height, Presentation.LAYOUT_SCALE_TO_FIT)
 
-        if (!plan.placementViaCompositor && (!isExport || !Placement.from(clip.transform).isIdentity)) {
+        if (lane.transitionBase || (!plan.placementViaCompositor && (!isExport || !Placement.from(clip.transform).isIdentity))) {
             effects += PlacementTransformation(clip, holder, canvas)
             effects += OpacityMatrix(clip, holder)
+        }
+        if (lane.transitionBase) {
+            effects += TransitionEffect(clip.id, plan.transitionWindows, plan.videoLanes.indexOf(lane) ==
+                plan.videoLanes.indexOfFirst { it.transitionBase })
         }
         return effects
     }

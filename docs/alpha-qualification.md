@@ -2,6 +2,39 @@
 
 N5 is in progress. The deliverable is a **local engineering package**. This document and generated candidate metadata are evidence inventories, not a signed-alpha or public-release approval. Separate-context engineering review is complete; external distribution/legal/policy approval is not.
 
+**Studio-only0.2.1/code4 (2026-12-03):** Classic editing and its services are
+removed from the new package, along withFGS/notification permissions.
+Stored data and grants remain intact. Historical Classic/N5 evidence below
+is retained as history, not qualification of Studio or the new shrink-only
+release generation. See [current handoff](google-play/studio-only-release.md).
+Existing code3 artifacts/Play tracks retain their former declarations until
+actually replaced; no Console or rollout change is asserted here.
+
+**Signed Play handoff (2026-12-02):** the user explicitly requested release
+signing. A new external upload key now signs the separate0.2.0/code3 AAB and
+APK. Release build/lint, signatures/identity, bundle validation, static64-bit
+16KB checks and one actual signed-release UI/export/decode check pass; lint
+retains141warnings. See the [submission kit](google-play/README.md),
+[artifact verification](google-play/release-verification.json) and
+[key custody](google-play/signing-and-build.md). This supersedes “no signing
+key supplied” for that new handoff only, not the historical alpha packages
+below. Play upload, production approval, contact/privacy hosting/in-app policy,
+rights/audience/IARC/FGS evidence, physical16KB/runtime and broader
+qualification remain open. No old debug/N5 passes transfer to this release.
+
+The [Studio transition package](architecture.md#studio-source-handle-transitions-2026-12-01)
+is separate feature-first debug work with its own focused source-generation
+checks. It neither inherits the Classic editor's fixed-dissolve passes nor
+requalifies N5, physical devices, performance or release approval.
+
+The later [creative expansion](roadmap-progress.md#creative-expansion-under-verification-2026-12-07)
+has its own passing all-type rendering/UI checks, schema-4 migration backup
+and signed0.2.3/code6 handoff. The final signed combined-style export is
+independently decoded with source hashes unchanged. These are current-feature
+checks, not another broad N5 qualification; physical/performance/16KB-runtime
+and public approvals remain open. Earlier signed0.2.2 and three-transition
+results are historical, not transferred to this new catalogue.
+
 **Current local development is not N5 requalification.** Selected-segment
 picture and source-sound controls have their own focused debug generations:
 [picture evidence](architecture.md#selected-segment-picture-controls-2026-11-04-focused-debug-delivery)

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -41,11 +43,12 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -106,6 +109,7 @@ import org.libreframe.app.studio.presentation.home.HomeIntent
 import org.libreframe.app.studio.presentation.home.HomeText
 import org.libreframe.app.studio.presentation.home.HomeUiState
 import org.libreframe.app.studio.presentation.home.ProjectCardUi
+import org.libreframe.app.studio.ui.help.HelpDialog
 import org.libreframe.app.studio.ui.theme.CortoCoral
 import org.libreframe.app.studio.ui.theme.CortoInk
 import org.libreframe.app.studio.ui.theme.CortoInkHigh
@@ -124,6 +128,8 @@ object HomeTags {
     const val GRID = "home_grid"
     const val NEW_PROJECT = "home_new_project"
     const val RENAME_FIELD = "home_rename_field"
+    const val HELP = "home_help"
+    const val RATE = "home_rate"
     fun card(id: String) = "home_card_$id"
     fun menu(id: String) = "home_card_menu_$id"
 }
@@ -137,7 +143,6 @@ fun HomeScreen(
     state: HomeUiState,
     thumbnails: ThumbnailProvider,
     snackbarHostState: SnackbarHostState,
-    showClassicEditor: Boolean,
     onIntent: (HomeIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -165,7 +170,8 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(GRID_GAP),
                 verticalArrangement = Arrangement.spacedBy(GRID_GAP),
             ) {
-                fullWidth("header") { HomeHeader(showClassicEditor, onIntent) }
+                fullWidth("header") { HomeHeader() }
+                fullWidth("support") { SupportActions(state.busy, onIntent) }
                 fullWidth("new") {
                     NewProjectCard(enabled = !state.busy, onClick = { onIntent(HomeIntent.NewProject) })
                 }
@@ -203,7 +209,32 @@ fun HomeScreen(
     when (val dialog = state.dialog) {
         is HomeDialog.Rename -> RenameDialog(dialog, state.busy, onIntent)
         is HomeDialog.ConfirmDelete -> DeleteDialog(dialog, state.busy, onIntent)
+        HomeDialog.Help -> HelpDialog(onDismiss = { onIntent(HomeIntent.DismissDialog) })
         null -> Unit
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SupportActions(busy: Boolean, onIntent: (HomeIntent) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(
+            onClick = { onIntent(HomeIntent.OpenHelp) },
+            enabled = !busy,
+            modifier = Modifier.minTouchTarget().testTag(HomeTags.HELP),
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Help")
+        }
+        TextButton(
+            onClick = { onIntent(HomeIntent.RateApp) },
+            modifier = Modifier.minTouchTarget().testTag(HomeTags.RATE),
+        ) {
+            Icon(Icons.Rounded.StarOutline, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Rate us")
+        }
     }
 }
 
@@ -211,7 +242,7 @@ private fun LazyGridScope.fullWidth(key: String, content: @Composable LazyGridIt
     item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
 
 @Composable
-private fun HomeHeader(showClassicEditor: Boolean, onIntent: (HomeIntent) -> Unit) {
+private fun HomeHeader() {
     Row(
         Modifier
             .fillMaxWidth()
@@ -239,20 +270,6 @@ private fun HomeHeader(showClassicEditor: Boolean, onIntent: (HomeIntent) -> Uni
             }
         }
         Spacer(Modifier.weight(1f))
-        if (showClassicEditor) {
-            var open by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { open = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "More options")
-                }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    MenuItem("Classic editor", Icons.Rounded.History) {
-                        open = false
-                        onIntent(HomeIntent.OpenClassicEditor)
-                    }
-                }
-            }
-        }
     }
 }
 

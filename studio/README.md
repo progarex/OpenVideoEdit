@@ -2,15 +2,23 @@
 
 Corto Studio is a single-screen, CapCut-style multi-track editor written in Kotlin with Jetpack Compose (Material 3) and
 AndroidX Media3, in the dark Corto theme. Studio is the app's main entry: the launcher opens the **Studio projects home**,
-which lists every Studio project and opens it in the editor. The original Views editor in `:app` is unchanged and stays
-reachable as **Classic editor** from the home's overflow menu (its **Open Corto Studio** button returns to the home).
+which lists every Studio project and opens it in the editor. From **0.2.1/code4**, Studio is the only editor:
+Classic navigation, Activity, foreground services and their permissions are removed. Historical Classic implementation
+sources remain in the repository, but the release shrinker verifies that its Activity and both services are discarded.
+Existing private data and source grants are not deleted or migrated; Classic drafts do not become Studio projects.
+Keep the app open while exporting: Studio does not provide Classic's durable background exports.
+
+Studio schema upgrades preserve a byte-verified copy of an older draft in
+that project's `migrations/` folder before its first current-schema write.
+If the backup cannot be created, the save fails visibly and the old draft
+is not replaced. This is recovery metadata, not a second editable project.
 
 Status: an engineering preview, verified on one API 36 emulator (see [Verification](#verification-actual-versus-deferred)).
 It is not a release candidate, and the limits below are real, not hidden.
 
 ## Setup
 
-Toolchain (same as the [root README](../README.md#build)): JDK 17, Android SDK Platform 36, Build Tools 36.0.0 and the
+Toolchain (same as the [root README](../README.md#build)): JDK 17, Android SDK Platforms 36/37, Build Tools 36.0.0 and the
 included Gradle wrapper (AGP 9.0.1). On Linux/macOS use `./gradlew`.
 
 ```powershell
@@ -35,6 +43,21 @@ account, network permission or analytics. `RECORD_AUDIO` is declared only for *R
 [Decisions](#decisions-and-assumptions).
 
 ### Projects home
+
+**Help** and **Rate us** are labeled, 48 dp actions below the home header.
+Help opens a full-screen native reader with searchable **Guides** and
+**Common questions**. Tap an article to expand its steps/answer; Close or
+Android Back returns to the same project list. Search matches every entered
+word in article titles and text within the chosen category. Help is bundled
+offline and never edits projects or opens an external page.
+
+Rate us opens this app's Google Play listing in the Play Store, falling back
+to an HTTPS listing in a browser if the Store is unavailable. If neither can
+open, a snackbar explains the failure. There are no automatic prompts,
+star-rating gates, rewards or review SDKs. A listing may not be visible until
+the app is available to that user's Play account/region; connectivity,
+sign-in and review eligibility are controlled by Play or the browser.
+This external user-initiated action adds no Internet permission to Corto.
 
 `StudioHomeActivity` (the launcher activity, with the Corto splash) shows `HomeScreen`: the Corto wordmark, a gradient
 **New project** card, then an adaptive grid of project cards (two columns on a phone in portrait, more on wider screens).
@@ -79,6 +102,7 @@ All times are microseconds. Everything the user edits lives in an immutable `Pro
 | `ClipEffects` | nine `ColorAdjustments` (brightness, contrast, saturation, temperature, tint, highlights, shadows, sharpness, vignette) plus a preset `filter` with an intensity. |
 | `TextContent` | text, font, size, colour, bold/italic, alignment, stroke, shadow, background, in/out animation (none, fade, slide, pop). |
 | `GraphicContent` | a sticker or picture: `kind` (`STICKER`, `PICTURE`), either a built-in Corto `stickerId` or an imported image `uri`, its pixel size, and in/out animation (the same four as text). |
+| `Transition` | stable `id`, adjacent main-track `leftClipId` / `rightClipId`, `type` (cross-dissolve, wipe left, slide left), and integer-microsecond `durationUs`. Stored separately in `Project.transitions`; source trim ranges remain unchanged. |
 
 Limits (`StudioLimits`): project duration **60:00**, minimum clip 100 ms, speed 0.25x to 4x, volume up to 2x, up to 6
 overlay tracks, 4 sticker tracks, 4 text tracks and 6 audio tracks, undo depth 200. Sticker tracks draw above every
@@ -158,6 +182,7 @@ right column.
 | Add Media | Add videos (Photo Picker, up to 20 at once), At playhead |
 | Split | Split, Split all |
 | Trim | Start here, End here, Reset trim, Duplicate, Delete |
+| Transitions | Between clips |
 | Overlay | Add overlay, Opacity, Blend, Fit, Fill |
 | Text | Add text, Edit, Animation |
 | Stickers | Corto (built-in sticker grid), Import (PNG, WebP or any image file), Picture (Photo Picker), Opacity, Animation |
@@ -189,11 +214,90 @@ instrumented tests). TalkBack itself has not been exercised on a device.
 | Colour, speed | Nine adjustments, 10 presets plus Original with intensity, speed 0.25x to 4x, rotate, flip, crop, aspect ratio. | `ClipPanelHelpersTest`, `EffectsInstrumentedTest` |
 | Action bar | Expand/collapse, disabled state. | `BuildActionBarTest`, `ActionBarInstrumentedTest` |
 
+### Transitions between videos
+
+Tap the **+** at a join on the main video lane, or select a main clip and open
+**Transitions > Between clips**. The panel offers12 original styles: **Cross-dissolve**, **Wipe left**,
+**Slide left**, **Fade through black**, **Fade through white**, **Zoom in**,
+**Spin**, **Blur dissolve**, **Circle reveal**, **Pixel dissolve**,
+**Diagonal wipe** and **Venetian blinds**. The fixed **Apply & preview**
+action commits the chosen style and numeric duration, seeks just before the
+join and plays it. **Preview applied** replays the saved style; the Applied
+summary distinguishes it from a pending chip selection. **Close** never
+applies pending settings. Applied joins use an animation marker. Markers
+have 48 dp targets; crowded joins can always be reached through Previous/Next.
+Selecting a clip hides join targets so its trim gestures retain priority;
+opening the Transitions tool shows them again.
+
+The transition renderer requires **API 28 or newer**; the packaged app
+already requires **API 29**, unchanged by this feature. When Studio is
+embedded on API26/27, its panel explains the limit and disables Apply; stored
+transitions are retained and can still be removed to recover ordinary preview.
+
+Transitions last **0.1 to 2 seconds**, subject to the exact maximum shown for
+the join. They are centered on the cut, use extra trimmed source frames, and
+**do not shorten the timeline or move titles, stickers, music or other clips**.
+Both neighbours must play at 1x. Leave extra footage after the left trim-out
+and before the right trim-in; a whole, untrimmed source normally has no such
+handles. Short clips also limit the maximum so neighbouring transitions
+cannot overlap. Invalid durations remain visible, rather than being silently
+clamped; **Use maximum duration** is an explicit choice.
+
+**Audio keeps its existing cut at the join**, with the original clip volume,
+mute and audio fades. Handle footage supplies picture only, not extra audio.
+Apply, update and Remove are undoable and use the existing autosave flow.
+An edit that would invalidate an existing join is refused; remove that
+transition first, make the edit, then add a new transition. Original media
+is never modified. Draft schema **3** adds transitions; schemas 1/2 still
+open, and older app builds preserve and refuse schema-3 drafts.
+
+When source handles are missing, **Trim handles...** offers a confirmation
+before trimming only the missing tail/head footage and inserting the
+transition as one undoable edit. That preparation can shorten the main video
+and move its downstream clips; the confirmation shows the before/after length.
+Text, graphic and music times stay on their existing project clock. This is
+never an automatic trim or duration correction. Afterwards the transition
+itself preserves the newly accepted timeline.
+
+### Video styles and additional color looks
+
+In **Effects > Filters**, choose a color look and a separate **Video effect**.
+The15 styles include2x2 grid, triptych, blur, blur focus, tilt shift, glow,
+pixelation, RGB split, glitch, film grain, VHS, sepia, duotone, kaleidoscope
+and mirror. Grid/triptych repeat the selected clip, not independent cameras;
+focus blur uses a fixed central region, not AI subject tracking. Manual
+overlays remain the way to assemble different video sources.
+
+Strength is independently adjustable for the look and style.0% is neutral;
+selecting a different look/style starts at100% so a previous zero-strength
+choice does not make it silently invisible. Effects > Remove clears both
+the look and style while keeping manual Color adjustments. Six original
+color recipes are appended without altering existing recipe IDs/values.
+One style per clip plus the existing grade/look keeps processing bounded.
+Procedural effects use project time and a stable clip seed, not wall time.
+
+Studio draft schema4 adds typed/versioned styles (schema1/2/3 load with no
+style; older apps preserve/refuse4). Commands, save/reopen and shared
+preview/export validate the style version and strength; unsupported nodes
+are not silently bypassed.
+
+This is a bounded Studio slice, not a proprietary transition-pack catalogue or a change
+to the Classic editor's separate fixed-dissolve workflow. See
+[current transition evidence](../docs/architecture.md#studio-source-handle-transitions-2026-12-01).
+The implementation requires Media3 **1.12.0-rc01** for the supported seekable
+multi-input frame-processor path. This is a release-candidate dependency for
+internal debug development, not release qualification. All Media3 declarations
+are synchronized; no-transition preview keeps its existing path.
+
 ## Preview and export
 
 **Preview.** `StudioPreviewEngine` feeds the project to one `CompositionPlayer` and shows it in a `SurfaceView` whose buffer
 is fixed per aspect ratio (720 px on the short side). Slider and gesture drags update the picture live; discrete edits
 rebuild the composition (about 1.9 s on the software-decoder emulator).
+Projects containing transitions use the supported RC frame processor for
+seekable simultaneous video inputs; both moving source frames are rendered,
+not captured stills. The no-transition preview path and its existing
+overlay-video notice remain unchanged.
 
 **Export.** `StudioExportEngine` builds a real multi-layer Transformer `Composition` with the same `CompositionBuilder`:
 the main track, every overlay with its transform, opacity and colour pass, every sticker and picture, all titles, and a
@@ -209,7 +313,7 @@ bounded (about 64 KB) redacted JSON-lines file under `filesDir`. Nothing leaves 
 
 | Topic | What the platform gives | What Studio does |
 |---|---|---|
-| Multi-layer preview | In Media3 1.11.1 `CompositionPlayer`'s multi-input video graph delivered no frame after a seek in our spike (API 36). | The preview draws **one** video layer (the main track, else the top visible one) plus titles and the audio mix. Overlay video layers appear in the export only; a notice in the preview says so. |
+| Multi-layer preview | The old multi-input graph does not support seeking. Transition projects use Media3 1.12's supported frame processor on API28+. | No-transition preview still draws **one** video layer plus titles/graphics and audio, with an export-only overlay notice. Transition projects draw simultaneous source pictures and video overlays; their shared preview/export path has separate focused evidence. |
 | Blend modes | The Media3 compositor does normal alpha-over only. | Screen and Multiply exist in the model, but the Blend panel shows them disabled with the reason. If a draft carries one anyway, the preview shows normal blending with a notice and export is refused with the reason. |
 | Preview surface | With `CompositionPlayer`, a `SurfaceView` that is resized while its surface stays alive keeps receiving old-size buffers (black or cropped picture). | Fixed buffer size per aspect ratio. |
 | Player errors | A `CompositionPlayer` that reported an error never recovers. | Fatal errors are detected and the engine is replaced, up to 3 times per 30 s, then on the next edit. |

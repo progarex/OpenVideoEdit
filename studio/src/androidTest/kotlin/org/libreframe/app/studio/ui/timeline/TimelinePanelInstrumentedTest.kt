@@ -119,6 +119,13 @@ class TimelinePanelInstrumentedTest {
     }
 
     @Test
+    fun tappingAJoinOpensItsTransitionWithoutCommittingAnEdit() {
+        show()
+        rule.onNodeWithTag("timeline.transition.m1").performClick()
+        assertEquals(listOf<EditorIntent>(EditorIntent.OpenTransition("m1")), intents.toList())
+    }
+
+    @Test
     fun tappingTheRulerSeeksToThePressedTime() {
         show()
         rule.onNodeWithTag("timeline.ruler").performTouchInput { click(Offset(centerX + DP_PER_SECOND * screenDensity, centerY)) }

@@ -51,10 +51,6 @@ internal class VisualSourceExtractors(
         base.setSubtitleParserFactory(factory)
         return this
     }
-    override fun experimentalSetCodecsToParseWithinGopSampleDependencies(codecs: Int): ExtractorsFactory {
-        base.experimentalSetCodecsToParseWithinGopSampleDependencies(codecs)
-        return this
-    }
     override fun setParseHagcMetadata(enabled: Boolean): ExtractorsFactory {
         base.setParseHagcMetadata(enabled)
         return this

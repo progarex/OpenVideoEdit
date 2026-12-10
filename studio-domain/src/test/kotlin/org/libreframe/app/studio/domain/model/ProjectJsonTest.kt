@@ -159,6 +159,28 @@ class ProjectJsonTest {
         assertTrue(loaded.tracks.flatMap { it.clips }.all { it.graphic == null && !it.isGraphic })
         assertEquals(listOf(TrackType.VIDEO, TrackType.TEXT), loaded.tracks.map { it.type })
         assertEquals("Hi", loaded.clip("x")!!.text!!.text)
+        assertTrue(loaded.transitions.isEmpty())
+    }
+
+    @Test
+    fun sourceHandleTransitionsRoundTripWithTheirTypeAndExactMicroseconds() {
+        val original = project(
+            listOf(vclip("a", 0L, 2 * SEC, srcInUs = SEC), vclip("b", 2 * SEC, 2 * SEC, srcInUs = SEC)),
+        )
+        for (type in TransitionType.entries) {
+            val p = original.copy(transitions = listOf(Transition("seam", "a", "b", type, 400_001L)))
+            val encoded = encode(p)
+            assertTrue(encoded.contains("\"type\":\"${type.name}\""))
+            assertEquals(p, decode(encoded))
+        }
+    }
+
+    @Test
+    fun aVersionTwoDocumentWithoutTransitionsDefaultsToAnEmptyList() {
+        val p = richProject().copy(schemaVersion = 2)
+        val encoded = json.parseToJsonElement(encode(p)) as JsonObject
+        val oldJson = JsonObject(encoded.filterKeys { it != "transitions" })
+        assertEquals(p, decode(oldJson.toString()))
     }
 
     @Test

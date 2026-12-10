@@ -226,6 +226,7 @@ class EditorHelpersTest {
             EditorPanel.STICKER_LIBRARY to PrimaryTool.STICKER,
             EditorPanel.GRAPHIC_OPACITY to PrimaryTool.STICKER,
             EditorPanel.GRAPHIC_ANIMATION to PrimaryTool.STICKER,
+            EditorPanel.TRANSITION to PrimaryTool.TRANSITIONS,
         )
         assertEquals("a new panel needs an owner here", EditorPanel.entries.toSet(), owners.keys)
         owners.forEach { (panel, tool) -> assertEquals(panel.toString(), tool, PanelRules.owner(panel)) }

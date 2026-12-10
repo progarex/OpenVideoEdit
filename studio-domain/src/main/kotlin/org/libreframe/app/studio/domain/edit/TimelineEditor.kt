@@ -2,6 +2,7 @@ package org.libreframe.app.studio.domain.edit
 
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.StudioLimits
+import org.libreframe.app.studio.domain.model.TransitionRules
 
 /**
  * Owns the current [Project] and its undo/redo history. Synchronous and single-threaded: call it from one
@@ -35,6 +36,9 @@ class TimelineEditor(
         val outcome = command.apply(before)
         if (outcome !is EditOutcome.Applied) return outcome
         val after = outcome.project
+        TransitionRules.validate(after)?.let {
+            return invalid("$it Remove the transition first, then try this edit.")
+        }
         if (after == before) return outcome
 
         val newTotal = after.totalDurationUs

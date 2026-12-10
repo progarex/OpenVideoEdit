@@ -30,9 +30,66 @@ The summaries below are original analysis, not copied layouts or assets. Links w
 | **S10 — [LumaTouch: Speed Ramping & Enhanced Keyframing](https://luma-touch.com/speed-and-enhanced-keyframing/)** | Official **marketing/entitlement** page explicitly advertises a one-time in-app purchase and Creator Pass inclusion, with additional tracks. Retrieved text does not establish Android feature parity or a specific speed-ramp gesture. | Keep powerful controls discoverable without a store detour in Corto. Reject paid unlocks/subscriptions, copied preset assets, implied track-count guarantees and claims that this page documents a complete Android workflow. |
 | **S11 — [Blackmagic Design: DaVinci Resolve training](https://www.blackmagicdesign.com/products/davinciresolve/training)** | Official **desktop Resolve** training index describes an Editor's Guide covering editing, mixes and delivery, alongside automatic transcription. This review checked the index, **not** the downloadable manuals or exercise assets; it is curriculum context rather than interaction proof. | Teach an end-to-end edit → mix → delivery workflow in small local steps. Reject desktop workspace density, automatic transcription, and reusing training media without separate rights review. |
 
-**Research limits:** S8/S11 are supporting platform/curriculum references; S10 is deliberately retained as a paywall warning, not workflow proof. S1–S7/S9 supply the concrete interaction evidence across timeline/layers, animation, audio, captions, color and safety. No competitive superiority, universal availability, benchmark or accessibility claim is made. Two guessed legacy URLs returned 404 (Adobe's old `setting-auto-save-preferences` URL and KineMaster `/features/export`); neither is a citation or evidence. VN, CapCut and Canva were not required to fill a brand checklist; no unverified comparison is added.
+**Research limits:** S8/S11 are supporting platform/curriculum references; S10 is deliberately retained as a paywall warning, not workflow proof. S1–S7/S9 supply the concrete interaction evidence across timeline/layers, animation, audio, captions, color and safety. No competitive superiority, universal availability, benchmark or accessibility claim is made. Two guessed legacy URLs returned 404 (Adobe's old `setting-auto-save-preferences` URL and KineMaster `/features/export`); neither is a citation or evidence. No unverified competitor comparison is added.
+
+### Studio transition research (2026-12-01)
+
+- [CapCut's documented desktop transition workflow](https://www.capcut.com/features/how-to-add-transitions-to-a-video-capcut-workflow)
+  places effects at adjacent joins, edits their duration, and reviews the join
+  with sound and in exported output. It names dissolves, wipes and motion
+  transitions. This is documentation research, not a competitor-device test
+  or a claim about Android availability, pricing or performance.
+- [Media3 multi-asset editing](https://developer.android.com/media/media3/transformer/multi-asset)
+  uses a shared `Composition` for `CompositionPlayer` and Transformer. Studio
+  must verify its actual two-video paused-seek path, rather than treating API
+  support as evidence that transitions preview correctly.
+- In [androidx/media#3541](https://github.com/androidx/media/issues/3541), the
+  maintainer explicitly states that `MultipleInputVideoGraph` does not support
+  seeking and directs clients to the newer frame-processor pipeline. A
+  closed upstream issue therefore does not mean Studio's old graph is fixed.
+- The [official Media3 release notes](https://developer.android.com/jetpack/androidx/releases/media3)
+  list1.11.1 as stable and1.12.0-rc01 (2026-11-25) as the current release
+  candidate; the latter's Transformer artifact was verified in Google's Maven
+  repository. Choosing that supported pipeline for this debug slice is not
+  a stable-library or production-readiness claim.
+- The user explicitly selected real cross-dissolve, wipe-left and slide-left
+  with source handles and unchanged timeline length. The Studio controls
+  expose the join, type, numeric duration, exact supported maximum and removal.
+  An overlong duration stays invalid until the user edits it or explicitly
+  chooses the maximum. No competitor assets, transition packs or UI artwork
+  are imported. Audio retains the existing cut; automatic audio crossfades
+  and general transition-pack support are not part of this slice.
 
 ## 3. Fixed visual system
+
+### Creative catalogue research (2026-12-07)
+
+The user's explicit Studio request adds12 transition styles and15 deterministic
+video effects plus6 original color recipes. Public documentation, not a
+competitor-device benchmark or popularity ranking, guided the selection:
+
+- [Adobe transition overview](https://www.adobe.com/creativecloud/video/post-production/transitions.html)
+  identifies cuts as the common baseline and describes dissolves, fades,
+  wipes and special-effects zoom/distortion/spin families.
+- [CapCut transition tools](https://www.capcut.com/tools/video-transition)
+  documents fade, slide, zoom/spin, blur categories and explicit Apply then
+  preview/export. No layouts, assets, transition templates or AI recipes are
+  copied; Corto's versions are original bounded shader operators.
+- [CapCut effects/filter tools](https://www.capcut.com/tools/video-effect-and-filter)
+  distinguishes color/mood filters from motion/texture effects and explains
+  strength adjustment for social-video workflows.
+- [CapCut effect categories](https://www.capcut.com/template/effects)
+  lists glitch, retro, neon/light and film-grain concepts. Its template/AI/
+  entitlement claims do not authorize Corto dependencies or copied packs.
+- [Split-screen composition reference](https://www.capcut.com/create/split-screen-effects-multi-frame-videos)
+  distinguishes grids, side-by-side and split-focus from PiP. Corto's
+  per-clip grid/triptych styles repeat one source; different-source assembly
+  remains the existing manual overlay workflow, not a new multi-decoder promise.
+
+These are commonly documented families suited to short-form editing, not
+a verified top10/top15 Instagram/TikTok usage chart. No platform integration,
+learned blur/person tracking, proprietary branded look or universal hardware
+claim is introduced. Source-handle timing/audio policy remains unchanged.
 
 ### Palette and semantic roles
 

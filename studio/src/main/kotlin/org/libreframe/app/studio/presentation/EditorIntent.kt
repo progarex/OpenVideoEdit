@@ -5,6 +5,7 @@ import org.libreframe.app.studio.domain.edit.TrimEdge
 import org.libreframe.app.studio.domain.model.ExportSettings
 import org.libreframe.app.studio.domain.model.LiveClipParams
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.domain.model.TransitionType
 
 /** STICKER_FILE: any image file (transparent PNG/WebP stickers); PICTURE: the photo picker, images only. */
 enum class PickerKind { VIDEOS_APPEND, VIDEOS_AT_PLAYHEAD, OVERLAY_VIDEO, AUDIO_FILE, STICKER_FILE, PICTURE }
@@ -35,6 +36,10 @@ sealed interface EditorIntent {
     data class ToggleTool(val tool: PrimaryTool) : EditorIntent
     data class RunSubAction(val action: SubAction) : EditorIntent
     data object ClosePanel : EditorIntent
+    data class OpenTransition(val leftClipId: String) : EditorIntent
+    data class ApplyTransition(val leftClipId: String, val type: TransitionType, val durationUs: Long) : EditorIntent
+    data class PreviewTransition(val leftClipId: String) : EditorIntent
+    data class PrepareTransition(val leftClipId: String, val type: TransitionType, val durationUs: Long) : EditorIntent
 
     /** Executes a domain command; a rejection becomes a snackbar (+ haptic when the 60:00 cap is hit). */
     data class Edit(val command: EditCommand) : EditorIntent

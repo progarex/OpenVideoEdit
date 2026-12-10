@@ -14,6 +14,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.DefaultGlFrameProcessor
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.ExportException
@@ -150,6 +151,9 @@ internal class StudioExportEngine(
         private fun prepare(): Prepared {
             val canvas = Canvas.forProject(project, settings.resolution.shortSide)
             val plan = LayerPlanner.plan(project, canvas, RenderPurpose.EXPORT)
+            if (plan.transitionWindows.isNotEmpty() && Build.VERSION.SDK_INT < 28) {
+                throw Rejected(ExportError(ExportErrorKeys.UNSUPPORTED, "Transitions require Android 9 (API 28) or later."))
+            }
             plan.issues.firstOrNull()?.let { issue ->
                 val key = if (issue.kind == IssueKind.MISSING_MEDIA) ExportErrorKeys.IO else ExportErrorKeys.UNSUPPORTED
                 throw Rejected(ExportError(key, PlanMessages.exportBlocker(issue), "plan issue ${issue.kind}"))
@@ -249,6 +253,12 @@ internal class StudioExportEngine(
                 target = targetFile
 
                 val running = Transformer.Builder(appContext)
+                    .apply {
+                        if (prepared.plan.transitionWindows.isNotEmpty() && Build.VERSION.SDK_INT >= 28) {
+                            setFrameProcessorFactory(DefaultGlFrameProcessor.Factory.Builder(appContext).build())
+                            setMuxerFactory(CompositionEndMuxer.Factory(prepared.plan.durationUs))
+                        }
+                    }
                     .setVideoMimeType(settings.codec.mimeType)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setEncoderFactory(DefaultEncoderFactory.Builder(appContext).setEnableFallback(false).build())

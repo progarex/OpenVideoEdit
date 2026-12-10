@@ -88,6 +88,13 @@ private class ActionRules(private val state: EditorUiState, private val playhead
         SubAction.TRIM_END_TO_PLAYHEAD -> onClip(action) { c, _ -> trimState(action, c, keepsTail = false) }
         SubAction.TRIM_RESET -> onClip(action) { c, _ -> if (c.isTrimmed()) on(action) else off(action, ActionReasons.NOT_TRIMMED) }
         SubAction.DUPLICATE, SubAction.DELETE -> onClip(action) { _, _ -> on(action) }
+        SubAction.TRANSITION_EDIT -> onClip(action) { c, t ->
+            when {
+                !t.isMain -> off(action, "Select a clip on the main video track")
+                transitionSeamFor(project, c.id) == null -> off(action, "Add a second video to create a transition")
+                else -> on(action)
+            }
+        }
 
         SubAction.OVERLAY_ADD -> overlayAdd(action)
         SubAction.OVERLAY_OPACITY, SubAction.OVERLAY_BLEND, SubAction.OVERLAY_FIT, SubAction.OVERLAY_FILL ->
@@ -240,7 +247,8 @@ private class ActionRules(private val state: EditorUiState, private val playhead
 
     private fun Clip.hasFilter(): Boolean {
         val id = effects.filter.presetId
-        return id != null && id != FilterPresets.NONE.id
+        return (id != null && id != FilterPresets.NONE.id) ||
+            effects.videoEffect.type != org.libreframe.app.studio.domain.model.VideoEffectType.NONE
     }
 
     /** Adjust > Reset covers colour adjustments and geometry; opacity, filter and speed have their own tools. */

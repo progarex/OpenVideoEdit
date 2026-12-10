@@ -42,6 +42,7 @@ class StudioDependencies(
     val autosaveDebounceMs: Long = DEFAULT_AUTOSAVE_DEBOUNCE_MS,
     /** Reads the size of a picked sticker/picture without decoding it; the default refuses every file. */
     val graphicProbe: GraphicProbe = GraphicProbe { GraphicProbeResult.Failed("") },
+    val transitionPreviewUnavailableReason: String? = null,
 ) {
     /** The same services bound to another project's draft (each editor session edits exactly one library project). */
     fun withProjectStore(store: ProjectStore): StudioDependencies = StudioDependencies(
@@ -61,6 +62,7 @@ class StudioDependencies(
         awaitFrame = awaitFrame,
         autosaveDebounceMs = autosaveDebounceMs,
         graphicProbe = graphicProbe,
+        transitionPreviewUnavailableReason = transitionPreviewUnavailableReason,
     )
 
     companion object {

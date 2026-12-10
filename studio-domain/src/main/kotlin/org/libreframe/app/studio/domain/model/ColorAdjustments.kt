@@ -80,6 +80,12 @@ object FilterPresets {
         FilterPreset("cine", "Cine", ColorAdjustments(contrast = 0.2f, saturation = -0.1f, temperature = -0.1f, tint = -0.05f, highlights = -0.05f, shadows = -0.1f, vignette = 0.2f)),
         FilterPreset("pop", "Pop", ColorAdjustments(brightness = 0.05f, contrast = 0.2f, saturation = 0.5f, sharpness = 0.2f)),
         FilterPreset("dusk", "Dusk", ColorAdjustments(brightness = -0.08f, contrast = 0.1f, saturation = 0.1f, temperature = 0.25f, tint = 0.2f, vignette = 0.25f)),
+        FilterPreset("peach", "Peach haze", ColorAdjustments(brightness = 0.05f, contrast = -0.08f, saturation = -0.12f, temperature = 0.22f, tint = 0.12f, highlights = -0.08f, shadows = 0.12f)),
+        FilterPreset("copper", "Copper light", ColorAdjustments(brightness = -0.02f, contrast = 0.18f, saturation = -0.08f, temperature = 0.42f, tint = 0.04f, highlights = -0.12f, shadows = -0.08f)),
+        FilterPreset("silver", "Silver paper", ColorAdjustments(brightness = 0.03f, contrast = 0.14f, saturation = -1f, temperature = -0.08f, highlights = -0.15f, shadows = 0.10f, sharpness = 0.08f)),
+        FilterPreset("teal_amber", "Teal amber", ColorAdjustments(contrast = 0.16f, saturation = 0.14f, temperature = -0.18f, tint = -0.22f, highlights = 0.12f, shadows = -0.14f)),
+        FilterPreset("pastel", "Pastel wash", ColorAdjustments(brightness = 0.08f, contrast = -0.24f, saturation = -0.28f, temperature = 0.06f, tint = 0.06f, highlights = -0.18f, shadows = 0.22f)),
+        FilterPreset("deep_blue", "Blue hour", ColorAdjustments(brightness = -0.06f, contrast = 0.22f, saturation = 0.10f, temperature = -0.48f, tint = 0.08f, highlights = -0.06f, shadows = -0.18f, vignette = 0.18f)),
     )
 
     fun byId(id: String?): FilterPreset? = ALL.firstOrNull { it.id == id }
@@ -96,6 +102,7 @@ data class FilterSelection(
 data class ClipEffects(
     val adjustments: ColorAdjustments = ColorAdjustments.NONE,
     val filter: FilterSelection = FilterSelection(),
+    val videoEffect: VideoEffectSelection = VideoEffectSelection(),
 ) {
     /** Single parameter set the renderer applies: manual adjustments plus the preset scaled by intensity. */
     fun resolved(): ColorAdjustments {
@@ -103,5 +110,5 @@ data class ClipEffects(
         return adjustments + preset.adjustments.scaled(filter.intensity.coerceIn(0f, 1f))
     }
 
-    val isIdentity: Boolean get() = resolved().isIdentity
+    val isIdentity: Boolean get() = resolved().isIdentity && !videoEffect.isActive
 }

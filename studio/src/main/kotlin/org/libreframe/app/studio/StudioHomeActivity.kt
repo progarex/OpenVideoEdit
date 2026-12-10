@@ -2,9 +2,6 @@ package org.libreframe.app.studio
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -20,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -40,8 +38,7 @@ private const val OPEN_DEBOUNCE_MS = 800L
 
 /**
  * The Corto Studio projects home and the app's entry point (the app module declares it as the launcher). Each project
- * opens in its own [StudioActivity]. The host app can name its older editor in the
- * [META_CLASSIC_EDITOR] meta-data of this activity; it is then offered as "Classic editor" in the menu.
+ * opens in its own [StudioActivity].
  */
 class StudioHomeActivity : ComponentActivity() {
     private val container by lazy { StudioContainer.get(applicationContext) }
@@ -56,15 +53,12 @@ class StudioHomeActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val classicEditor = classicEditorClassName()
         setContent {
             CortoStudioTheme {
                 StudioHomeHost(
                     viewModel = viewModel,
                     thumbnails = container.thumbnails,
-                    showClassicEditor = classicEditor != null,
                     onOpenEditor = ::openEditor,
-                    onOpenClassicEditor = { classicEditor != null && launch(Intent().setClassName(packageName, classicEditor)) },
                 )
             }
         }
@@ -87,25 +81,6 @@ class StudioHomeActivity : ComponentActivity() {
         false
     }
 
-    private fun classicEditorClassName(): String? = try {
-        val info: ActivityInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getActivityInfo(
-                componentName,
-                PackageManager.ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getActivityInfo(componentName, PackageManager.GET_META_DATA)
-        }
-        info.metaData?.getString(META_CLASSIC_EDITOR)?.takeIf { it.isNotBlank() }
-    } catch (e: PackageManager.NameNotFoundException) {
-        null
-    }
-
-    companion object {
-        /** Activity meta-data naming the host app's classic editor Activity class (same package). */
-        const val META_CLASSIC_EDITOR = "org.libreframe.app.studio.CLASSIC_EDITOR"
-    }
 }
 
 /** Android side of the home: snackbars, refresh on return and navigation effects. The screen stays stateless. */
@@ -113,9 +88,7 @@ class StudioHomeActivity : ComponentActivity() {
 internal fun StudioHomeHost(
     viewModel: HomeViewModel,
     thumbnails: ThumbnailProvider,
-    showClassicEditor: Boolean,
     onOpenEditor: (projectId: String, isNew: Boolean) -> Unit,
-    onOpenClassicEditor: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -123,7 +96,7 @@ internal fun StudioHomeHost(
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOpenEditor by rememberUpdatedState(onOpenEditor)
-    val latestOpenClassic by rememberUpdatedState(onOpenClassicEditor)
+    val context = LocalContext.current
     val onIntent: (HomeIntent) -> Unit = remember(viewModel) { { intent -> viewModel.onIntent(intent) } }
 
     fun showMessage(text: String) {
@@ -142,8 +115,9 @@ internal fun StudioHomeHost(
                 when (effect) {
                     is HomeEffect.OpenEditor -> latestOpenEditor(effect.projectId, effect.isNew)
                     is HomeEffect.Message -> showMessage(effect.text)
-                    HomeEffect.OpenClassicEditor ->
-                        if (!latestOpenClassic()) showMessage("The classic editor isn't available in this build.")
+                    HomeEffect.RateApp -> if (!RateApp.open(context.packageName, context::startActivity)) {
+                        showMessage("Google Play couldn't be opened. Install the Play Store or a browser, then try again.")
+                    }
                 }
             }
         }
@@ -156,7 +130,6 @@ internal fun StudioHomeHost(
         state = state,
         thumbnails = thumbnails,
         snackbarHostState = snackbarHostState,
-        showClassicEditor = showClassicEditor,
         onIntent = onIntent,
         modifier = modifier,
     )

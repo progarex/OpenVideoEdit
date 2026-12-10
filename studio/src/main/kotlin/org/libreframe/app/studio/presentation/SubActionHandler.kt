@@ -12,11 +12,14 @@ import org.libreframe.app.studio.domain.edit.SetClipTransform
 import org.libreframe.app.studio.domain.edit.SplitClip
 import org.libreframe.app.studio.domain.edit.TrimClip
 import org.libreframe.app.studio.domain.edit.TrimEdge
+import org.libreframe.app.studio.domain.edit.SetTransition
 import org.libreframe.app.studio.domain.model.Clip
 import org.libreframe.app.studio.domain.model.ColorAdjustments
 import org.libreframe.app.studio.domain.model.CortoStickers
 import org.libreframe.app.studio.domain.model.FilterSelection
 import org.libreframe.app.studio.domain.model.Transform
+import org.libreframe.app.studio.domain.model.Transition
+import org.libreframe.app.studio.domain.model.TransitionType
 import org.libreframe.app.studio.domain.usecase.EditPlan
 
 /**
@@ -57,6 +60,7 @@ internal class SubActionHandler(
             SubAction.TRIM_RESET -> clip?.let { resetTrim(it) }
             SubAction.DUPLICATE -> clip?.let { duplicate(it) }
             SubAction.DELETE -> clip?.let { core.execute(DeleteClip(it.id)) }
+            SubAction.TRANSITION_EDIT -> transitionSeamFor(state.project, clip?.id)?.let { openTransition(it.left.id) }
 
             SubAction.OVERLAY_ADD -> launchPicker(PickerKind.OVERLAY_VIDEO)
             SubAction.OVERLAY_OPACITY -> openPanel(EditorPanel.OPACITY)
@@ -96,13 +100,84 @@ internal class SubActionHandler(
 
             SubAction.EFFECT_FILTERS, SubAction.EFFECT_INTENSITY -> openPanel(EditorPanel.FILTERS)
             SubAction.EFFECT_REMOVE -> clip?.let {
-                core.execute(SetClipEffects(it.id, it.effects.copy(filter = FilterSelection())))
+                core.execute(SetClipEffects(it.id, it.effects.copy(
+                    filter = FilterSelection(),
+                    videoEffect = org.libreframe.app.studio.domain.model.VideoEffectSelection(),
+                )))
             }
         }
     }
 
     private fun launchPicker(kind: PickerKind) {
         core.emit(EditorEffect.LaunchPicker(kind))
+    }
+
+    fun openTransition(leftClipId: String) {
+        val state = core.current
+        val seam = transitionSeams(state.project).firstOrNull { it.left.id == leftClipId }
+        if (seam == null) {
+            core.snackbar("Choose a join between two videos on the main track.")
+            return
+        }
+        playback.pause()
+        val track = state.project.trackOf(leftClipId) ?: return
+        core.selectClip(track.id, leftClipId)
+        playback.seek((seam.timeUs - (seam.transition?.durationUs ?: 400_000L) / 2 - 100_000L).coerceAtLeast(0L), scrubbing = false)
+        core.update { it.copy(panel = EditorPanel.TRANSITION, expandedTool = PrimaryTool.TRANSITIONS) }
+    }
+
+    fun applyTransition(leftClipId: String, type: TransitionType, durationUs: Long) {
+        core.current.transitionPreviewUnavailableReason?.let {
+            core.snackbar(it)
+            return
+        }
+        val seam = transitionSeams(core.current.project).firstOrNull { it.left.id == leftClipId }
+        if (seam == null) {
+            core.snackbar("That join no longer exists. Choose another join.")
+            return
+        }
+        val outcome = core.execute(
+            SetTransition(
+                Transition(seam.transition?.id ?: core.deps.ids.newId(), seam.left.id, seam.right.id, type, durationUs),
+            ),
+        )
+        if (outcome is EditOutcome.Applied) previewTransition(leftClipId)
+    }
+
+    fun previewTransition(leftClipId: String) {
+        val state = core.current
+        state.transitionPreviewUnavailableReason?.let {
+            core.snackbar(it)
+            return
+        }
+        if (state.recording != null || state.export is ExportUiState.Running || state.busyMessage != null) {
+            core.snackbar("Finish recording, importing or exporting before reviewing a transition.")
+            return
+        }
+        val seam = transitionSeams(state.project).firstOrNull { it.left.id == leftClipId }
+        val transition = seam?.transition
+        if (transition == null) {
+            core.snackbar("Apply a transition before previewing it.")
+            return
+        }
+        playback.pause()
+        playback.seek((seam.timeUs - transition.durationUs / 2 - 250_000L).coerceAtLeast(0L), scrubbing = false)
+        playback.toggle()
+    }
+
+    fun prepareTransition(leftClipId: String, type: TransitionType, durationUs: Long) {
+        core.current.transitionPreviewUnavailableReason?.let {
+            core.snackbar(it)
+            return
+        }
+        val seam = transitionSeams(core.current.project).firstOrNull { it.left.id == leftClipId }
+        if (seam == null) {
+            core.snackbar("That join no longer exists.")
+            return
+        }
+        val transition = Transition(seam.transition?.id ?: core.deps.ids.newId(), seam.left.id, seam.right.id, type, durationUs)
+        val outcome = core.execute(org.libreframe.app.studio.domain.edit.PrepareAndSetTransition(transition))
+        if (outcome is EditOutcome.Applied) previewTransition(leftClipId)
     }
 
     private fun openPanel(panel: EditorPanel) {

@@ -1,0 +1,118 @@
+{
+  "scope": "64-bit ELF LOAD/congruence/RELRO and identical APK/AAB native bytes; not a 16 KB runtime test",
+  "libraries": [
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "bits": 64,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": true,
+      "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/arm64-v8a/libmedia3EffectJNI.so",
+      "bits": 64,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": true,
+      "sha256": "0e7348089f80127abeca014713edacd74ec31ed2a355536d9961abc4ab1f95a1",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "bits": 32,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": null,
+      "sha256": "41399eba6fc2a60f6f14642375c1824f3cf25eb8fec7397d753730a3ceda3e2b",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/armeabi-v7a/libmedia3EffectJNI.so",
+      "bits": 32,
+      "loadAlignments": [
+        4096,
+        4096,
+        4096
+      ],
+      "load16KB": false,
+      "relro16KB": false,
+      "required64BitChecksPass": null,
+      "sha256": "c5368b75e8f98c73f4c7d53105fce81c4de7fa5609e2e5c42fd1d46b254dc9fb",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/x86/libandroidx.graphics.path.so",
+      "bits": 32,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": null,
+      "sha256": "eb0570b41fd3bff25d8204a967c03bd7550719e768b791f680cc40cbe35f29af",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/x86/libmedia3EffectJNI.so",
+      "bits": 32,
+      "loadAlignments": [
+        4096,
+        4096,
+        4096
+      ],
+      "load16KB": false,
+      "relro16KB": false,
+      "required64BitChecksPass": null,
+      "sha256": "aaf60637f6904cb016f865d9b8f55824aa295611c67f5a9c6f7f05a0f02d995c",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/x86_64/libandroidx.graphics.path.so",
+      "bits": 64,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": true,
+      "sha256": "4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0",
+      "aabMatchesApk": true
+    },
+    {
+      "path": "lib/x86_64/libmedia3EffectJNI.so",
+      "bits": 64,
+      "loadAlignments": [
+        16384,
+        16384,
+        16384
+      ],
+      "load16KB": true,
+      "relro16KB": true,
+      "required64BitChecksPass": true,
+      "sha256": "2592df3f7e6985a8b93fa0a36ab65c44ffb062007d767d08b972a923682c6e62",
+      "aabMatchesApk": true
+    }
+  ],
+  "all64BitChecksPass": true
+}

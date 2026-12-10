@@ -22,6 +22,7 @@ internal object PanelRules {
         EditorPanel.VOLUME, EditorPanel.FADE -> PrimaryTool.AUDIO
         EditorPanel.OPACITY, EditorPanel.BLEND -> PrimaryTool.OVERLAY
         EditorPanel.STICKER_LIBRARY, EditorPanel.GRAPHIC_OPACITY, EditorPanel.GRAPHIC_ANIMATION -> PrimaryTool.STICKER
+        EditorPanel.TRANSITION -> PrimaryTool.TRANSITIONS
     }
 
     /**

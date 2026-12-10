@@ -39,6 +39,8 @@ internal fun PanelScaffold(
     title: String,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    doneLabel: String = "Done",
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -64,7 +66,7 @@ internal fun PanelScaffold(
                 TextButton(onClick = onDone, modifier = Modifier.minTouchTarget()) {
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Done")
+                    Text(doneLabel)
                 }
             }
             Column(
@@ -75,6 +77,13 @@ internal fun PanelScaffold(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
+            if (footer != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    content = footer,
+                )
+            }
         }
     }
 }

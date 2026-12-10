@@ -27,6 +27,7 @@ enum class PrimaryTool(val label: String) {
     ADD_MEDIA("Add Media"),
     SPLIT("Split"),
     TRIM("Trim"),
+    TRANSITIONS("Transitions"),
     OVERLAY("Overlay"),
     TEXT("Text"),
     STICKER("Stickers"),
@@ -49,6 +50,8 @@ enum class SubAction(val tool: PrimaryTool, val label: String) {
     TRIM_RESET(PrimaryTool.TRIM, "Reset trim"),
     DUPLICATE(PrimaryTool.TRIM, "Duplicate"),
     DELETE(PrimaryTool.TRIM, "Delete"),
+
+    TRANSITION_EDIT(PrimaryTool.TRANSITIONS, "Between clips"),
 
     OVERLAY_ADD(PrimaryTool.OVERLAY, "Add overlay"),
     OVERLAY_OPACITY(PrimaryTool.OVERLAY, "Opacity"),
@@ -114,6 +117,7 @@ enum class EditorPanel {
     STICKER_LIBRARY,
     GRAPHIC_OPACITY,
     GRAPHIC_ANIMATION,
+    TRANSITION,
 }
 
 /** Frame shown over the player while a trim handle is being dragged (decoded by ThumbnailProvider, exact=true). */
@@ -160,6 +164,7 @@ data class EditorUiState(
     val draftRestored: Boolean = false,
     /** Standing note about something the preview cannot show (overlay video layers are drawn only in the export). */
     val previewNotice: String? = null,
+    val transitionPreviewUnavailableReason: String? = null,
 ) {
     val totalUs: Long get() = project.totalDurationUs
     val remainingUs: Long get() = project.remainingUs

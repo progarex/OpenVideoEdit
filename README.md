@@ -4,6 +4,22 @@ Corto is the chosen commercial name for this original, free, local-first Android
 
 ## Current build
 
+**Latest signed handoff (0.2.2/code5, 2026-12-07):** includes the projects-home
+Help and Rate us buttons. Help contains10 offline guides and18 FAQs;
+Rate us explicitly opens the app's Play listing. The existing upload key
+and Studio-only/no-FGS permission boundary are unchanged. See
+[signing instructions](docs/google-play/signing-and-build.md).
+This is a locally verified signed candidate, not a published Play release.
+
+**Current Studio-only package (0.2.1/code4, 2026-12-03):** the launcher and
+editor are Corto Studio only. Classic navigation, its registered Activity,
+both foreground services, all foreground-service permissions and notification
+permission are removed. Release shrinking checks that the old Activity and
+service classes are not shipped. Existing Studio/Classic private data,
+originals and URI grants are preserved; Classic drafts are not converted
+or exposed in Studio. Keep Studio open during export. The Classic baseline
+descriptions below are historical, not features of this Studio-only release.
+
 The Android app provides a project list, video import through Android's document picker, a platform video preview, saved trim ranges, and MP4 sample-copy export. Project metadata is stored privately on-device; source media is not copied or uploaded.
 
 Valid trim changes are now saved automatically before acknowledgement. Invalid fields stay editable, and the last valid trim is kept. The editor restores its project and picker state after recreation. Version-1 drafts remain readable, with a migration copy preserved before the first version-2 save; unreadable/newer-schema projects are shown with retry and original-file-copy recovery options instead of being silently hidden.
@@ -26,7 +42,9 @@ See [roadmap completion](docs/roadmap-progress.md) for a short account of delive
 
 A single-screen editor built with Jetpack Compose and Media3 lives in the `:studio`, `:studio-domain`, `:studio-data` and `:studio-media` modules. **It is now what the app opens into:** the launcher shows the dark Studio projects home (New project, then a grid of project cards with cover, length, last-edited time, and Open/Rename/Duplicate/Delete), and each project opens in the Studio editor. Studio adds a multi-track timeline with trim and split, overlay/picture-in-picture, text, multi-track audio (including an explicit *Record voice* action), colour and speed adjustments, a 60-minute project cap, autosave and an MP4 export of the full layer stack.
 
-The editor described above is unchanged, keeps its own projects and remains the M1 reliability baseline; it is reachable as **Classic editor** from the Studio home's overflow menu, and its **Open Corto Studio** button returns to the home. Changing the launcher activity can remove existing home-screen shortcuts to the old entry.
+The Classic implementation described above is retained as historical source
+and evidence, not an installed editor in0.2.1. Its existing project data is
+left untouched on upgrade and is not included in the Studio projects list.
 
 Studio has been verified only on one API 36 emulator, previews a single video layer (overlays appear in the export), and adds the `RECORD_AUDIO` permission, requested only after an in-app rationale. The merged manifest (including the new launcher activity) therefore differs from the build behind the 2026-10-30 evidence below, and that evidence is not transferred to builds that include Studio. See the [Studio README](studio/README.md) for the architecture, Media3 limits, verification status and known limitations.
 
@@ -38,7 +56,7 @@ The application ID remains `org.libreframe.app` intentionally, preserving instal
 
 ## Build
 
-Tested toolchain: JDK 17, Gradle 9.8.1 (included wrapper), Android SDK Platform 36, Build Tools 36.0.0, and Android Gradle Plugin 9.0.1. The repository uses AGP's built-in Kotlin support. Google Maven, Maven Central, and the Gradle distribution service must be reachable for initial dependency resolution.
+Toolchain: JDK 17, Gradle 9.8.1 (included wrapper), Android SDK Platforms 36 and 37, Build Tools 36.0.0, and Android Gradle Plugin 9.0.1. Studio transitions require compile SDK 37 through Media3 1.12.0-rc01; target/min SDK are unchanged. AGP's newer-compile-SDK recommendation remains visible rather than suppressed. See the [transition development boundary](docs/architecture.md#studio-source-handle-transitions-2026-12-01). The repository uses AGP's built-in Kotlin support. Google Maven, Maven Central, and the Gradle distribution service must be reachable for initial dependency resolution.
 
 Windows PowerShell:
 
@@ -53,6 +71,16 @@ The Android verification workflow runs these three checks on pushes, pull reques
 Latest accepted verification on 2026-10-30 passed **20 unit tests and all 77 device tests on each of API 29 and API 36**, with zero failures/errors/skips, plus **ten real process-death recovery cycles per API**, ten-minute decoded A/V (maximum **42.729 ms**) and guarded 4 MiB real ENOSPC on matching application/test APKs. Debug/release lint each reported **zero errors / 53 warnings**. Six generated full-resolution/portrait/rotation/AAC/short-clip cases passed strict offline export checks on both APIs. The seventh single-frame fixture exported on API 36; API 29 correctly rejected its own muxer-generated missing-duration fixture without changing source/drafts/output. This does not establish general API 29 single-frame support or rejection. These provider/store/planner/exporter checks partially close media coverage, not complete UI/service or physical/provider qualification. Both evidence archives and the **unsigned local engineering package** passed verification, including checksums, identity, all **125 source inputs**, bundled documentation and notices. Separate-context engineering review is complete, not external release approval. See [qualification details](docs/alpha-qualification.md) for evidence and limits. With a connected emulator/device, run `.\gradlew.bat :app:connectedDebugAndroidTest`. Physical workflows, broader media/provider/global-storage and performance checks, signing, clean commit-linked release evidence and external clearance remain open. Hosted CI is deferred.
 
 For the explicit `0.2.0-alpha01` candidate, use `.\gradlew.bat :app:packageAlpha -PcortoAlpha=true`. Without externally supplied signing credentials, it produces a clearly labelled **unsigned, not installable** release APK with checksums, notices, release notes and source/Git provenance. Development builds remain `0.1.0` unless that flag is supplied. See [alpha qualification and signing](docs/alpha-qualification.md) and [candidate release notes](docs/alpha-release-notes.md). Runtime dependency notices are generated from resolved Maven metadata and bundled offline; no application network access is added.
+
+The separately user-requested **0.2.2/code5 Google Play handoff** uses
+`-PcortoPlayRelease=true` and requires an external upload key (never a debug
+fallback). It produces a signed AAB and direct-install APK, plus a submission
+kit with real release screenshots and supplied brand assets. See the
+[publishing guide](docs/google-play/README.md) and
+[key custody/rebuild instructions](docs/google-play/signing-and-build.md).
+This is testing-first packaging, not public-release qualification or an
+automatic Play upload. Contact/privacy hosting, rights and policy/engineering
+owner gates remain explicit.
 
 The app's minimum SDK is API 29; target SDK 36 is provisional and must be checked against Play release policy before publication. No reference-device or performance acceptance result has been measured yet.
 

@@ -2,6 +2,272 @@
 
 ## Current implementation (M1 reliability, bounded M2 and staged M3/M4 editing)
 
+### Studio creative catalogue and transition Apply fix (2026-12-07)
+
+The coordinator reproduced a concrete silent path in the shipped signed0.2.2:
+open a valid join, select Wipe left, then close without scrolling. The Apply
+button was below the initial viewport and the saved graph still contained
+Cross-dissolve. This is evidence of a UI commit/review problem, not proof
+that every existing shader was broken. The new panel keeps Apply & preview
+and applied/draft state outside the scrolling settings, labels closing as
+Close, and starts review at the committed seam. Preview applied replays it.
+
+An explicit Trim handles... confirmation can prepare missing tail/head footage
+and insert a transition atomically. It discloses main-video shortening and
+downstream movement, keeps global layer clocks, never modifies source bytes,
+and supports one Undo. No silent fallback, overlap or automatic trim is added.
+
+Independent transition and effects engineers own12 shader transition styles
+and15 deterministic per-clip video effects/6 original color looks. Coordinator
+owns UI, schema4 persistence/commands, integration and signing. Existing
+color recipes and the first3 transition names remain stable. One style plus
+manual/color grading is bounded; multi-panel styles repeat one selected clip,
+and focus is a fixed region, not AI. New project nodes use typed version1
+strength parameters and unknown versions fail before preview/export.
+Current source beats older skill “unscheduled/no renderer” baselines; this
+specific user request authorizes the expansion without closing full-feature
+or physical/release gates.
+
+Research and selection limits are in the
+[design review](feature-plans/design-review.md#creative-catalogue-research-2026-12-07).
+Final coordinator checks: draft store34 passed/1 Windows symlink skip,
+Help3/3 and transition presentation9/9; debug application/test APK assembly
+passes. Native controls3/3 verify Apply visibility without scrolling, explicit
+handle preparation/cancel, style selection from zero strength and removal.
+The earlier Help search failure was a wording fixture, fixed and rerun.
+
+The effects engineer's final native cohort passes4/4, with all15 styles visibly
+different, exact neutral zero, two strengths, deterministic seeks and a
+trimmed2x segmented preview/export containing320 independently decoded frames.
+The maximum per-channel mean absolute preview/export RGB error is5.63 against
+the unchanged12 limit (128x96 mathematical fixture, not device-performance
+qualification). Initial RGB split13.38 and triptych12.82 codec-fixture failures
+were retained; only the original fixture/bitrate was corrected. Evidence:
+`studio-media/build/video-styles-native-proof/final-native.xml` and its metrics/
+APK identity. No transition-observer passes are inferred from that APK.
+
+The final all12 transition method passes1/1, covering24 type/layer-parity
+cohorts; the boundary/transform method and focused parity1 each pass1/1 on
+the same native APK. Playback produces15..28 frames and14..28 colors with
+unchanged>=10 frames/>=3 colors/deadlines, pixel, decoded-export, endpoint,
+duration and AAC hard-cut assertions. A transition-owned observer waits for
+the actual seek frame and drains all images; no production/shared-engine
+fallback was added. Earlier owner/observer failures remain preserved in
+`studio-media/build/reports/transition-12-native/verified-native-summary.json`.
+
+Signed0.2.3/code6 builds/lints (0errors/141warnings), same-certificate AAB/APK,
+bundle/manifest/DEX and static64-bit16KB checks pass. The actual signed APK
+updates0.2.2 in place, preserving the old draft and both source hashes before
+launch. It confirms12→11.6s handle preparation, keeps Cancel byte-identical,
+saves/replays Circle reveal, and applies repeated2x2 at100% with a27.80 mean
+RGB/channel paused-preview difference. The initial GUI scripts assumed enum
+labels “Iris/Grid”; actual labels are Circle reveal/Repeated2×2, and the
+corrected app workflow passes. Signed export/decode results follow below;
+final identities and exact evidence belong to the0.2.3 handoff, not old APKs.
+
+The initial signed cohort's real11.6s grid/Circle-reveal export independently
+decodes348frames at720p30, video timestamps0..11.566667s and11.581333s audio,
+within one video frame of the intended duration. Both originals retain their
+SHA256. That cohort is preserved under `initial-signed-generation`, not the
+final handoff: a directly coupled pre-upgrade-draft-copy gap was then fixed.
+Before a schema1/2/3 rewrite, the store writes/verifies a unique durable
+`migrations/draft-v<version>-<time>.json`; backup failure blocks replacement.
+Focused draft35passed/1Windows skip, domain21/21 and debug assembly pass.
+The final same-key signed rebuild/lint and fresh signed smoke pass separately;
+the rendering operators did not change. Both older/styled draft bytes survive
+the update before launch. A real Fade-through-white edit on the1s-offset
+schema3 fixture saves schema4 only after its byte-exact migration copy exists.
+The reopened grid/Circle-reveal graph exports348720p30 frames at0..11.566667s
+with11.581333s audio (within one frame of11.6s). Protected source hashes match.
+Final package/manifest/DEX, certificate, bundle and static64-bit16KB checks
+pass; lint retains141warnings/0errors. Final screenshots are actual24-bit PNGs.
+See `app/build/outputs/play/0.2.3/release-verification.json` for source/artifact
+identities and explicit initial/final/debug cohorts. No public Play upload,
+CI, full regression, physical/performance or16KB-runtime pass is implied.
+
+### Studio Help and Rate us (2026-12-07)
+
+The projects home adds two labeled support actions without altering the
+editor, storage, grants or export graph. Help is a native Compose full-screen
+dialog backed by bundled pure Kotlin guides/FAQs, category-scoped all-word
+search and expandable articles. Query/category/expanded state use saveable
+UI state; closing returns to the library without an edit command.
+
+Rate us emits one user-triggered navigation effect. It first targets the
+current package's Play listing in `com.android.vending`, then tries the same
+HTTPS listing in a browser. Missing/denied handlers are logged and a visible
+snackbar reports when both fail; unrelated exceptions are not hidden.
+No review SDK, automatic prompt, rating filter, network permission, new
+Activity/service or package/version change is introduced. This direct
+listing action follows [Google's button guidance](https://developer.android.com/guide/playcore/in-app-review#quotas).
+The external recipient needs its own connectivity/eligibility.
+
+Owners: coordinator (home navigation/dialog/rating integration), content
+engineer (verified offline guide/search content). Skills: F75/F03 using the
+existing project/library contracts. The reader includes10 guides/63 steps
+and18 FAQs/46 answer paragraphs. Focused JVM checks pass17/17 (home14,
+content3); debug app and instrumented APK builds pass.
+
+The initial API36 native selection passed5/6: four rating-handler checks and
+the existing home operations passed, while the new help test matched both
+the search field and an article title. Stable article targets fixed the
+test ambiguity; only the affected help selector was rerun and passes1/1,
+covering search, expansion, no results, FAQ switching, Activity recreation
+and return to the same project. No full6/6 rerun is claimed.
+On the installed debug app, an additional bounded smoke in airplane mode
+at200% text verifies labeled Help/Rate us, reader opening/scrolling and
+closing to home. Store-handler tests intercept launches: no rating was
+submitted and Play account/region/review eligibility is not claimed verified.
+
+Debug APK SHA256
+`5E1E06BD237A6954B6B52591DF681D24D50001E2D4D660BFB9C9C6D994F95516`;
+UI test APK SHA256
+`ED95E137F7AF51A991DACCE88C520B496EE0E6FCFF7CFFACC2357C34068EA8E2`.
+The built APK permissions remain optionalmicrophone plus the signature-only
+receiver permission: no Internet/FGS permission or new component.
+No signed/hosted release or version bump is implied. Broader TalkBack,
+keyboard/switch, physical/accessibility and N5/release gates remain deferred.
+
+**Subsequent signed handoff (same date):** the user requested signing this
+feature. Release0.2.2/code5 uses the existing external certificate and
+shrink-only configuration. Release build/lint0errors/141warnings, exact
+bundle identity/signatures/structure,64-bit static alignment and Studio-only
+manifest checks pass. The installed signed APK separately opens Help
+offline and returns to home with Back. This does not relabel the earlier
+debug/native cohorts as signed-release tests or verify review eligibility.
+Exact artifacts and hashes are in the0.2.2 handoff's verification JSON.
+No Play upload or key rotation occurred.
+
+### Studio-only packaging (2026-12-03; 0.2.1/code4)
+
+The user removed Classic instead of preparing foreground-service evidence.
+Studio home/editor are now the only registered editing Activities. Classic
+navigation/effects/metadata, both service registrations, everyFGS permission
+and notification permission are removed. A merged-release-manifest guard and
+R8 check-discard rules prevent accidental reintroduction. Release shrinking
+is used only to discard unreachable code, without optimizing or obfuscating
+the existing Studio media pipeline. Historical Classic implementation/tests
+remain in source; its Activity/services are not shipped.
+
+Identity and the existing upload key are unchanged. Studio/legacy stores,
+originals and URI grants are not deleted or migrated; Classic drafts are
+not converted/exposed in Studio. In-process export still needs the app open.
+Current checks and exact source/APK generations belong to the
+[Studio-only handoff](google-play/studio-only-release.md), not the older
+Classic/N5 qualification below. Physical/provider/performance/16KB-runtime
+and full release gates remain separate.
+
+### Studio source-handle transitions (2026-12-01)
+
+The user explicitly selected real cross-dissolve, wipe-left and slide-left
+with extra source handles and unchanged timeline length, including fixing
+the two-video transition preview rather than adding export-only controls.
+This is an additive Studio package; the Classic editor's fixed-six-frame
+native transition and its schemas/evidence are unchanged.
+
+The shared contract stores typed adjacent main-track transitions separately
+from clip trims in Studio project schema3 (schema1/2 default to no transitions).
+Durations are integer microseconds, 0.1..2 seconds, centered with
+`before = duration / 2`, `after = duration - before`. Source speeds are 1x:
+the outgoing picture reads up to `after` beyond its trim-out and the incoming
+picture reads `before` ahead of its trim-in. Both sides are bounded by source
+handles and half the clip duration so successive seam windows cannot overlap.
+Source audio keeps the original unextended clip ranges and cut.
+
+The coordinator owns Compose join targets, panel and integration; separate
+domain/data and media engineers own schema/command rules and shared rendering.
+Skills: F08/F01/F03/F22/F35/F64. Join targets and Previous/Next traversal lead
+to original Corto controls, numeric duration, explicit maximum choice,
+Apply/Remove and undo/redo. Invalidating edits reject rather than silently
+dropping transitions or altering timing. No permission, account, network,
+signing or release change is implied. Research sources and
+scope decisions are in the [design review](feature-plans/design-review.md#studio-transition-research-2026-12-01).
+
+The old Media3 multi-input graph does not support seeking. The official
+maintainer directs clients to the newer frame-processor pipeline, requiring
+the synchronized Media3 version to move from1.11.1 to1.12.0-rc01. The explicit
+dependency question could not be answered because the user was unavailable;
+the coordinator selected the current officially published RC for this
+internal-debug implementation rather than an unsupported graph patch. This
+is a documented development assumption, not separate user RC/release approval.
+No new Media3 feature such as model-backed processing is enabled.
+Because both editors are packaged in one app, Classic also resolves the
+synchronized RC runtime. Its implementation is untouched, but its older
+device/render results do not qualify that changed dependency generation.
+RC AAR validation additionally requires compile SDK37 for app/Studio/media;
+the platform-only SDK installation and those compile-SDK changes leave
+target/min SDK unchanged. AGP9.0.1's newer-SDK recommendation is not suppressed.
+The supported transition frame processor needs API28: the reusable Studio
+modules on API26/27 explicitly refuse transition preview/add/update without
+deleting draft metadata, while removal remains available. The packaged app
+minimum is already API29 and remains unchanged, with target API36.
+No-transition preview retains its existing path.
+
+Each transformed/graded main picture is flattened onto black before
+transitioning. With normalized progress`p`, dissolve uses the SDR
+working-value blend`(1-p)*left + p*right` over an opaque bottom picture
+(not two alpha fades); wipe-left replaces pixels at`x >= 1-p`;
+slide-left moves the outgoing/incoming pictures by`-p`/`1-p` canvas widths.
+Canvas clipping is explicit. Video overlays remain above main pictures;
+graphics and titles compose afterward. Both transition preview and export
+use the supported frame-processor path; ordinary preview stays on its
+existing single-input path.
+
+Focused checks on this generation:
+
+- Domain25/25; draft persistence30 passed/1 Windows symlink skip.
+- Media planner35/35. The initial focused Studio JVM selection was68/69:
+  the new draft assertion incorrectly omitted the existing autosave timestamp.
+  Correcting that expected timestamp (not removing a content assertion)
+  passes the affected ViewModel6/6; the other63 are not relabelled as a new
+  full-suite run.
+- Actual Compose panel Apply/type/exact duration/Remove and timeline join
+  target2/2 on API36. [UI XML](../studio/build/outputs/androidTest-results/connected/debug/TEST-CortoStableApi36_57f2c612%28AVD%29%20-%2016-_studio-.xml)
+  and [HTML](../studio/build/reports/androidTests/connected/debug/index.html).
+- The earlier media native cohort2/2 (70ms container allowance) verifies all three genuinely changing
+  transitions, timestamp-confirmed paused/backward seeks and playback,
+  independently decoded output/source clocks, unchanged original audio
+  windows, graphics/titles/video overlays, and ordinary preview.
+  Paused-frame timestamps are within33,334us; decoded RGB tolerance is
+  45/channel on a short720p30 fixture. Audio checks exclusive440/880Hz
+  windows around the seam, not a sample-exact cut claim.
+- `:app:assembleDebug` and`:studio:assembleDebugAndroidTest` pass. The only
+  Classic source adjustment removes forwarding of a Media3 API that no
+  longer exists, with no remaining application call sites. The built app
+  manifest has no Internet permission or added permission category.
+- Final [Debug APK](../app/build/outputs/apk/debug/app-debug.apk)
+  SHA256`BBB3E419C6CFE9AA0424CA63C08142E5BA9A03B4C0FF185457C273DDF73550DE`;
+  UI test APK SHA256`263F0CA1054BAB935EF22379247326AE0BD4A65504155E058C83CE255F4B183C`.
+  Library-native and UI APKs are separate evidence, not an actual whole-app
+  import-to-export or Classic-runtime requalification.
+
+Broad regression, physical devices, second API, long-media/performance and
+full F08/M4/N5/release qualification remain open; historical passes are not
+transferred. Tightening duration to one30fps frame initially **failed**, without
+relaxation: all three four-second outputs had120 video frames and exactly
+4,000,000us video duration, but AAC duration4,055,100us and container4055ms.
+This was an output-audio tail, not transition video shortening/extension.
+The [strict failure XML](../studio-media/build/reports/transition-duration-EAA2455E-failed.xml)
+is retained; failing native APK SHA256
+`EAA2455ECF99B746F4FF657DF50F06584A0BC2BBFD023BC70B8005883C38B484`.
+The bounded correction wraps the supported muxer for transition exports only:
+it retains priming and all in-range packets, excludes packets beginning beyond
+the composition end, and writes supported EOS timestamps. No-transition export
+behavior is unchanged. The affected native selector now passes1/1 across all
+three types at the stricter gate, retaining the existing preview/source/pixel/
+audio assertions and adding independently decoded audio duration and final
+in-range tone checks. Each container is4000ms, both tracks4,000,000us, and decoded
+audio4,003,990us. The earlier70ms passes are not relabelled as strict passes.
+
+Final [native XML](../studio-media/build/outputs/androidTest-results/connected/debug/TEST-CortoStableApi36_57f2c612%28AVD%29%20-%2016-_studio-media-.xml)
+and [HTML](../studio-media/build/reports/androidTests/connected/debug/index.html);
+native test APK SHA256
+`3D0491FC44BA58B87FEECD03B47FAC1046C8534140BB68B3E87DE04B574F5AD5`.
+The app was rebuilt after this correction, installed and cold-launched to
+Studio home on the same API36 emulator. The UI2/2 cohort predates the muxer
+correction and retains its separate APK hash; no repeated UI/full-app pass
+is inferred. Physical/long-media/other-rate and codec qualification remain open.
+
 ### Corto Studio Compose modules (2026-11-06; additive engineering preview)
 
 A user-requested, additive single-screen editor lives in four new modules beside the

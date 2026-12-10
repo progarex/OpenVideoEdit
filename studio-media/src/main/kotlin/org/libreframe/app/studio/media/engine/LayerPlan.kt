@@ -6,6 +6,7 @@ import org.libreframe.app.studio.domain.model.Clip
 import org.libreframe.app.studio.domain.model.Project
 import org.libreframe.app.studio.domain.model.Track
 import org.libreframe.app.studio.domain.model.TrackType
+import org.libreframe.app.studio.domain.model.TransitionRules
 import org.libreframe.app.studio.domain.model.isAudible
 
 /*
@@ -53,6 +54,7 @@ internal data class VideoLane(
     val zIndex: Int,
     val role: LaneRole,
     val items: List<LaneItem>,
+    val transitionBase: Boolean = false,
 ) {
     val hasAudio: Boolean get() = items.any { it is ClipItem && it.keepAudio }
 
@@ -81,7 +83,7 @@ internal data class TextEntry(val clip: Clip, val trackId: String, val zIndex: I
 /** A sticker or picture drawn as a composition-level overlay (below every title, above every video layer). */
 internal data class GraphicEntry(val clip: Clip, val trackId: String, val zIndex: Int)
 
-internal enum class IssueKind { MISSING_MEDIA, NO_VIDEO_STREAM, INVALID_TIMING, OVERLAPPING_CLIP, UNSUPPORTED_BLEND }
+internal enum class IssueKind { MISSING_MEDIA, NO_VIDEO_STREAM, INVALID_TIMING, OVERLAPPING_CLIP, UNSUPPORTED_BLEND, INVALID_TRANSITION, INVALID_EFFECT }
 
 internal data class PlanIssue(val kind: IssueKind, val clipId: String, val label: String, val detail: String = "")
 
@@ -97,11 +99,12 @@ internal data class LayerPlan(
     val issues: List<PlanIssue>,
     val notices: Set<PlanNotice>,
     val graphicEntries: List<GraphicEntry> = emptyList(),
+    val transitionWindows: List<TransitionWindow> = emptyList(),
 ) {
     val isEmpty: Boolean get() = durationUs <= 0L
 
     /** Export applies each layer's placement in the compositor; a single layer (and the preview) uses GL matrices. */
-    val placementViaCompositor: Boolean get() = purpose == RenderPurpose.EXPORT && videoLanes.size > 1
+    val placementViaCompositor: Boolean get() = videoLanes.size > 1 && (purpose == RenderPurpose.EXPORT || transitionWindows.isNotEmpty())
 }
 
 internal object LayerPlanner {
@@ -115,6 +118,18 @@ internal object LayerPlanner {
     fun plan(project: Project, canvas: Canvas, purpose: RenderPurpose): LayerPlan {
         val issues = ArrayList<PlanIssue>()
         val notices = LinkedHashSet<PlanNotice>()
+        for (track in project.tracks) {
+            for (clip in track.clips) {
+                clip.effects.videoEffect.validationError()?.let {
+                    issues += PlanIssue(IssueKind.INVALID_EFFECT, clip.id, clip.label, it)
+                }
+            }
+        }
+        val transitionError = TransitionRules.validate(project)
+        if (transitionError != null) {
+            issues += PlanIssue(IssueKind.INVALID_TRANSITION, "", "", transitionError)
+        }
+        val windows = if (transitionError == null) TransitionPlanner.windows(project) else emptyList()
 
         // Top-most first, the main track last.
         val videoTracks = project.tracks
@@ -131,11 +146,15 @@ internal object LayerPlanner {
             val arranged = arrange(videoCandidates(track, project, issues), issues)
             if (arranged.any { it is ClipItem }) drawable += Drawn(track, arranged)
         }
+        if (windows.isNotEmpty() && drawable.none { it.track.isMain }) {
+            issues += PlanIssue(IssueKind.INVALID_TRANSITION, "", "", "Transitions need a visible main video track.")
+        }
 
         val chosen: List<Drawn> = when (purpose) {
             RenderPurpose.EXPORT -> drawable
             // Rung 2 of the spike: the preview draws one video lane (see StudioPreviewEngine).
-            RenderPurpose.PREVIEW -> listOfNotNull(drawable.firstOrNull { it.track.isMain } ?: drawable.lastOrNull())
+            RenderPurpose.PREVIEW -> if (windows.isNotEmpty()) drawable
+                else listOfNotNull(drawable.firstOrNull { it.track.isMain } ?: drawable.lastOrNull())
         }
         for (drawn in drawable) {
             if (chosen.none { it === drawn }) {
@@ -177,7 +196,7 @@ internal object LayerPlanner {
             ),
         )
 
-        val videoLanes: List<VideoLane> = when {
+        val originalVideoLanes: List<VideoLane> = when {
             durationUs <= 0L -> emptyList()
             // Text-, sticker- or audio-only projects still need a picture: a black base lane.
             chosen.isEmpty() -> listOf(VideoLane(BASE_GAP_TRACK_ID, 0, LaneRole.BASE, listOf(GapItem(0L, durationUs))))
@@ -190,11 +209,22 @@ internal object LayerPlanner {
                 )
             }
         }
+        val mainId = project.tracks.firstOrNull { it.isMain }?.id
+        val videoLanes = originalVideoLanes.flatMap { lane ->
+            if (windows.isNotEmpty() && lane.trackId == mainId) {
+                if (lane.hasAudio) {
+                    val originalAudio = arrange(lane.items.filterIsInstance<ClipItem>()
+                        .filter { it.keepAudio }.map { it.copy(keepVideo = false) }, issues)
+                    audioLanes += AudioLane("${lane.trackId}:original-audio", padTo(originalAudio, durationUs))
+                }
+                TransitionPlanner.lanes(lane, windows, durationUs)
+            } else listOf(lane)
+        }
 
         for (lane in videoLanes) {
             for (item in lane.items) {
                 if (item is ClipItem && item.clip.blendMode != BlendMode.NORMAL) {
-                    if (purpose == RenderPurpose.EXPORT) {
+                    if (purpose == RenderPurpose.EXPORT || windows.isNotEmpty()) {
                         issues += PlanIssue(IssueKind.UNSUPPORTED_BLEND, item.clip.id, item.clip.label, item.clip.blendMode.label)
                     } else {
                         notices += PlanNotice.BLEND_NOT_PREVIEWED
@@ -203,7 +233,7 @@ internal object LayerPlanner {
             }
         }
 
-        return LayerPlan(canvas, purpose, durationUs, videoLanes, audioLanes, textEntries, issues, notices, graphicEntries)
+        return LayerPlan(canvas, purpose, durationUs, videoLanes, audioLanes, textEntries, issues, notices, graphicEntries, windows)
     }
 
     /** Duration Media3 gives an item clipped to [sourceInUs, sourceOutUs] at a constant [Clip.speed]. */

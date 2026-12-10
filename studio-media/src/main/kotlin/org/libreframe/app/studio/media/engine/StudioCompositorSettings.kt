@@ -22,7 +22,9 @@ internal class StudioCompositorSettings(
     override fun getOutputSize(inputSizes: List<Size>): Size = Size(canvas.width, canvas.height)
 
     override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
-        val item = lanes.getOrNull(inputId)?.clipAt(presentationTimeUs) ?: return HIDDEN
+        val lane = lanes.getOrNull(inputId) ?: return HIDDEN
+        val item = lane.clipAt(presentationTimeUs) ?: return HIDDEN
+        if (lane.transitionBase) return PlacementOverlay(Placement.IDENTITY)
         val transform = live(item.clip.id).params?.transform ?: item.clip.transform
         return PlacementOverlay(Placement.from(transform))
     }

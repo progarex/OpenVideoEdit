@@ -53,7 +53,8 @@ class HomeViewModel(
             }
             is HomeIntent.ConfirmDelete -> delete(intent.projectId)
             HomeIntent.DismissDialog -> if (!_state.value.busy) _state.update { it.copy(dialog = null) }
-            HomeIntent.OpenClassicEditor -> _effects.trySend(HomeEffect.OpenClassicEditor)
+            HomeIntent.OpenHelp -> if (!_state.value.busy) _state.update { it.copy(dialog = HomeDialog.Help) }
+            HomeIntent.RateApp -> _effects.trySend(HomeEffect.RateApp)
         }
     }
 

@@ -88,6 +88,11 @@ Planning review: **2026-10-30**. This package covers every historical F01-F75 ta
   normal-path native stereo/frame stability open. Close that technical package
   before graphics/layers; do not rerun N5 or rebuild speed as the next task.
 - Competitor documentation is inspiration, not proof of Corto behavior, Android availability, device performance, current price, or entitlement. No competitor app/device benchmarking is claimed.
+- The separately user-requested [Studio transition package](../architecture.md#studio-source-handle-transitions-2026-12-01)
+  extends Studio only to cross-dissolve, wipe-left and slide-left with source
+  handles, unchanged length and editable duration. Its own checks, API28
+  preview minimum and Media3 RC/compile-SDK development assumptions are
+  separate from the Classic editor's fixed-dissolve and full M4/N5 gates.
 
 ## Non-negotiable Corto design contract
 

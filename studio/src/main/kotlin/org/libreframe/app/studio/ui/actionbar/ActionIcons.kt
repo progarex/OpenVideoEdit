@@ -59,6 +59,7 @@ internal fun PrimaryTool.icon(): ImageVector = when (this) {
     PrimaryTool.ADD_MEDIA -> Icons.Filled.AddCircle
     PrimaryTool.SPLIT -> Icons.Filled.VerticalSplit
     PrimaryTool.TRIM -> Icons.Filled.ContentCut
+    PrimaryTool.TRANSITIONS -> Icons.Filled.Animation
     PrimaryTool.OVERLAY -> Icons.Filled.Layers
     PrimaryTool.TEXT -> Icons.Filled.TextFields
     PrimaryTool.STICKER -> Icons.Filled.EmojiEmotions
@@ -78,6 +79,7 @@ internal fun SubAction.icon(): ImageVector = when (this) {
     SubAction.TRIM_RESET -> Icons.Filled.Restore
     SubAction.DUPLICATE -> Icons.Filled.ContentCopy
     SubAction.DELETE -> Icons.Filled.Delete
+    SubAction.TRANSITION_EDIT -> Icons.Filled.Animation
     SubAction.OVERLAY_ADD -> Icons.Filled.PictureInPictureAlt
     SubAction.OVERLAY_OPACITY -> Icons.Filled.Opacity
     SubAction.OVERLAY_BLEND -> Icons.Filled.Contrast

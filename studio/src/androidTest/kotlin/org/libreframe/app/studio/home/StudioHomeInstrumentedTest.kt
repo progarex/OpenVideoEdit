@@ -3,6 +3,7 @@ package org.libreframe.app.studio.home
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -59,6 +60,8 @@ class StudioHomeInstrumentedTest {
         scenario = ActivityScenario.launch(StudioHomeActivity::class.java)
         val card = HomeTags.card(projectId)
         compose.onNodeWithText("New project").assertIsDisplayed()
+        compose.onNodeWithText("Classic editor").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More options", useUnmergedTree = true).assertDoesNotExist()
         compose.waitUntil(LIST_TIMEOUT_MS) { compose.onAllNodes(hasTestTag(card)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(HomeTags.GRID).performScrollToNode(hasTestTag(card))
         compose.onNodeWithTag(card).assertIsDisplayed()
@@ -77,6 +80,32 @@ class StudioHomeInstrumentedTest {
         compose.onNodeWithText("Delete").performClick()
         compose.waitUntil(LIST_TIMEOUT_MS) { compose.onAllNodes(hasTestTag(card)).fetchSemanticsNodes().isEmpty() }
         assertFalse(runBlocking { library.list() }.any { it.id == projectId })
+    }
+
+    @Test
+    fun helpSearchAndQuestionsOpenOfflineAndClosingReturnsToTheSameProject() {
+        scenario = ActivityScenario.launch(StudioHomeActivity::class.java)
+        val card = HomeTags.card(projectId)
+        compose.waitUntil(LIST_TIMEOUT_MS) { compose.onAllNodes(hasTestTag(card)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(HomeTags.HELP).assertIsDisplayed().performClick()
+        compose.onNodeWithTag("help.dialog").assertIsDisplayed()
+        compose.onNodeWithTag("help.search").performTextReplacement("Add transitions without changing timing")
+        compose.onNodeWithTag("help.article.guide-transitions").performClick()
+        compose.onNodeWithTag("help.body.guide-transitions").assertIsDisplayed()
+        compose.onNodeWithTag("help.search").performTextReplacement("nothing-will-match-this-query")
+        compose.onNodeWithTag("help.empty").assertIsDisplayed()
+        scenario?.recreate()
+        compose.onNodeWithTag("help.empty").assertIsDisplayed()
+        compose.onNodeWithText("Common questions").performClick()
+        compose.onNodeWithTag("help.search").performTextReplacement("Why can I not add a transition?")
+        compose.onNodeWithTag("help.article.faq-transitions").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("help.body.faq-transitions").assertIsDisplayed()
+        compose.onNodeWithTag("help.close").performClick()
+        compose.onNodeWithTag("help.dialog").assertDoesNotExist()
+        compose.onNodeWithTag(HomeTags.RATE).assertIsDisplayed()
+        compose.onNodeWithTag(HomeTags.GRID).performScrollToNode(hasTestTag(card))
+        compose.onNodeWithTag(card).assertIsDisplayed()
+        assertEquals("Home test", runBlocking { library.list() }.first { it.id == projectId }.name)
     }
 
     private fun cardDescription(tag: String): String =

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.libreframe.app.studio.domain.edit.SetClipEffects
 import org.libreframe.app.studio.domain.model.Clip
@@ -38,8 +39,13 @@ import org.libreframe.app.studio.domain.model.FilterPreset
 import org.libreframe.app.studio.domain.model.FilterPresets
 import org.libreframe.app.studio.domain.model.FilterSelection
 import org.libreframe.app.studio.domain.model.LiveClipParams
+import org.libreframe.app.studio.domain.model.VideoEffectSelection
+import org.libreframe.app.studio.domain.model.VideoEffectType
 import org.libreframe.app.studio.presentation.EditorIntent
 import org.libreframe.app.studio.ui.common.StudioSliderRow
+import org.libreframe.app.studio.ui.common.ChipGroup
+import org.libreframe.app.studio.ui.common.ChoiceChip
+import org.libreframe.app.studio.ui.common.SectionLabel
 import org.libreframe.app.studio.ui.common.SupportingText
 import org.libreframe.app.studio.ui.common.formatPercent
 
@@ -92,7 +98,7 @@ internal fun FiltersPanel(clip: Clip, onIntent: (EditorIntent) -> Unit, onDone: 
                     preset = preset,
                     selected = if (isOriginal) appliedId == null else appliedId == preset.id,
                     onClick = {
-                        val intensity = if (appliedId == null) 1f else effects.filter.intensity
+                        val intensity = if (appliedId != preset.id) 1f else effects.filter.intensity
                         val selection = FilterSelection(presetId = if (isOriginal) null else preset.id, intensity = intensity)
                         onIntent(EditorIntent.Edit(SetClipEffects(clip.id, effects.copy(filter = selection))))
                     },
@@ -114,6 +120,45 @@ internal fun FiltersPanel(clip: Clip, onIntent: (EditorIntent) -> Unit, onDone: 
             enabled = applied != null,
         )
         SupportingText("Looks blend on top of your Color adjustments. Tiles are approximate previews; the video shows the real result.")
+        SectionLabel("Video effects")
+        ChipGroup {
+            VideoEffectType.entries.forEach { style ->
+                ChoiceChip(
+                    label = style.label,
+                    selected = effects.videoEffect.type == style,
+                    onClick = {
+                        val selection = VideoEffectSelection(
+                            type = style,
+                            intensity = if (effects.videoEffect.type == style) effects.videoEffect.intensity else 1f,
+                        )
+                        onIntent(EditorIntent.Edit(SetClipEffects(clip.id, effects.copy(videoEffect = selection))))
+                    },
+                    modifier = Modifier.testTag("video-effect.${style.name}"),
+                )
+            }
+        }
+        SupportingText(effects.videoEffect.type.description)
+        StudioSliderRow(
+            label = "Video effect strength",
+            value = effects.videoEffect.intensity,
+            valueRange = 0f..1f,
+            valueText = { formatPercent(it) },
+            enabled = effects.videoEffect.type != VideoEffectType.NONE,
+            onLiveChange = {
+                onIntent(EditorIntent.LiveUpdate(clip.id, LiveClipParams(effects = effects.copy(
+                    videoEffect = effects.videoEffect.copy(intensity = it),
+                ))))
+            },
+            onCommit = {
+                onIntent(EditorIntent.Edit(SetClipEffects(clip.id, effects.copy(
+                    videoEffect = effects.videoEffect.copy(intensity = it),
+                ))))
+            },
+        )
+        if (effects.videoEffect.type != VideoEffectType.NONE && effects.videoEffect.intensity == 0f) {
+            SupportingText("Strength is 0%, so this video effect is currently invisible.")
+        }
+        SupportingText("Choosing a different look or effect starts at 100%. Video effects are applied after Color and the look; they affect only this clip.")
     }
 }
 

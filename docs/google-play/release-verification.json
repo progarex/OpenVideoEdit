@@ -1,0 +1,176 @@
+{
+  "preparedAtUtc": "2026-12-02T13:03:14.856203+00:00",
+  "status": "SIGNED TESTING-FIRST CANDIDATE; NOT PUBLISHED OR PRODUCTION QUALIFIED",
+  "identity": {
+    "applicationId": "org.libreframe.app",
+    "versionName": "0.2.0",
+    "versionCode": 3,
+    "minSdk": 29,
+    "targetSdk": 36,
+    "compileSdk": 37,
+    "debuggable": false,
+    "allowBackup": false
+  },
+  "artifacts": [
+    {
+      "file": "corto-0.2.0.aab",
+      "sha256": "14de883943d1ba218328515b7c0eca60d65b6c98fd1448eaa7241c0f9afa84aa",
+      "bytes": 19848632
+    },
+    {
+      "file": "corto-0.2.0.apk",
+      "sha256": "e642bb13fc390dcefd82efb55523d44f396ba7d88748ce04e782dfbcbc57fdb7",
+      "bytes": 62575300
+    }
+  ],
+  "signing": {
+    "keyRole": "new external upload key; Google Play app-signing enrollment not performed",
+    "certificateSha256": "a8d031719f3ee462c3bce45cdfd4332377040b6410f6573e163e1d87f5fd582a",
+    "algorithm": "RSA3072 / SHA256withRSA",
+    "apkV2Verified": true,
+    "aabJarsignerVerified": true,
+    "aabStreamingManifestFirst": true,
+    "privateMaterialIncluded": false,
+    "warnings": [
+      "Upload certificate is intentionally self-signed, not public-CA trusted.",
+      "No JAR signing timestamp; certificate valid until2054.",
+      "POSIX ZIP attributes are not covered by JAR signing."
+    ]
+  },
+  "validation": {
+    "bundletoolVersion": "1.18.3",
+    "bundletoolValidate": "passed",
+    "bundleNativeAlignment": "PAGE_ALIGNMENT_16K",
+    "apkZipalign16KB": "passed",
+    "elf64BitLoadCongruenceRelro": "passed; see native-alignment.json",
+    "nativeLibraries": 8,
+    "native64BitLibraries": 4,
+    "native32BitCaveat": "32-bit Media3 binaries have4KB alignment; not the64-bit16KB-device requirement.",
+    "lint": {
+      "Warning": 141
+    },
+    "negativeSigningConfigurationChecks": [
+      "missing key rejected",
+      "partial key rejected",
+      "alpha/Play modes conflict rejected"
+    ],
+    "releaseHelperSyntax": "PowerShell AST and Python compile pass; native commands run directly because defaultPS script policy is Restricted; policy unchanged",
+    "nativeCheckerUnitTests": 3
+  },
+  "runtimeSmoke": {
+    "device": "isolated read-only API36 emulator clone",
+    "installedRelease": "0.2.0(3) nondebuggable",
+    "pageSizeBytes": 4096,
+    "installAndColdLaunch": "passed; olddebugsignature incompatible as expected, removed only from disposableclone",
+    "actualUiExportAndGallerySave": "passed; see release-smoke.json",
+    "decodedFrames": 240,
+    "decodedVideoDurationUs": 8000000,
+    "decodedAudioDurationUs": 8000000,
+    "previewAndTextTransitionPanels": "actual signed-release UI captured",
+    "notClaimed": [
+      "physical devices",
+      "16KB runtime",
+      "Play-generated split install",
+      "full regression/N5",
+      "all sources/codecs/export profiles",
+      "complete picker/manual-edit workflow"
+    ]
+  },
+  "source": {
+    "baseCommit": "12a01bb64db0530a1b7c8276df50f73650d930d4",
+    "dirty": true,
+    "sourceManifest": "source-files.sha256",
+    "sourceFiles": 820,
+    "sourceManifestSha256": "6d55d7da666a41865df04a75b23a215f268ad8f304086eb6989831f77b914d8c",
+    "gitCommitOrTagCreated": false
+  },
+  "permissions": [
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECORD_AUDIO",
+    "org.libreframe.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "images": [
+    {
+      "file": "assets/app-icon512.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 10924,
+      "sha256": "f432fb9a6f4e002ee5f0f1337efb1b963f7cd0e7a506228ba49a0410c5c78600"
+    },
+    {
+      "file": "assets/feature-graphic1024x500.png",
+      "width": 1024,
+      "height": 500,
+      "mode": "RGB",
+      "bytes": 37655,
+      "sha256": "364c26320b3c88c68fbbf5eb8747bf512723c8f47b8c6b366e8042e403e43e58"
+    },
+    {
+      "file": "assets/screenshots/01-projects.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 258114,
+      "sha256": "b3015ffbfbe2582068701f450dd9267d727abc372f38762bf2641759dc545b16"
+    },
+    {
+      "file": "assets/screenshots/02-timeline.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 168581,
+      "sha256": "2b61880bef17fb9a307e3954a0ddbd32d68c2f3ad24b3e25562ff97e7f9a27a0"
+    },
+    {
+      "file": "assets/screenshots/03-text-audio.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 173348,
+      "sha256": "b880d9ae1732809a85560681346a0f59922d77b763388e1e922d80ac7f13deab"
+    },
+    {
+      "file": "assets/screenshots/04-transitions.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 183345,
+      "sha256": "839192d969d7911a171d2a6edb4c755af00fb45232bb428404baffd7fc416dea"
+    },
+    {
+      "file": "assets/screenshots/05-export.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 169048,
+      "sha256": "d1f5d452c92b01015f890c7944cfeca7c520fafe25a527ce6c0b1c0699ad20f2"
+    },
+    {
+      "file": "assets/screenshots/06-saved.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 185492,
+      "sha256": "d15d7eb4fa1091d5a9166ad518598af594d712480298bf204a7359e56e2630fc"
+    }
+  ],
+  "ownerBlockers": [
+    "Support/developer identity and contact not supplied",
+    "Final public privacy URL and in-app policy access absent",
+    "Corto brand/mascot/sticker distribution/export rights unconfirmed",
+    "Audience and IARC declarations not supplied",
+    "Foreground-service demonstration video URLs not supplied",
+    "Account/package availability/testing/verification requirements not checked in Console",
+    "Media3RC/compileSDKwarning and engineering physical/provider/performance/release gates remain open"
+  ],
+  "publication": {
+    "googlePlayUpload": false,
+    "githubRelease": false,
+    "privacyHosting": false,
+    "CIEnabled": false
+  }
+}

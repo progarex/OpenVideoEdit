@@ -31,6 +31,13 @@ object ClipProcessing {
     fun colorGrade(clip: Clip, live: LiveParams): Effect = ColorGradeEffect(clip, live)
 
     /**
+     * One bounded SDR style pass, AFTER [colorGrade] and BEFORE fit/placement geometry. Preview attaches it to every
+     * clip for live updates; export attaches active selections only, after validating all saved effect versions.
+     * Media3 1.12 setSpeed/trim normalization runs upstream: GL presentation timestamps are already project time.
+     */
+    fun videoStyle(clip: Clip, live: LiveParams): Effect = VideoStyleEffect(clip, live)
+
+    /**
      * A title as a texture overlay for composition-level effects. Rasterised with the same layout code as
      * TextLayoutMetrics. Position/scale/rotation/opacity come from `clip.transform` (or the live override), the
      * in/out animation is evaluated per frame from the clip window [startInTimelineUs, endInTimelineUs) in COMPOSITION

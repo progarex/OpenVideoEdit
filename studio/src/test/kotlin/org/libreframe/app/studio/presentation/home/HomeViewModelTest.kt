@@ -230,15 +230,49 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `dismissing closes the dialog and the classic editor is only an effect`() {
+    fun `dismissing closes the dialog without changing projects or navigating`() {
         library.add("p", "Trip")
         homeTest {
             send(HomeIntent.RequestDelete("p"))
+            val before = effects.toList()
             send(HomeIntent.DismissDialog)
             assertNull(state.dialog)
-            send(HomeIntent.OpenClassicEditor)
-            assertEquals(HomeEffect.OpenClassicEditor, effects.last())
+            assertEquals(before, effects)
             assertEquals(1, library.entries.size)
+        }
+    }
+
+    @Test
+    fun `help opens and closes without editing or losing the project list`() {
+        library.add("p", "Trip")
+        homeTest {
+            val before = state.projects
+            send(HomeIntent.OpenHelp)
+            assertEquals(HomeDialog.Help, state.dialog)
+            send(HomeIntent.Refresh)
+            assertEquals(HomeDialog.Help, state.dialog)
+            assertEquals(before, state.projects)
+            send(HomeIntent.DismissDialog)
+            assertNull(state.dialog)
+            assertEquals(before, state.projects)
+            assertTrue(effects.isEmpty())
+            assertEquals(0, prunes)
+        }
+    }
+
+    @Test
+    fun `rating is an explicit one shot effect not an automatic prompt or project change`() {
+        library.add("p", "Trip")
+        homeTest {
+            val before = state
+            assertTrue(effects.isEmpty())
+            send(HomeIntent.RateApp)
+            assertEquals(listOf(HomeEffect.RateApp), effects)
+            assertEquals(before, state)
+            send(HomeIntent.Refresh)
+            assertEquals(listOf(HomeEffect.RateApp), effects)
+            assertEquals(1, library.entries.size)
+            assertEquals(0, prunes)
         }
     }
 }

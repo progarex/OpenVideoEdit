@@ -29,6 +29,8 @@ internal fun panelBlocker(panel: EditorPanel, clip: Clip?, track: Track?): Strin
         if (clip != null && !clip.isVirtual && track?.type.isVideoLayer()) null else "Select a video or overlay clip on the timeline."
     EditorPanel.SPEED ->
         if (clip != null && !clip.isVirtual) null else "Select a video or audio clip on the timeline."
+    EditorPanel.TRANSITION ->
+        if (clip != null && track?.isMain == true) null else "Select a join on the main video track."
     EditorPanel.VOLUME, EditorPanel.FADE -> when {
         clip == null || clip.isVirtual -> "Select a video or audio clip on the timeline."
         track?.type != TrackType.AUDIO && clip.media?.hasAudio != true -> "This clip has no audio."
@@ -53,6 +55,7 @@ internal fun EditorPanel.title(): String = when (this) {
     EditorPanel.STICKER_LIBRARY -> "Stickers"
     EditorPanel.GRAPHIC_OPACITY -> "Sticker opacity"
     EditorPanel.GRAPHIC_ANIMATION -> "Sticker animation"
+    EditorPanel.TRANSITION -> "Transition"
 }
 
 /** Keeps the last open panel's state so the exit animation does not flash an empty "select a clip" message. */
@@ -99,6 +102,10 @@ private fun PanelContent(panel: EditorPanel, state: EditorUiState, onIntent: (Ed
         StickerLibraryPanel(onIntent, onDone)
         return
     }
+    if (panel == EditorPanel.TRANSITION) {
+        TransitionPanel(state, onIntent, onDone)
+        return
+    }
     val clip = state.selectedClip
     val blocker = panelBlocker(panel, clip, state.selectedTrack)
     if (clip == null || blocker != null) {
@@ -118,6 +125,6 @@ private fun PanelContent(panel: EditorPanel, state: EditorUiState, onIntent: (Ed
         EditorPanel.CROP -> CropPanel(clip, onIntent, onDone)
         EditorPanel.GRAPHIC_OPACITY -> OpacityPanel(clip, onIntent, onDone)
         EditorPanel.GRAPHIC_ANIMATION -> GraphicAnimationPanel(clip, onIntent, onDone)
-        EditorPanel.CANVAS, EditorPanel.STICKER_LIBRARY -> Unit
+        EditorPanel.CANVAS, EditorPanel.STICKER_LIBRARY, EditorPanel.TRANSITION -> Unit
     }
 }

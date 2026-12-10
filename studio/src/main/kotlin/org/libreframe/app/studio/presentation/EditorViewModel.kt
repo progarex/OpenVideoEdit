@@ -179,6 +179,10 @@ class EditorViewModel(
             is EditorIntent.ToggleTool -> toggleTool(intent.tool)
             is EditorIntent.RunSubAction -> subActions.run(intent.action)
             EditorIntent.ClosePanel -> core.update { it.copy(panel = null) }
+            is EditorIntent.OpenTransition -> subActions.openTransition(intent.leftClipId)
+            is EditorIntent.ApplyTransition -> subActions.applyTransition(intent.leftClipId, intent.type, intent.durationUs)
+            is EditorIntent.PreviewTransition -> subActions.previewTransition(intent.leftClipId)
+            is EditorIntent.PrepareTransition -> subActions.prepareTransition(intent.leftClipId, intent.type, intent.durationUs)
 
             is EditorIntent.Edit -> {
                 core.execute(intent.command)
@@ -211,6 +215,8 @@ class EditorViewModel(
         if (intent is EditorIntent.LiveUpdate) return state.export is ExportUiState.Running
         val mutates = when (intent) {
             is EditorIntent.Edit, is EditorIntent.RunSubAction, is EditorIntent.AddTrack, is EditorIntent.AddSticker,
+            is EditorIntent.ApplyTransition,
+            is EditorIntent.PrepareTransition,
             is EditorIntent.MediaPicked,
             is EditorIntent.Rename, EditorIntent.Undo, EditorIntent.Redo -> true
             is EditorIntent.TrimDrag -> intent.phase == DragPhase.END

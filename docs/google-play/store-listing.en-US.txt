@@ -1,0 +1,53 @@
+DRAFT — owner approval and release verification required.
+Copy each field's content only. Do not paste headings or this notice.
+
+APP NAME
+Corto Studio
+
+SHORT DESCRIPTION
+Edit videos on a multitrack timeline with text, pictures and local audio
+
+FULL DESCRIPTION
+Corto Studio brings your own videos, pictures and sound into a manual editing workspace on Android.
+
+BUILD YOUR EDIT
+Trim and split clips, reorder your main video track, duplicate a clip and undo or redo edits. Zoom the timeline, use snapping, and work with video thumbnails and audio waveforms.
+
+ADD YOUR OWN STYLE
+Place text, pictures and stickers on timed layers. Move, scale and rotate elements, adjust opacity, and choose simple entrance and exit animations. Crop, flip and rotate video, change the canvas shape and background colour, and apply colour adjustments or adjustable filter presets.
+
+Choose from 15 video styles: 2x2 grid, triptych, blur, focus blur, tilt shift, glow, pixelation, RGB split, glitch, film grain, VHS, sepia, duotone, kaleidoscope and mirror. Control style strength separately from colour looks. Grid and triptych repeat your selected clip rather than combining independent cameras. Focus blur keeps a fixed central region clear; it does not detect or track people.
+
+SHAPE THE SOUND
+Import your own music or audio files, extract a clip's audio, adjust volume and add fades. Record a voice take after choosing Record voice and allowing microphone access. Recording stops when Corto goes into the background; microphone access is not needed to import audio.
+
+CONNECT ADJACENT CLIPS
+Choose from 12 transitions: cross-dissolve, wipe left, slide left, dip to black, dip to white, zoom in, spin, blur dissolve, iris, pixel dissolve, diagonal wipe and Venetian blinds. Apply & preview saves your choice and plays from just before the join; replay the applied transition or remove it.
+
+Transitions need extra source footage and normal-speed clips. The panel shows the supported duration and exact handle limits. If spare footage is missing, explicitly confirm Trim handles to shorten the main videos and create it, or cancel without editing. Once prepared, the transition itself preserves that timeline length. Audio keeps its cut at the join, and your original files stay unchanged.
+
+KEEP PROJECTS LOCALLY
+Reopen, rename, duplicate and delete projects from the projects screen. Studio autosaves locally; deleting a project does not delete your original media or finished videos. Source files must remain available to reopen and export the project.
+
+LOCAL EDITING, EXPLICIT SHARING
+Corto has no sign-in, ads, in-app purchases or app-operated cloud processing. Editing runs on your device. Save a completed video to the gallery and choose whether to share it through Android. A selected cloud file provider or sharing app can use its own network services.
+
+KNOW THE CURRENT LIMITS
+Corto Studio is an early-development editor for Android 10 and newer. Projects are limited to 60 minutes, but export capability depends on your device, source media and available storage. HDR and wide-colour video are unsupported. Without transitions, preview shows one video layer and additional video overlays are export-only. Screen and Multiply blending are unavailable for export. The effective export frame rate can differ from the selected rate. Studio exports do not survive the app process being stopped.
+
+This Studio-only version does not include the separate Classic editor or its background services. Keep Corto open until export finishes.
+
+Use only media and artwork you are entitled to edit and share.
+
+HELP WHEN YOU NEED IT
+Open Help from your projects for searchable offline guides and answers to common questions. Rate us opens Corto's Google Play listing only when you choose it.
+
+RELEASE NOTES FOR 0.2.3
+<en-US>
+Fixed transition controls with a visible Apply & preview button and replay.
+Added 12 transitions, 15 video styles and 6 new colour looks.
+Try blur focus, tilt shift, glow, glitch, VHS and repeated-clip grid/triptych.
+Missing transition footage can be prepared with confirmed, undoable trimming.
+Updated offline Help. Originals stay unchanged.
+Keep Corto open while exporting.
+</en-US>

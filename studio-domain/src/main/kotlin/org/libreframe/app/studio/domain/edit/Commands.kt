@@ -528,13 +528,17 @@ class SetClipEffects(val clipId: String, val effects: ClipEffects, override val 
 
     override fun apply(project: Project): EditOutcome = project.editClip(clipId) { track, clip ->
         if (track.type == TrackType.AUDIO) return@editClip invalid("Audio clips have no picture to adjust.")
+        effects.videoEffect.validationError()?.let { return@editClip invalid(it) }
+        if (clip.isVirtual && effects.videoEffect.type != org.libreframe.app.studio.domain.model.VideoEffectType.NONE) {
+            return@editClip invalid("Video effects need a video clip, not text or a picture.")
+        }
         val a = effects.adjustments
         val numbers = listOf(
             a.brightness, a.contrast, a.saturation, a.temperature, a.tint, a.highlights, a.shadows, a.sharpness,
             a.vignette, effects.filter.intensity,
         )
         if (!numbers.all { it.isFinite() }) return@editClip invalid("Adjustment values must be numbers.")
-        val clean = ClipEffects(
+        val clean = effects.copy(
             adjustments = a.coerced(),
             filter = effects.filter.copy(intensity = effects.filter.intensity.coerceIn(0f, 1f)),
         )

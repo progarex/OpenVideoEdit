@@ -2,7 +2,9 @@ package org.libreframe.app.studio.media.engine
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Canvas
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.media.Image
 import android.media.ImageReader
 import android.media.MediaCodec
@@ -13,7 +15,10 @@ import android.media.MediaMuxer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.os.Looper
 import android.util.Log
+import android.view.Surface
+import android.view.SurfaceHolder
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -92,6 +97,8 @@ internal class Frame(
 internal class FrameGrabber(private val width: Int, private val height: Int) {
     private val thread = HandlerThread("studio-smoke-frames").apply { start() }
     val reader: ImageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+    /** The supported frame pipeline writes through SurfaceHolder, including format/size change acknowledgements. */
+    val holder: SurfaceHolder = ReaderSurfaceHolder(reader.surface, width, height)
     @Volatile var latest: Frame? = null
     val count = AtomicInteger()
 
@@ -119,6 +126,39 @@ internal class FrameGrabber(private val width: Int, private val height: Int) {
         )
     }
 
+    private class ReaderSurfaceHolder(private val output: Surface, width: Int, height: Int) : SurfaceHolder {
+        private val callbacks = LinkedHashSet<SurfaceHolder.Callback>()
+        private val handler = Handler(Looper.getMainLooper())
+        private var frame = Rect(0, 0, width, height)
+        private var format = PixelFormat.RGBA_8888
+
+        override fun addCallback(callback: SurfaceHolder.Callback) { callbacks += callback }
+        override fun removeCallback(callback: SurfaceHolder.Callback) { callbacks -= callback }
+        override fun getSurface(): Surface = output
+        override fun getSurfaceFrame(): Rect = Rect(frame)
+        override fun isCreating(): Boolean = false
+        override fun setFixedSize(width: Int, height: Int) {
+            frame = Rect(0, 0, width, height)
+            changed()
+        }
+        override fun setFormat(format: Int) {
+            this.format = format
+            changed()
+        }
+        private fun changed() {
+            val size = Rect(frame)
+            val pixelFormat = format
+            handler.post { callbacks.toList().forEach { it.surfaceChanged(this, pixelFormat, size.width(), size.height()) } }
+        }
+        override fun setSizeFromLayout() = Unit
+        override fun setKeepScreenOn(screenOn: Boolean) = Unit
+        @Deprecated("The test surface does not select a legacy surface type")
+        override fun setType(type: Int) = Unit
+        override fun lockCanvas(): Canvas = throw UnsupportedOperationException("Video-only test surface")
+        override fun lockCanvas(dirty: Rect?): Canvas = lockCanvas()
+        override fun unlockCanvasAndPost(canvas: Canvas) = throw UnsupportedOperationException("Video-only test surface")
+    }
+
     fun release() {
         reader.close()
         thread.quitSafely()
@@ -141,8 +181,10 @@ internal fun createClip(
     fps: Int,
     toneHz: Double,
     amplitude: Double = 0.3,
+    frameColor: ((Int) -> IntArray)? = null,
+    framePainter: ((Image, Int) -> Unit)? = null,
 ) {
-    val video = encodeSolidVideo(width, height, yuv, durationMs * fps / 1000, fps)
+    val video = encodeSolidVideo(width, height, yuv, durationMs * fps / 1000, fps, frameColor, framePainter)
     val audio = encodeTone(44_100, durationMs, toneHz, amplitude)
     val muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     try {
@@ -161,7 +203,10 @@ internal fun createClip(
     }
 }
 
-private fun encodeSolidVideo(width: Int, height: Int, yuv: IntArray, frames: Int, fps: Int): Encoded {
+private fun encodeSolidVideo(
+    width: Int, height: Int, yuv: IntArray, frames: Int, fps: Int, frameColor: ((Int) -> IntArray)? = null,
+    framePainter: ((Image, Int) -> Unit)? = null,
+): Encoded {
     val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
         setInteger(MediaFormat.KEY_BIT_RATE, 1_500_000)
@@ -186,7 +231,9 @@ private fun encodeSolidVideo(width: Int, height: Int, yuv: IntArray, frames: Int
                     codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                     inputDone = true
                 } else {
-                    fillSolid(codec.getInputImage(index)!!, yuv)
+                    val image = codec.getInputImage(index)!!
+                    fillSolid(image, frameColor?.invoke(fed) ?: yuv)
+                    framePainter?.invoke(image, fed)
                     codec.queueInputBuffer(index, 0, width * height * 3 / 2, fed * 1_000_000L / fps, 0)
                     fed++
                 }

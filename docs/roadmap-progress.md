@@ -1,6 +1,141 @@
 # Roadmap completion
 
-Updated: 2026-11-06. Development version: `0.1.0`; internal candidate: `0.2.0-alpha01`.
+Updated: 2026-12-07. Development version: `0.1.0`; historical internal candidate: `0.2.0-alpha01`; current Studio-only Play handoff: `0.2.3`/code6.
+
+## Creative expansion under verification (2026-12-07)
+
+**Final handoff:** signed0.2.3/code6 is built and verified with the existing
+upload key. Final release lint has0errors/141warnings; bundle/signature/
+identity/noFGS/Classic-discard and64-bit static16KB checks pass. The final
+signed APK updates in place, preserves old/styled draft bytes before launch,
+backs up the exact oldschema3 draft on its first real edit, saves Fade through
+white on nonzero-offset clips, restores grid/Circle reveal after reopening,
+and exports that combined graph to348 decoded720p30 frames/11.6s with audio
+within one video frame. Originals retain their SHA256. Use
+`app/build/outputs/play/0.2.3/release-verification.json` and the creative ZIP;
+the initial signed generation remains separate. No Play upload, commit,
+physical/full-regression or16KB-runtime qualification was performed.
+
+The user requested working transitions, at least 10 transition choices and
+10–15 researched video effects, followed by another signed build. Three owners
+are delivering 12 transitions, 15 deterministic styles and six additional
+original color looks. Multi-panel styles repeat the selected clip; focus blur
+uses a fixed central region, not subject recognition.
+
+The coordinator reproduced a hidden-Apply/pending-selection path in signed
+0.2.2: selecting Wipe left and closing left Cross-dissolve saved. The new fixed
+Apply & preview footer distinguishes pending/applied state, seeks to the join
+and offers replay. Missing source handles require explicit, undoable trimming
+confirmation, with main-video shortening disclosed; originals remain unchanged.
+Typed styles use Studio schema 4 with older-schema defaults and invalid-version
+load/save/preview/export rejection.
+
+Final focused coordinator checks pass: draft34 plus1 Windows symlink skip,
+Help3/3, transition presentation9/9, native controls3/3 and debug assembly.
+The earlier Help search wording fixture is corrected and rerun. The effects
+native cohort passes4/4, all15 visible/zero/strength/deterministic and trimmed2x
+preview/export with320 decoded frames; worst mean RGB/channel error5.63<=12.
+Initial codec-fixture failures are preserved separately. The transition boundary/transform and
+Cross-dissolve paused parity checks passed in a fresh native context, but the
+playback observation captured five frames against a required ten. Initial
+decoder-ownership failures and this incomplete all-12 run remain recorded in
+`studio-media/build/reports/transition-12-native`; assertions are unchanged.
+The corrected all12 transition proof passes24 type/layer-parity cohorts,
+plus boundary/transform and focused parity1 checks, with15..28 playback frames.
+The initial signed0.2.3 export decodes348frames/11.6s with audio within a frame.
+A directly coupled older-schema byte-backup gap was fixed before handoff:
+draft35passed/1Windows skip and domain21/21 plus debug assembly pass.
+The final same-key rebuild/signed smoke is tracked separately from that
+initial signed cohort, which remains archived.
+Historical failed/test-fixture cohorts are not relabelled as current passes.
+This bounded user authorization does not close N5, physical/provider,
+performance, general effect stacks or public-release gates.
+
+## Signed Help release (2026-12-07)
+
+At the user's subsequent request, signed0.2.2/code5 with the existing
+external upload key, including Help and Rate us. Signed release build/lint
+pass with0errors/141warnings. Final AAB identity/signature/bundle structure,
+native64-bit/static16KB packaging and absence of Classic/FGS components
+are verified. The actual signed APK installs/launches on API36 and opens
+the native Help reader offline, returning to home with Android Back.
+No rating, Play upload, new key or public rollout was performed.
+
+Use the0.2.2 handoff and its exact checksums; older code3/code4 archives
+remain unchanged. Earlier debug feature tests and signed-device smoke are
+different evidence cohorts. Full physical/provider/performance/16KB-runtime,
+policy and release-approval gates remain open.
+
+## Help and Rate us (2026-12-07)
+
+Studio home adds labeled Help/Rate us actions. Help is a bundled offline
+native reader with10 detailed guides and18 solved FAQs, category-scoped
+all-word search, expanded articles and saved reader state across recreation.
+Rate us explicitly opens the app's Play listing, then a browser if necessary,
+with a visible error if neither handles it. No automatic review prompts,
+rating gate, new SDK, network/FGS permission, Activity, store schema or export
+change is added. Closing Help preserves projects.
+
+Coordinator owned UI/rating integration; one content engineer owned guide
+content/search tests (F75/F03). Focused JVM17/17 and debug/test APK builds
+pass. Initial native5/6 had a test-locator ambiguity; corrected affected
+help1/1 passes, with earlier rating4/home1 results retained as their own
+cohort, not a new whole-suite pass. The installed app also passes a bounded
+airplane-mode/200% text reader smoke. See
+[exact evidence](architecture.md#studio-help-and-rate-us-2026-12-07).
+No new signed release, publication or CI was performed. Existing signed
+0.2.1 artifacts do not contain this later feature; physical/TalkBack and
+broader release checks remain separate.
+
+## Studio-only package (2026-12-03)
+
+The user removed Classic and its foreground-service features rather than
+submitting evidence videos for them. The Activity/menu/navigation hook, both
+services, allFGS permissions and notification permission are removed.
+Release shrinking checks the old Activity/services are discarded without
+optimizing/obfuscating Studio. A release manifest guard checks the declared
+surface. Existing stores/originals/grants remain; no draft conversion or
+destructive migration occurs.
+
+Current targeted home JVM12/12 and nativehome1/1 pass; signed0.2.1/code4
+shrink-only builds and artifact checks are recorded in the
+[Studio-only handoff](google-play/studio-only-release.md). Final signed UI
+export/gallery save and independent240frame/8,000,000us audio decode pass.
+Initial optimized-generation decoder/render failures and separate upgrade
+cohorts remain explicit, not relabelled. The local policy is updated; its
+Cloudflare refresh is blocked by expired OAuth and is not claimed deployed.
+Exact final-generation evidence remains separate from historical passes.
+Old code3 bundles still require their old declarations until replaced in
+the relevant Play tracks. No Play upload/rollout or broad/N5 qualification is
+performed as part of this package.
+
+## Signed Google Play handoff (2026-12-02)
+
+At the user's explicit request, prepared an externally upload-signed AAB and
+direct-install APK, preserving`org.libreframe.app`. The separate Play release
+flag selects0.2.0/code3 and fails closed on missing/partial signing credentials.
+Private signing material stays outside the repository and submission ZIP,
+with current-Windows-user ACL/DPAPI protection and backup guidance.
+
+The [submission kit](google-play/README.md) includes six actual release
+screenshots, supplied logos/store artwork, English listing/notes, draft
+privacy HTML, Data safety/permissions/IARC/FGS guidance and dated official
+Google sources. Coordinator owned signing/build/screenshots; one publishing
+engineer owned policy research/documents. No upload, deployment, commit or
+hosted CI was performed.
+
+Current release checks: signed build/lint0errors/141warnings, bundletool/JAR/
+APK signature and identity checks,16KB ZIP and all64-bit ELF LOAD/RELRO
+checks (plus3 focused checker cases), install/cold launch and an actual8s
+720p30 cross-dissolve/title UI export saved to gallery and externally decoded
+to240frames/8,000,000us audio. See [exact identities/evidence](google-play/release-verification.json).
+The emulator has4KB pages, not a16KB runtime qualification.
+
+This is a **testing-first signed candidate**, not production/public-policy
+approval. Contacts/privacy hosting and in-app policy access, rights,
+audience/IARC, FGS demonstration links, Play account/package decisions,
+physical/provider/performance/16KB-runtime and the full release gates remain
+open. Older unsigned/debug qualifications are not relabelled as its passes.
 
 ## Completion boundary and next phase
 
@@ -32,6 +167,40 @@ The **current schema-4 alpha engineering checks are verified**, not a signed alp
   stability findings in the backlog unless they concretely block that slice.
   Protected originals, durable saves, truthful export and actual failures
   remain non-negotiable; signing/release/CI remain separate and non-blocking.
+
+## Corto Studio source-handle transitions (2026-12-01)
+
+The user selected true cross-dissolve, wipe-left and slide-left with source
+handles, unchanged timeline length, and matching two-video preview/export.
+Studio adds a Transitions tool and join targets, numeric0.1..2s durations,
+exact handle maximums, Apply/Remove and undo/redo. Both clips must be1x;
+invalidating edits reject with a reason instead of deleting a transition.
+Extra source frames supply picture only; source audio keeps its original cut.
+Studio schema3 preserves older schema1/2 loading. The Classic editor and
+its older fixed-dissolve evidence are unchanged.
+
+- Current focused checks: domain25/25; draft persistence30 passed,1 skipped
+  (the Windows symlink test); media35/35. Initial Studio JVM68/69 exposed a
+  new test's missing autosave timestamp expectation; the corrected affected
+  selector passes6/6 (the other63 remain the earlier cohort). Actual panel/
+  timeline UI2/2 and native transition/ordinary-preview2/2 pass on API36;
+  app/debug UI APK builds pass. The stricter one-frame container-duration
+  gate initially failed on a55ms AAC tail; a supported transition-only muxer
+  EOS correction passes the affected native1/1 across all three types:
+  container/video/audio exactly4s, decoded audio4.00399s, including final-tone
+  checks. The final app was rebuilt, installed and cold-launched on API36.
+  Earlier cohorts retain their own generations; the older70ms allowance is
+  not passed off as meeting the strict gate. Exact limits and APK identities
+  are in the architecture link below, not transferred from older APKs.
+- Owners: coordinator (controls/integration), domain/data engineer, media
+  engineer. Skills: F08/F01/F03/F22/F35/F64.
+- Full F08/M4, broad regression, physical/second-API/performance, N5, signing,
+  release and CI remain open/deferred. See
+  [architecture](architecture.md#studio-source-handle-transitions-2026-12-01)
+  and [Studio usage](../studio/README.md#transitions-between-videos).
+
+Next bounded candidate: seam-only audition looping and additional directional
+variants, separately prioritized; no transition-pack catalogue is implied.
 
 ## Corto Studio stickers and pictures (2026-11-06)
 
